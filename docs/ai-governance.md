@@ -71,9 +71,10 @@ It is a control mechanism, not a default behavior.
 
 ## Rewrite-Not-Patch Rule
 
-If Claude detects hallucination, coherence collapse, or sudden loss of linguistic quality:
-- the affected paragraph must be fully regenerated
-- full regeneration is the only accepted repair
+If review detects hallucination, coherence collapse, orphan references, broken paragraph handoffs, or sudden loss of linguistic quality:
+- the affected paragraph or enclosing subsection must be rewritten cleanly as a whole from the original source, surrounding context, and verified facts
+- single-sentence patching while holding neighboring draft sentences frozen is refused: pass at most one prior draft during revision, and after three failed revision rounds discard the prior draft text and regenerate fresh from scratch
+- evaluate prose drafting and flow review across multiple model families rather than relying on a single model family at maximum reasoning effort.
 
 ---
 
