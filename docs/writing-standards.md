@@ -1,6 +1,6 @@
 # Writing Standards
 
-Read this before writing or reviewing any manuscript prose. When asking ChatGPT to draft manuscript text, paste this file into the prompt (see `docs/ai-governance.md`).
+Read this before writing or reviewing any manuscript prose. When asking an AI tool to draft manuscript text, include this file in the prompt.
 
 **FORMATTING NOTE:** One sentence per line. This governs formatting only. Keep sentences at normal scholarly length.
 

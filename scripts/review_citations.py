@@ -12,7 +12,7 @@ For each modern work, displays:
   - LLM evaluation of the claim's accuracy
 
 Usage:
-    poetry run python scripts/review_citations.py
+    uv run python scripts/review_citations.py
     open sources/citation_review.html
 """
 

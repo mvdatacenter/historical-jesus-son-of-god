@@ -6,10 +6,10 @@ Downloads ancient and patristic texts from public domain web sources,
 strips HTML to plain text, and saves to sources/{category}/{bib_key}/.
 
 Usage:
-    poetry run python scripts/download_sources.py                    # Download all
-    poetry run python scripts/download_sources.py --category ancient  # Ancient only
-    poetry run python scripts/download_sources.py --key josephus:war  # Single source
-    poetry run python scripts/download_sources.py --dry-run           # Show what would download
+    uv run python scripts/download_sources.py                    # Download all
+    uv run python scripts/download_sources.py --category ancient  # Ancient only
+    uv run python scripts/download_sources.py --key josephus:war  # Single source
+    uv run python scripts/download_sources.py --dry-run           # Show what would download
 """
 
 import argparse
@@ -24,7 +24,7 @@ try:
     import requests
     from bs4 import BeautifulSoup
 except ImportError:
-    print("Missing dependencies. Run: poetry add requests beautifulsoup4")
+    print("Missing dependencies. Run: uv sync")
     sys.exit(1)
 
 try:
@@ -338,7 +338,7 @@ def download_url(url, dest_path, dry_run=False):
     is_pdf = url.lower().endswith(".pdf")
 
     if is_pdf and not HAS_PYMUPDF:
-        print("  SKIP (PDF): pymupdf not installed. Run: poetry add pymupdf")
+        print("  SKIP (PDF): pymupdf not installed. Run: uv sync")
         return False
 
     for attempt in range(1, MAX_RETRIES + 1):

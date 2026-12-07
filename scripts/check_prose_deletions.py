@@ -2,7 +2,7 @@
 """Report prose removed from manuscript files so deletions cannot pass unnoticed.
 
 A manuscript claim the author cannot confirm stays in the book and becomes a
-research question (see docs/PM_0007). The failure that motivated this check was
+research question. The failure that motivated this check was
 not a deliberate removal but a concealed one: deletions interleaved with
 insertions inside a large rework left the diffstat reading as growth while a
 section's thesis paragraph was gone. This prints every removed prose line so the

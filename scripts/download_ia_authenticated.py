@@ -6,10 +6,10 @@ Handles books in the "printdisabled" collection that require authentication.
 Uses Archive.org's lending system: borrow -> extract OCR text -> return.
 
 Usage:
-    poetry run python scripts/download_ia_authenticated.py              # Download all
-    poetry run python scripts/download_ia_authenticated.py --key KEY    # Single source
-    poetry run python scripts/download_ia_authenticated.py --dry-run    # Show what would download
-    poetry run python scripts/download_ia_authenticated.py --list       # List available items
+    uv run python scripts/download_ia_authenticated.py              # Download all
+    uv run python scripts/download_ia_authenticated.py --key KEY    # Single source
+    uv run python scripts/download_ia_authenticated.py --dry-run    # Show what would download
+    uv run python scripts/download_ia_authenticated.py --list       # List available items
 
 Credentials:
     Set IA_EMAIL and IA_PASSWORD in .env file (project root).
@@ -29,7 +29,7 @@ sys.stdout.reconfigure(line_buffering=True)
 try:
     import requests
 except ImportError:
-    print("Missing requests. Run: poetry add requests")
+    print("Missing requests. Run: uv sync")
     sys.exit(1)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

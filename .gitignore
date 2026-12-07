@@ -9,7 +9,7 @@ CLAUDE.md
 .claude/*
 !.claude/.public
 
-eclipse.txt
+.venv/
 auxil
 out
 
@@ -26,23 +26,14 @@ manuscript.pdf
 manuscript.run.xml
 manuscript.toc
 manuscript.xdv
-chatgpt_profile/
 scripts/turns/
 scripts/chatgpt_conversation/
 scripts/research_gaps.md
 scripts/__pycache__/
-scripts/fix_latex.py
-scripts/fix_quotes.py
 
 # Secrets / API tokens
 .env
 *.token
-openai_token.txt
-
-# Audiobook files (too large for git)
-audiobook/*.mp3
-scripts/CHAPTER_EDIT_TASK.md
-scripts/chapter_feedback.md
 
 # Downloaded source texts (public domain but large)
 sources/ancient/
