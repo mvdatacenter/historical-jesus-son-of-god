@@ -1,6 +1,6 @@
 # Writing Standards
 
-Read this before writing or reviewing any manuscript prose. When asking an AI tool to draft manuscript text, include this file in the prompt.
+Read this before writing or reviewing any manuscript prose. When asking ChatGPT to draft manuscript text, paste this file into the prompt (see `docs/ai-governance.md`).
 
 **FORMATTING NOTE:** One sentence per line. This governs formatting only. Keep sentences at normal scholarly length.
 
@@ -121,6 +121,15 @@ Comfortable with evidence, footnotes, and sustained argument.
 ```
 Ῥαμαθαΐμ → Ῥαμαθήμ → Ἀριμαθαία
 ```
+
+## Discourse Coherence (Paragraph & Subsection Flow)
+
+Citations and factual precision never excuse unreadable prose. Before finishing any edit, read the **entire enclosing subsection** straight through without looking at the PR body or diff:
+
+1. **Intention before provenance:** When introducing a witness or source, state who they are and what they contribute to the argument first, then supply the source chain concisely. Keep readers from wading through multiple sentences of patristic provenance before learning why the witness is in the passage.
+2. **Local antecedents only:** Every back-reference (`this`, `this alone`, `the same register`, `that chronology`) must point to the immediately preceding sentence or the same unbroken topic beat. When a reference crosses a topic switch or sits several sentences away, name the thing plainly or restructure the paragraph so related evidence stays grouped together.
+3. **One job per paragraph; reconcile the whole subsection:** Split an expanded rewrite into clean single-job paragraphs rather than cramming five topics into one wall of text. Whenever an edit introduces a witness, date, or conclusion that duplicates, contradicts, or strands a transition in another paragraph of the same subsection, reconcile those lines in the same edit.
+4. **Keep timeline anchors in prose and catalogue bureaucracy in citations:** Keep basic chronological anchors (such as Hadrian, 117–138 AD) directly in prose so the timeline is legible, and place formal catalogue wording or contested provenance details in `\cite{}` or a concise footnote rather than choking body sentences.
 
 ## Red Flags = Stop
 
