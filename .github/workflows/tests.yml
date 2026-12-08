@@ -11,6 +11,8 @@ on:
       - 'epilogue.tex'
       - 'translations/**'
       - 'references.bib'
+      - 'pyproject.toml'
+      - 'uv.lock'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
@@ -20,6 +22,8 @@ on:
       - 'epilogue.tex'
       - 'translations/**'
       - 'references.bib'
+      - 'pyproject.toml'
+      - 'uv.lock'
       - '.github/workflows/tests.yml'
   workflow_dispatch:
 
@@ -42,10 +46,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      # test_download_sources.py imports download_sources, which needs requests
-      # and beautifulsoup4; the other test modules are stdlib-only. Poetry is
-      # deliberately not used: pyproject pins tychicus to a private SSH git
-      # remote that CI cannot reach.
       - name: Install pytest
         run: pip install pytest requests beautifulsoup4
 

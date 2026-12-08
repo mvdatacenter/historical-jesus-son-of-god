@@ -234,8 +234,6 @@ chatgpt send "Your query"     # Send a query (guarded — destructive operation)
 chatgpt extensive_scrape_history --limit N  # Scrape conversation history (guarded — takes over phone)
 ```
 
-See `docs/PM_0004_gpt-confidence-is-not-a-criterion.md` for the governing post-mortem.
-
 ---
 
 # Engineering Safety

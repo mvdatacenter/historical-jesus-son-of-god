@@ -7,11 +7,11 @@ checks whether the referenced source text has been downloaded,
 and attempts to locate the cited passage within the downloaded text.
 
 Usage:
-    poetry run python scripts/verify_citations.py                    # All chapters
-    poetry run python scripts/verify_citations.py --chapter 4        # Chapter 4 only
-    poetry run python scripts/verify_citations.py --key josephus:war # Single source
-    poetry run python scripts/verify_citations.py --summary          # Summary only
-    poetry run python scripts/verify_citations.py --review           # Human review report
+    uv run python scripts/verify_citations.py                    # All chapters
+    uv run python scripts/verify_citations.py --chapter 4        # Chapter 4 only
+    uv run python scripts/verify_citations.py --key josephus:war # Single source
+    uv run python scripts/verify_citations.py --summary          # Summary only
+    uv run python scripts/verify_citations.py --review           # Human review report
 """
 
 import argparse
@@ -655,7 +655,7 @@ def _source_description(citation):
         return _html_escape(f"Source downloaded but passage not located.\n\n{citation.snippet}")
 
     if citation.status == "NO_SOURCE":
-        return _html_escape(f"Source not yet downloaded.\nRun: poetry run python scripts/download_sources.py")
+        return _html_escape(f"Source not yet downloaded.\nRun: uv run python scripts/download_sources.py")
 
     return _html_escape(f"Unknown key: {citation.key}")
 
@@ -795,9 +795,9 @@ HTML_REPORT_HEAD = """\
 <div class="process">
 <h2>Three-Step Verification Process</h2>
 <ol>
-<li><strong>Download</strong> (automated) &mdash; <code>poetry run python scripts/download_sources.py</code> fetches
+<li><strong>Download</strong> (automated) &mdash; <code>uv run python scripts/download_sources.py</code> fetches
     all public-domain source texts to <code>sources/</code>. Anyone can reproduce this step.</li>
-<li><strong>Extract &amp; Present</strong> (automated) &mdash; <code>poetry run python scripts/verify_citations.py --review</code>
+<li><strong>Extract &amp; Present</strong> (automated) &mdash; <code>uv run python scripts/verify_citations.py --review</code>
     extracts every <code>\\cite</code> command, locates the referenced passage in the downloaded text, and
     generates this side-by-side report. Left column = what the manuscript claims. Right column = what the
     source says (the actual passage for specific citations, or source metadata for general references).</li>
@@ -810,7 +810,6 @@ HTML_REPORT_HEAD = """\
 <strong>Why not automate step 3?</strong> Keyword overlap and string similarity give false confidence.
 A passage can share every keyword with a claim and still misrepresent it, or share no keywords and
 accurately convey the meaning. Semantic accuracy requires judgment, not string matching.
-See <code>docs/PM_0001_citation-verification-locate-and-present-not-score.md</code>.
 </div>
 </div>
 """
@@ -923,7 +922,7 @@ def main():
         print(f"\nWARNING: {unknown} citation(s) have unknown bibliography keys!")
     if no_source > 0:
         print(f"\nINFO: {no_source} source(s) not yet downloaded. "
-              f"Run: poetry run python scripts/download_sources.py")
+              f"Run: uv run python scripts/download_sources.py")
 
     return 0
 

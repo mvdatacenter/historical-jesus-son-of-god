@@ -37,7 +37,7 @@ While not every question has a certain answer, this project ultimately aims to s
 # Table of Contents
 
 - [Preface](preface.tex)
-- [Chapter 1: Jesus Christ, Son of Joseph and Mary Christ](chapter1.tex)
+- [Chapter 1: The Quest for the Historical Jesus](chapter1.tex)
 - [Chapter 2: Jesus Christ, Son of Joseph and Mary Christ](chapter2.tex)
 - [Chapter 3: He Truly was the Son of God](chapter3.tex)
 - [Chapter 4: Gospels are Historically Reliable](chapter4.tex)
@@ -70,9 +70,7 @@ FOLLOW THE INSTRUCTIONS CLOSELY.
 
 ## Adding Content to Chapters
 
-The project treats ChatGPT as the generator and Claude as the reviewer; any non-trivial ChatGPT output must pass Claude review (`docs/ai-governance.md`).
 For public chapter edits: verify claims against primary sources, keep the chapter's existing argument structure central, and run the citation verification pipeline before accepting new factual claims.
-Extended Alexandria findings are reviewed in the private `historical-jesus-son-of-god-research` repo before they become public manuscript work.
 
 ## Branch Strategy
 
@@ -81,7 +79,7 @@ Extended Alexandria findings are reviewed in the private `historical-jesus-son-o
 
 ## Docs Folder
 
-`docs/` holds the guidance files above plus design documents (`DD_NNNN_*.md`) and post-mortems (`PM_NNNN_*.md`), sequentially numbered with descriptive titles.
+`docs/` holds the guidance files above plus design documents (`DD_NNNN_*.md`), sequentially numbered with descriptive titles.
 
 ## Content Focus
 

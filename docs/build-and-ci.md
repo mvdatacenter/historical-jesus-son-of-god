@@ -7,7 +7,6 @@ How the manuscript is built, what `scripts/` holds, and what the GitHub workflow
 ```bash
 latexmk -lualatex manuscript.tex   # PDF → out/manuscript.pdf (LuaLaTeX or XeLaTeX only)
 pandoc manuscript.tex -s --mathjax -o public/index.html   # HTML
-python map.py                      # Historical cities map → historical_cities_map.html
 ```
 
 Fonts: EB Garamond (main/Greek), SBL Hebrew, Garamond-Math; languages via `polyglossia`; LaTeX aux files go to `out/` (per `.latexmkrc`). Preserve Greek/Hebrew text formatting when editing.
@@ -16,7 +15,9 @@ Fonts: EB Garamond (main/Greek), SBL Hebrew, Garamond-Math; languages via `polyg
 
 ## Scripts
 
-`scripts/` holds the citation pipeline (`source_registry.py`, `download_sources.py`, `verify_citations.py`, `review_citations.py`, `manual_review.py`, `verify_modern_works.py`, `add_llm_evaluations.py`), the translation pipeline (`translate_book.py`, output under `translations/`), and the audiobook pipeline (`tts_openai.py`, `audiobook_release.py`). The `chatgpt` CLI is documented in `ai-governance.md`.
+Python dependencies are managed with `uv` (`pyproject.toml`, `uv.lock`); run scripts with `uv run python scripts/<name>.py`.
+
+`scripts/` holds the citation pipeline (`source_registry.py`, `download_sources.py`, `download_ia_authenticated.py`, `verify_citations.py`, `review_citations.py`, `verify_modern_works.py`, `check_prose_deletions.py`) and the translation pipeline (`translate_book.py`, output under `translations/`).
 
 Generated reports: `sources/citation_review.html` (gitignored) and `sources/verification_report.md`.
 
@@ -31,9 +32,8 @@ Build and publish (`.github/workflows/ci.yml`), on `main`/`html` branches:
 Tests (`.github/workflows/tests.yml`), on `main`/`html` and on pull requests:
 runs `pytest` over `scripts/`. It triggers on changes to `scripts/`, the files
 the citation invariants scan (`preface.tex`, `chapter*.tex`, `epilogue.tex`,
-`translations/`), `references.bib`, and the workflow itself, so it runs exactly
-when its result can change. It pip-installs pytest, `requests`, and
-`beautifulsoup4` directly and holds read-only permissions, since it runs on
-pull requests from forks. Installing directly keeps the job independent of
-Poetry, whose `tychicus` pin resolves over a private SSH remote that requires
-org credentials.
+`translations/`), `references.bib`, `pyproject.toml`, `uv.lock`, and the
+workflow itself, so it runs when its result can change. It installs pytest,
+`requests`, and `beautifulsoup4` directly (omitting optional `pymupdf`, which
+the test suite does not import) and holds read-only permissions, since it runs
+on pull requests from forks.

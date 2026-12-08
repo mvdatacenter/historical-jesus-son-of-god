@@ -9,9 +9,9 @@ confirming the work says what we claim it says.
 Uses Google Books API (descriptions), Open Library, and web search results.
 
 Usage:
-    poetry run python scripts/verify_modern_works.py              # Verify all
-    poetry run python scripts/verify_modern_works.py --key KEY    # Single work
-    poetry run python scripts/verify_modern_works.py --report     # Regenerate report
+    uv run python scripts/verify_modern_works.py              # Verify all
+    uv run python scripts/verify_modern_works.py --key KEY    # Single work
+    uv run python scripts/verify_modern_works.py --report     # Regenerate report
 """
 
 import argparse
@@ -28,7 +28,7 @@ try:
     import requests
     from bs4 import BeautifulSoup
 except ImportError:
-    print("Missing dependencies. Run: poetry add requests beautifulsoup4")
+    print("Missing dependencies. Run: uv sync")
     sys.exit(1)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -395,7 +395,7 @@ def verify_work(key, claim_info):
     time.sleep(REQUEST_DELAY)
 
     # 5. (Placeholder — LLM evaluation done separately by review_citations.py)
-    print("  [5/5] LLM evaluation: run `poetry run python scripts/review_citations.py` after")
+    print("  [5/5] LLM evaluation: run `uv run python scripts/review_citations.py` after")
 
     # Verdict
     if verification["verified"]:
