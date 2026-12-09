@@ -1929,14 +1929,10 @@ SOURCES = {
         "publisher": "Libreria Editrice Vaticana",
         "urls": {
             "lordsprayer": "https://www.vatican.va/archive/ENG0015/__P9V.HTM",
-            "sonofgod": "https://www.vatican.va/archive/ENG0015/__P1G.HTM",
         },
         "note": "Second edition. Paragraph 2760, in the article on the Lord's Prayer, "
                 "states that liturgical usage concluded the prayer with a doxology "
-                "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1. "
-                "Paragraph 441 states that in the Old Testament \"son of God\" is a "
-                "title given to the angels, the Chosen People, the children of Israel, "
-                "and their kings, citing 2 Sam 7:14 among its texts.",
+                "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1.",
     },
 
     "machiela:aramaic-scrolls": {
