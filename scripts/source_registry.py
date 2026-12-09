@@ -1935,6 +1935,24 @@ SOURCES = {
                 "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1.",
     },
 
+    "nabre": {
+        "title": "New American Bible, Revised Edition",
+        "author": "Confraternity of Christian Doctrine",
+        "category": MODERN,
+        "year": 2011,
+        "publisher": "Confraternity of Christian Doctrine",
+        "urls": {
+            "1timothy_intro": "https://bible.usccb.org/bible/1timothy/0",
+        },
+        "note": "The introduction to 1 Timothy, which covers all three Pastoral "
+                "Epistles, says Pauline authorship went unchallenged from the late "
+                "second century to the nineteenth and has been questioned since; "
+                "most scholars are convinced Paul could not have been responsible "
+                "for their vocabulary and style, while a second group holds on "
+                "statistical evidence that they are Pauline; if only remotely "
+                "Pauline, their date may be as late as the early second century.",
+    },
+
     "tabor:dynasty": {
         "title": "The Jesus Dynasty: The Hidden History of Jesus, His Royal Family, and the Birth of Christianity",
         "author": "James D. Tabor",
