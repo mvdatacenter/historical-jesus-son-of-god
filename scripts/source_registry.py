@@ -1929,10 +1929,34 @@ SOURCES = {
         "publisher": "Libreria Editrice Vaticana",
         "urls": {
             "lordsprayer": "https://www.vatican.va/archive/ENG0015/__P9V.HTM",
+            "sonofgod": "https://www.vatican.va/archive/ENG0015/__P1G.HTM",
         },
         "note": "Second edition. Paragraph 2760, in the article on the Lord's Prayer, "
                 "states that liturgical usage concluded the prayer with a doxology "
-                "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1.",
+                "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1. "
+                "Paragraph 441 states that in the Old Testament \"son of God\" is a "
+                "title given to the angels, the Chosen People, the children of Israel, "
+                "and their kings, citing 2 Sam 7:14 among its texts.",
+    },
+
+    "machiela:aramaic-scrolls": {
+        "title": "A Handbook of the Aramaic Scrolls from the Qumran Caves: "
+                 "Manuscripts, Language, and Scribal Practices",
+        "author": "Daniel A. Machiela",
+        "category": MODERN,
+        "year": 2023,
+        "publisher": "Brill (Studies on the Texts of the Desert of Judah 140), "
+                     "open access under CC BY-NC-ND 4.0",
+        "urls": {
+            "doi": "https://doi.org/10.1163/9789004513815",
+            "full": "https://archive.org/download/"
+                    "machiela-2022-a-handbook-of-the-aramaic-scrolls-from-the-qumran-caves/"
+                    "Machiela%202022%20A%20Handbook%20of%20the%20Aramaic%20Scrolls%20from%20the%20Qumran%20Caves.pdf",
+        },
+        "note": "Page 254, the profile of 4Q246 (Apocryphon of Daniel): script "
+                "\"Early Herodian formal\"; proposed palaeographic date "
+                "\"33-1 BCE (Milik); ca. 25 BCE (Puech)\". Page 380, Table 1, "
+                "lists 4Q246 at 33-1 BCE with the alternate date ca. 25 BCE.",
     },
 
     "tabor:dynasty": {
