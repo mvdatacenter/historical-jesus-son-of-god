@@ -1953,6 +1953,26 @@ SOURCES = {
                 "Pauline, their date may be as late as the early second century.",
     },
 
+    "machiela:aramaic-scrolls": {
+        "title": "A Handbook of the Aramaic Scrolls from the Qumran Caves: "
+                 "Manuscripts, Language, and Scribal Practices",
+        "author": "Daniel A. Machiela",
+        "category": MODERN,
+        "year": 2023,
+        "publisher": "Brill (Studies on the Texts of the Desert of Judah 140), "
+                     "open access under CC BY-NC-ND 4.0",
+        "urls": {
+            "doi": "https://doi.org/10.1163/9789004513815",
+            "full": "https://archive.org/download/"
+                    "machiela-2022-a-handbook-of-the-aramaic-scrolls-from-the-qumran-caves/"
+                    "Machiela%202022%20A%20Handbook%20of%20the%20Aramaic%20Scrolls%20from%20the%20Qumran%20Caves.pdf",
+        },
+        "note": "Page 254, the profile of 4Q246 (Apocryphon of Daniel): script "
+                "\"Early Herodian formal\"; proposed palaeographic date "
+                "\"33-1 BCE (Milik); ca. 25 BCE (Puech)\". Page 380, Table 1, "
+                "lists 4Q246 at 33-1 BCE with the alternate date ca. 25 BCE.",
+    },
+
     "tabor:dynasty": {
         "title": "The Jesus Dynasty: The Hidden History of Jesus, His Royal Family, and the Birth of Christianity",
         "author": "James D. Tabor",
