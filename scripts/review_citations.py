@@ -31,8 +31,8 @@ from verify_citations import (
     extract_citations,
     extract_claim,
     find_source_files,
+    locate_passage,
     normalize_ref,
-    search_passage_in_text,
     Citation,
 )
 
@@ -64,18 +64,11 @@ def get_all_found_citations():
             continue
 
         # Search with deep=True for extended snippets
-        for fpath in source_files:
-            text = fpath.read_text(encoding="utf-8", errors="replace")
-            snippet = search_passage_in_text(text, c.passage, key, deep=True)
-            if snippet:
-                c.status = "FOUND"
-                c.snippet = f"[{fpath.name}] {snippet}"
-                break
-        else:
+        fpath, snippet = locate_passage(key, c.passage, source_files, deep=True)
+        if not fpath:
             continue
-
-        if c.status != "FOUND":
-            continue
+        c.status = "FOUND"
+        c.snippet = f"[{fpath.name}] {snippet}"
 
         # Extract manuscript claim
         tex_path = PROJECT_ROOT / c.file

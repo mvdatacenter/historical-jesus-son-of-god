@@ -171,7 +171,7 @@ def find_source_files(key, ref=None):
     # present the wrong passage: the chapter 16 marker of the Life of Augustus
     # in augustus.txt, which sorts first, located a suetonius:caesars Nero 16
     # citation although nero.txt was downloaded. A named part that was not
-    # downloaded leaves nothing to search.
+    # downloaded leaves only the general files to search.
     keyword = ref.get("keyword") if ref else None
     if keyword:
         part = re.compile(rf"{re.escape(keyword.lower())}(?:_\d+)?")
@@ -494,6 +494,29 @@ def _ordinal(n):
     return _ORDINALS.get(n, "")
 
 
+def locate_passage(key, passage, source_files, deep=False):
+    """Return the first file holding passage and its snippet, or (None, "").
+
+    Registered hints pin the exact passage, so they are tried across every
+    file of the source before section numbers are tried in source_files: a
+    bare number matching in an earlier file must not win over the hinted
+    passage in a later one, as footnote marker 44 in book15.txt would win
+    over Annals 15.44 in book15b.txt. A hinted passage may also sit in a file
+    outside the cited book's number when the source's page split does not
+    follow the citation's edition numbering (cassiusdio 66.15 sits on the
+    "65" page).
+    """
+    for hints_only, files in ((True, find_source_files(key)), (False, source_files)):
+        for fpath in files:
+            text = fpath.read_text(encoding="utf-8", errors="replace")
+            snippet = search_passage_in_text(
+                text, passage, key, deep=deep, hints_only=hints_only
+            )
+            if snippet:
+                return fpath, snippet
+    return None, ""
+
+
 def verify_citation(citation, deep=False):
     """Verify a single citation against downloaded sources."""
     key = citation.key
@@ -528,23 +551,11 @@ def verify_citation(citation, deep=False):
         citation.snippet = f"Source downloaded ({len(source_files)} files). No specific passage to verify."
         return
 
-    # Search for passage in downloaded texts. Registered hints pin the exact
-    # passage, so try them across every file of the source before falling
-    # back to section numbers: a bare number matching in an earlier file
-    # must not win over the hinted passage in a later one, and a hinted
-    # passage may sit in a file outside the cited book's number when the
-    # source's page split does not follow the citation's edition numbering
-    # (cassiusdio 66.15 sits on the "65" page).
-    for hints_only, files in ((True, find_source_files(key)), (False, source_files)):
-        for fpath in files:
-            text = fpath.read_text(encoding="utf-8", errors="replace")
-            snippet = search_passage_in_text(
-                text, citation.passage, key, deep=deep, hints_only=hints_only
-            )
-            if snippet:
-                citation.status = "LOCATED"
-                citation.snippet = f"[{fpath.name}] {snippet}"
-                return
+    fpath, snippet = locate_passage(key, citation.passage, source_files, deep=deep)
+    if fpath:
+        citation.status = "LOCATED"
+        citation.snippet = f"[{fpath.name}] {snippet}"
+        return
 
     citation.status = "NOT_FOUND"
     citation.snippet = f"Searched {len(source_files)} file(s). Passage '{citation.passage}' not located."

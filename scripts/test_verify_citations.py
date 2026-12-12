@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+import review_citations
 import verify_citations
 from verify_citations import find_source_files, normalize_ref, search_passage_in_text
 
@@ -471,41 +472,45 @@ def test_a_hint_registered_under_the_cited_passage_beats_a_bare_number(monkeypat
     assert "eleventh" not in snippet
 
 
-@pytest.mark.parametrize(
-    "key, passage, pages, expected",
-    [
-        (
-            "tacitus:annals",
-            "15.44",
-            {
-                "book15.txt": "Book XV Chapters 1-32\n25\nto the tetrarchs\n44\nWhen Paetus returned\n",
-                "book15b.txt": "Book XV Chapters 33-47\n44\n1\na class of men, loathed for "
-                "their vices, whom the crowd styled Christians.\n",
-            },
-            "book15b.txt",
-        ),
-        (
-            "suetonius:caesars",
-            "Nero 16",
-            {
-                "augustus.txt": "15\n1\nAfter the capture of Perusia\n16\n1\nThe Sicilian war\n",
-                "nero.txt": "In the eleventh\n16\nyear of his age\n" + SNIPPET_GAP + "Punishment was "
-                "inflicted on the Christians, a class of men given to a new superstition.\n",
-            },
-            "nero.txt",
-        ),
-    ],
-)
-def test_the_registry_places_annals_15_44_and_nero_16_on_their_pages(
-    tmp_path, monkeypatch, key, passage, pages, expected
-):
-    """Annals Book XV is two pages, and the Lives of the Caesars are one page
-    per Life; each citation's text sits on the page named here."""
+REGISTERED_PAGES = [
+    (
+        "tacitus:annals",
+        "15.44",
+        {
+            "book15.txt": "Book XV Chapters 1-32\n25\nto the tetrarchs\n44\nWhen Paetus returned\n",
+            "book15b.txt": "Book XV Chapters 33-47\n44\n1\na class of men, loathed for "
+            "their vices, whom the crowd styled Christians.\n",
+        },
+        "book15b.txt",
+    ),
+    (
+        "suetonius:caesars",
+        "Nero 16",
+        {
+            "augustus.txt": "15\n1\nAfter the capture of Perusia\n16\n1\nThe Sicilian war\n",
+            "nero.txt": "In the eleventh\n16\nyear of his age\n" + SNIPPET_GAP + "Punishment was "
+            "inflicted on the Christians, a class of men given to a new superstition.\n",
+        },
+        "nero.txt",
+    ),
+]
+
+
+def write_pages(tmp_path, monkeypatch, key, pages):
     source_dir = tmp_path / "ancient" / key.replace(":", "_")
     source_dir.mkdir(parents=True)
     for name, text in pages.items():
         (source_dir / name).write_text(text, encoding="utf-8")
     monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+
+
+@pytest.mark.parametrize("key, passage, pages, expected", REGISTERED_PAGES)
+def test_the_registry_places_annals_15_44_and_nero_16_on_their_pages(
+    tmp_path, monkeypatch, key, passage, pages, expected
+):
+    """Annals Book XV is two pages, and the Lives of the Caesars are one page
+    per Life; each citation's text sits on the page named here."""
+    write_pages(tmp_path, monkeypatch, key, pages)
     citation = verify_citations.Citation(
         file="chapter6.tex", line_num=1, key=key, passage=passage, context=""
     )
@@ -515,6 +520,27 @@ def test_the_registry_places_annals_15_44_and_nero_16_on_their_pages(
     assert citation.status == "LOCATED"
     assert citation.snippet.startswith(f"[{expected}]")
     assert "Christians" in citation.snippet
+
+
+@pytest.mark.parametrize("key, passage, pages, expected", REGISTERED_PAGES)
+def test_the_review_table_shows_annals_15_44_and_nero_16_from_their_pages(
+    tmp_path, monkeypatch, key, passage, pages, expected
+):
+    """The review table pairs each claim with its source snippet, so it must
+    reach the same page as verify_citation; searching book15.txt first without
+    the hints stopped on footnote marker 44 in chapter 25."""
+    write_pages(tmp_path, monkeypatch, key, pages)
+    book = tmp_path / "book"
+    book.mkdir()
+    (book / "chapter6.tex").write_text(
+        f"Nero blamed the Christians for the fire.\\cite[{passage}]{{{key}}}\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(review_citations, "PROJECT_ROOT", book)
+
+    found = review_citations.get_all_found_citations()
+
+    assert [c.snippet.split("]", 1)[0] for c in found] == [f"[{expected}"]
+    assert "Christians" in found[0].snippet
 
 
 def _status_assignments():
