@@ -94,6 +94,13 @@ SOURCES = {
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0078",
         },
+        # Book 15 is split across two pages: book15.txt holds chapters 1-32 and
+        # book15b.txt chapters 33-47. The book-number search reaches book15.txt
+        # first and stops on footnote marker 44 in chapter 25, so the hint pins
+        # 15.44 to the second page.
+        "passage_hints": {
+            "15.44": [r"whom the crowd styled Christians"],
+        },
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
@@ -540,6 +547,11 @@ SOURCES = {
             "vespasian": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Vespasian*.html",
             "titus": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Titus*.html",
             "nero": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Nero*.html",
+        },
+        # Within nero.txt the bare number 16 first matches a footnote marker,
+        # so the hint pins Nero 16 to the sentence on the Christians in 16.2.
+        "passage_hints": {
+            "Nero 16": [r"Punishment was inflicted on the Christians"],
         },
         "section_pattern": r"\b(\d+)\.\s",
     },

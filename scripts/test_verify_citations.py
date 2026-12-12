@@ -400,6 +400,123 @@ def test_registered_hint_in_a_later_file_beats_an_earlier_section_match(tmp_path
     assert citation.snippet.startswith("[book16ch2.txt]")
 
 
+SNIPPET_GAP = "Other text.\n" * 8
+
+
+def part_file_names(tmp_path, monkeypatch, passage, registered, downloaded):
+    source_dir = tmp_path / "ancient" / "example_lives"
+    source_dir.mkdir(parents=True)
+    for name in downloaded:
+        (source_dir / f"{name}.txt").write_text("placeholder", encoding="utf-8")
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:lives",
+        {"category": "ancient", "urls": {name: "" for name in registered}},
+    )
+    return [f.name for f in find_source_files("example:lives", ref=normalize_ref(passage))]
+
+
+def test_a_reference_naming_a_part_searches_only_that_parts_file(tmp_path, monkeypatch):
+    """The chapter 16 marker in augustus.txt, which sorts first, located a
+    Nero 16 citation of the Lives of the Caesars although nero.txt was there."""
+    names = part_file_names(
+        tmp_path, monkeypatch, "Nero 16", ["augustus", "nero"], ["augustus", "nero"]
+    )
+
+    assert names == ["nero.txt"]
+
+
+def test_a_part_split_across_pages_keeps_every_page_and_the_general_files(tmp_path, monkeypatch):
+    names = part_file_names(
+        tmp_path,
+        monkeypatch,
+        "Alexander 1.2",
+        ["alexander_1", "alexander_2", "sertorius"],
+        ["alexander_1", "alexander_2", "full", "sertorius"],
+    )
+
+    assert names == ["alexander_1.txt", "alexander_2.txt", "full.txt"]
+
+
+def test_a_named_part_that_was_not_downloaded_leaves_nothing_to_search(tmp_path, monkeypatch):
+    names = part_file_names(
+        tmp_path, monkeypatch, "Lysander 28.4", ["alexander_1", "lysander"], ["alexander_1"]
+    )
+
+    assert names == []
+
+
+def test_a_keyword_naming_no_part_keeps_the_general_file_order(tmp_path, monkeypatch):
+    names = part_file_names(
+        tmp_path, monkeypatch, "Chapter 14", ["book2", "full"], ["book2", "full"]
+    )
+
+    assert names == ["full.txt", "book2.txt"]
+
+
+def test_a_hint_registered_under_the_cited_passage_beats_a_bare_number(monkeypatch):
+    """A keyword reference such as Nero 16 has no section number, so a hint
+    keyed by section number could never reach it."""
+    text = "In the eleventh\n16\nyear of his age.\n" + SNIPPET_GAP + "Punishment was inflicted.\n"
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:lives",
+        {"category": "ancient", "urls": {}, "passage_hints": {"Nero 16": [r"Punishment was"]}},
+    )
+
+    snippet = search_passage_in_text(text, "Nero 16", "example:lives")
+
+    assert "Punishment was" in snippet
+    assert "eleventh" not in snippet
+
+
+@pytest.mark.parametrize(
+    "key, passage, pages, expected",
+    [
+        (
+            "tacitus:annals",
+            "15.44",
+            {
+                "book15.txt": "Book XV Chapters 1-32\n25\nto the tetrarchs\n44\nWhen Paetus returned\n",
+                "book15b.txt": "Book XV Chapters 33-47\n44\n1\na class of men, loathed for "
+                "their vices, whom the crowd styled Christians.\n",
+            },
+            "book15b.txt",
+        ),
+        (
+            "suetonius:caesars",
+            "Nero 16",
+            {
+                "augustus.txt": "15\n1\nAfter the capture of Perusia\n16\n1\nThe Sicilian war\n",
+                "nero.txt": "In the eleventh\n16\nyear of his age\n" + SNIPPET_GAP + "Punishment was "
+                "inflicted on the Christians, a class of men given to a new superstition.\n",
+            },
+            "nero.txt",
+        ),
+    ],
+)
+def test_the_registry_places_annals_15_44_and_nero_16_on_their_pages(
+    tmp_path, monkeypatch, key, passage, pages, expected
+):
+    """Annals Book XV is two pages, and the Lives of the Caesars are one page
+    per Life; each citation's text sits on the page named here."""
+    source_dir = tmp_path / "ancient" / key.replace(":", "_")
+    source_dir.mkdir(parents=True)
+    for name, text in pages.items():
+        (source_dir / name).write_text(text, encoding="utf-8")
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+    citation = verify_citations.Citation(
+        file="chapter6.tex", line_num=1, key=key, passage=passage, context=""
+    )
+
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "LOCATED"
+    assert citation.snippet.startswith(f"[{expected}]")
+    assert "Christians" in citation.snippet
+
+
 def _status_assignments():
     """Every `<name>.status = ...` assignment in verify_citations.py, as
     (line number, value node)."""
