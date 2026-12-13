@@ -183,6 +183,7 @@ SOURCES = {
         },
         "section_pattern": r"(?:Letter\s+\d+|\b(\d+)\.\s)",
         "passage_hints": {
+            52: [r"Praeivimus", r"servasti"],
             96: [r"Cognitionibus", r"Christianis\s+interfui"],
             97: [r"Conquirendi"],
         },
@@ -1730,6 +1731,9 @@ SOURCES = {
         "translation": "Andrew Smith (attalus.org)",
         "urls": {
             "full": "https://www.attalus.org/translate/barbari.html",
+        },
+        "passage_hints": {
+            86: [r"Bithisarea,?\s+Melichior\s+and\s+Gathaspa"],
         },
         "note": (
             "Public domain. Latin translation of a lost Greek chronicle composed by an "

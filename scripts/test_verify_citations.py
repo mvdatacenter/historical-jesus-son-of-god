@@ -755,3 +755,34 @@ def test_only_verify_citations_generates_citation_review_html_per_dd0001():
     assert writers == ["verify_citations.py"]
     assert found_assigners == []
 
+
+def test_pliny_letters_10_52_locates_the_accession_oath_letter_in_unnumbered_latin_text():
+    """Perseus renders Pliny Epistulae Book 10 without letter numbers, so
+    10.52 ('chapter2.tex:394') needs a registered passage hint like 10.96/97."""
+    text = (
+        "C\n.\nPlinius\nTraiano\nImperatori\n"
+        "Diem\n,\ndomine\n,\nquo\nservasti\nimperium\n,\ndum\nsuscipis\n.\n"
+        "Praeivimus\net\ncommilitonibus\nius\niurandum\nmore\nsollemni\n.\n"
+    )
+
+    snippet = search_passage_in_text(text, "10.52", "pliny:letters", deep=True)
+
+    assert "Praeivimus" in snippet
+    assert "sollemni" in snippet
+
+
+def test_excerpta_barbari_86_locates_the_magi_names_in_unnumbered_english_text():
+    """Attalus's English translation of Excerpta Latina Barbari omits Frick's
+    section number 86, so chapter1.tex:164 and chapter2.tex:770 need a hint."""
+    text = (
+        "Some earlier chronicle entry.\n"
+        "Magi\n"
+        "brought him gifts and worshipped him.  "
+        "The names of the Magi were Bithisarea, Melichior and Gathaspa.\n"
+    )
+
+    snippet = search_passage_in_text(text, "86", "excerpta:barbari")
+
+    assert "Bithisarea, Melichior and Gathaspa" in snippet
+
+
