@@ -905,6 +905,203 @@ def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
     assert "barbarian woman" not in snippet
 
 
+@pytest.mark.parametrize(
+    ("passage", "expected"),
+    [
+        ("7.20, 7.22", ["7.20", "7.22"]),
+        ("4.12, 6.6", ["4.12", "6.6"]),
+        (
+            "4.10, 4.20, 4.45, 6.43, 8.5, 8.30--31",
+            ["4.10", "4.20", "4.45", "6.43", "8.5", "8.30--31"],
+        ),
+        ("5.1.17, 5.1.49", ["5.1.17", "5.1.49"]),
+        ("22, 31, 49", ["22", "31", "49"]),
+        ("63--74, 175--176", ["63--74", "175--176"]),
+        ("1.34a--b, 1.35c", ["1.34a--b", "1.35c"]),
+        ("Vision 3, Similitude 9", ["Vision 3", "Similitude 9"]),
+        ("Chapter 1, Chapter 12", ["Chapter 1", "Chapter 12"]),
+        ("18.159; 19.276--277, 20.100", ["18.159", "19.276--277", "20.100"]),
+        ("Matt.~6:13, note", ["Matt.~6:13, note"]),
+        ("Book 1, on Timaeus 21e", ["Book 1, on Timaeus 21e"]),
+        ("Book 5, Introduction 1", ["Book 5, Introduction 1"]),
+        ("Book 5, Chapter 2", ["Book 5, Chapter 2"]),
+        ("1,234", ["1,234"]),
+    ],
+)
+def test_split_passages_splits_comma_lists_while_keeping_qualifiers(passage, expected):
+    """Comma-separated passage lists split into individual sub-passages, while
+    qualifiers ('Matt.~6:13, note', 'Book 1, on Timaeus 21e', 'Book 5, Introduction 1')
+    and thousands-grouped numerals stay intact."""
+    assert verify_citations.split_passages(passage) == expected
 
 
+def test_normalize_ref_does_not_leak_later_comma_range_end_into_first_passage():
+    """'4.10, 8.30--31' must not attach section_end=31 to book 4 section 10."""
+    ref = normalize_ref("4.10, 8.30--31")
 
+    assert ref == {"book": 4, "section": 10}
+
+
+def test_comma_multipassage_locates_hinted_second_passage_in_refutatio(tmp_path, monkeypatch):
+    """chapter4.tex cites '7.20, 7.22' in hippolytus:refutatio; splitting on
+    commas lets 7.22 reach its registered hint (Greek 7.22 / ANF chapter 10,
+    where Basilides quotes John 1:9) instead of dropping 7.22."""
+    source_dir = tmp_path / "patristic" / "hippolytus_refutatio"
+    source_dir.mkdir(parents=True)
+    (source_dir / "book7.txt").write_text(
+        "Chapter 20. First Basilides heading.\n"
+        "20. Basilides invokes the non-existent god.\n"
+        + SNIPPET_GAP
+        + "Chapter 10. Origin of the World; Basilides' Account of the Sonship.\n"
+        "And this, he says, is that which has been stated in the Gospels:\n"
+        "He was the true light, which lights every man that comes into the world.\n"
+        + SNIPPET_GAP
+        + "Chapter 22. Doctrine of the Ebionaeans.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+    citation = verify_citations.Citation(
+        file="chapter4.tex",
+        line_num=50,
+        key="hippolytus:refutatio",
+        passage="7.20, 7.22",
+        context="Basilides quotes John \\cite[7.20, 7.22]{hippolytus:refutatio}.",
+    )
+
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "LOCATED"
+    part_720, part_722 = citation.snippet.split("\n\n")
+    assert part_720.startswith("[7.20 — book7.txt]")
+    assert "non-existent god" in part_720
+    assert part_722.startswith("[7.22 — book7.txt]")
+    assert "which lights every man" in part_722
+    assert "Ebionaeans" not in part_722
+
+
+def test_comma_multipassage_locates_across_books_and_reports_missing_book(tmp_path, monkeypatch):
+    """chapter4.tex cites '4.12, 6.6' in clement:stromata; verify_citation opens
+    both book4.txt and book6.txt and marks NOT_FOUND when 6.6 is missing."""
+    source_dir = tmp_path / "patristic" / "clement_stromata"
+    source_dir.mkdir(parents=True)
+    (source_dir / "book4.txt").write_text(
+        "Book IV\nChapter 12\nBasilides teaches about suffering.\n",
+        encoding="utf-8",
+    )
+    (source_dir / "book6.txt").write_text(
+        "Book VI\nChapter 6\nThe preaching of Peter in Stromata six.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+    citation = verify_citations.Citation(
+        file="chapter4.tex",
+        line_num=49,
+        key="clement:stromata",
+        passage="4.12, 6.6",
+        context="Clement on Basilides \\cite[4.12, 6.6]{clement:stromata}.",
+        claim_text="Clement on Basilides.",
+    )
+
+    verify_citations.verify_citation(citation, deep=True)
+
+    assert citation.status == "LOCATED"
+    assert "[4.12 — book4.txt]" in citation.snippet
+    assert "[6.6 — book6.txt]" in citation.snippet
+    assert "Basilides teaches about suffering" in citation.snippet
+    assert "preaching of Peter" in citation.snippet
+
+    md_report = verify_citations.generate_report([citation], tmp_path / "verification_report.md")
+    html_report = verify_citations.generate_review_report([citation], tmp_path / "citation_review.html")
+    for report in (md_report, html_report):
+        assert "Basilides teaches about suffering" in report
+        assert "preaching of Peter" in report
+
+    (source_dir / "book6.txt").write_text(
+        "Book VI\nChapter 1\nOnly the opening chapter is present.\n",
+        encoding="utf-8",
+    )
+    missing = verify_citations.Citation(
+        file="chapter4.tex",
+        line_num=49,
+        key="clement:stromata",
+        passage="4.12, 6.6",
+        context="",
+    )
+    verify_citations.verify_citation(missing)
+
+    assert missing.status == "NOT_FOUND"
+    assert "6.6" in missing.snippet
+    assert "Basilides teaches about suffering" in missing.snippet
+
+
+def test_comma_named_divisions_locate_every_part_and_fail_when_one_is_missing(
+    tmp_path, monkeypatch
+):
+    """chapter6.tex cites 'Vision 3, Similitude 9' in shepherd:hermas; both
+    divisions must be located independently rather than stopping at Vision 3."""
+    source_dir = tmp_path / "patristic" / "shepherd_hermas"
+    source_dir.mkdir(parents=True)
+    (source_dir / "full.txt").write_text(
+        "Vision 3\nThe tower is built upon the waters.\n"
+        + SNIPPET_GAP
+        + "Similitude 9\nThe great white rock and the twelve mountains.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+    citation = verify_citations.Citation(
+        file="chapter6.tex",
+        line_num=498,
+        key="shepherd:hermas",
+        passage="Vision 3, Similitude 9",
+        context="",
+    )
+
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "LOCATED"
+    assert "[Vision 3 — full.txt]" in citation.snippet
+    assert "[Similitude 9 — full.txt]" in citation.snippet
+    assert "tower is built upon the waters" in citation.snippet
+    assert "twelve mountains" in citation.snippet
+
+    (source_dir / "full.txt").write_text(
+        "Vision 3\nThe tower is built upon the waters.\n",
+        encoding="utf-8",
+    )
+    incomplete = verify_citations.Citation(
+        file="chapter6.tex",
+        line_num=498,
+        key="shepherd:hermas",
+        passage="Vision 3, Similitude 9",
+        context="",
+    )
+    verify_citations.verify_citation(incomplete)
+
+    assert incomplete.status == "NOT_FOUND"
+    assert "Similitude 9" in incomplete.snippet
+    assert "tower is built upon the waters" in incomplete.snippet
+
+
+def test_qualified_comma_citation_stays_single_passage(tmp_path, monkeypatch):
+    """'Book 5, Introduction 1' qualifies a single passage inside Book 5 and must
+    not split 'Introduction 1' into a separate citation."""
+    source_dir = tmp_path / "patristic" / "eusebius_he"
+    source_dir.mkdir(parents=True)
+    (source_dir / "book5.txt").write_text(
+        "Book V\nIntroduction 1\nSoter, bishop of the church of Rome, died.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+    citation = verify_citations.Citation(
+        file="chapter5.tex",
+        line_num=311,
+        key="eusebius:he",
+        passage="Book 5, Introduction 1",
+        context="",
+    )
+
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "LOCATED"
+    assert citation.snippet.startswith("[book5.txt]")
+    assert "Soter, bishop" in citation.snippet

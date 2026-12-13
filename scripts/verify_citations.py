@@ -202,11 +202,63 @@ def find_source_files(key, ref=None):
     return files
 
 
+_NUMERIC_PASSAGE_RE = re.compile(
+    r"^(?:§\s*)?\d+(?:[.:]\d+)*[a-z]?(?:--?\d+(?:[.:]\d+)*[a-z]?|--?[a-z])?$"
+)
+_NAMED_PASSAGE_RE = re.compile(
+    r"^(?:Life\s+of\s+)?([A-Z][A-Za-z]+)\s+\d+(?:[.:]\d+)*(?:--?\d+(?:[.:]\d+)*)?$"
+)
+_THOUSANDS_NUMBER_RE = re.compile(r"^\d{1,3}(?:,\d{3})+$")
+_SUB_LOCATOR_KEYWORDS = frozenset({
+    "appendix",
+    "chapter",
+    "epilogue",
+    "intro",
+    "introduction",
+    "line",
+    "note",
+    "paragraph",
+    "preface",
+    "prologue",
+    "section",
+    "verse",
+})
+
+
+def _split_comma_passages(chunk):
+    """Split a comma-separated list of standalone passages while keeping
+    qualified references ('Matt.~6:13, note', 'Book 1, on Timaeus 21e',
+    'Book 5, Introduction 1') and thousands-grouped numerals intact."""
+    if "," not in chunk or _THOUSANDS_NUMBER_RE.match(chunk):
+        return [chunk]
+    parts = [part.strip() for part in chunk.split(",")]
+    if any(not part for part in parts):
+        return [chunk]
+    if all(_NUMERIC_PASSAGE_RE.match(part) for part in parts):
+        return parts
+    named_matches = [_NAMED_PASSAGE_RE.match(part) for part in parts]
+    if all(named_matches):
+        first_kw = named_matches[0].group(1).lower()
+        if not any(
+            m.group(1).lower() in _SUB_LOCATOR_KEYWORDS
+            and m.group(1).lower() != first_kw
+            for m in named_matches[1:]
+        ):
+            return parts
+    return [chunk]
+
+
 def split_passages(passage):
-    """Split a semicolon-separated multi-passage reference into individual passages."""
+    """Split a semicolon- or comma-separated multi-passage reference into individual passages."""
     if not passage:
         return []
-    return [part.strip() for part in passage.split(";") if part.strip()]
+    result = []
+    for chunk in passage.split(";"):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        result.extend(_split_comma_passages(chunk))
+    return result
 
 
 def manuscript_sort_key(name):
@@ -259,12 +311,13 @@ def normalize_ref(passage):
         return {}
 
     # Isolate the first sub-reference before range parsing so a later passage's
-    # range end ("18.159; 19.276--277") cannot leak into the first reference.
-    if ";" in passage:
-        parts = split_passages(passage)
-        passage = parts[0] if parts else ""
-        if not passage:
-            return {}
+    # range end ("18.159; 19.276--277" or "4.10, 8.30--31") cannot leak into
+    # the first reference.
+    sub_passages = split_passages(passage)
+    if not sub_passages:
+        return {}
+    if len(sub_passages) > 1 or ";" in passage:
+        passage = sub_passages[0]
 
     result = {}
 
@@ -275,7 +328,7 @@ def normalize_ref(passage):
         result["number"] = int(life_match.group(2))
         return result
 
-    # Handle comma-separated refs: "Vision 3, Similitude 9"
+    # Handle qualified comma refs: "Book 5, Introduction 1", "Matt.~6:13, note"
     if "," in passage:
         parts = [p.strip() for p in passage.split(",")]
         # Parse first part as primary, store all parts for search
@@ -401,7 +454,7 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
         search_patterns.append(rf"^\s*{number}\s*$")
         search_patterns.append(rf"Chapter\s+{number}\b")
 
-    # Also search for extra_keywords from comma-separated refs
+    # Also search for extra_keywords from qualified comma refs
     for extra in ref.get("extra_keywords", []):
         ek, en = extra.get("keyword"), extra.get("number")
         if ek and en:
@@ -680,9 +733,10 @@ def verify_citation(citation, deep=False):
     source_info = SOURCES[key]
     sub_passages = split_passages(citation.passage)
 
-    # Multi-passage citations ("\cite[18.159; 19.276--277]{josephus:ant}")
-    # locate each sub-passage independently so later passages are never dropped
-    # and range ends never leak across semicolons.
+    # Multi-passage citations ("\cite[18.159; 19.276--277]{josephus:ant}",
+    # "\cite[7.20, 7.22]{hippolytus:refutatio}") locate each sub-passage
+    # independently so later passages are never dropped and range ends never
+    # leak across separators.
     if len(sub_passages) > 1:
         all_files = find_source_files(key)
         if not all_files:
