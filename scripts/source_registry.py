@@ -2560,8 +2560,8 @@ SOURCES = {
             "full": "https://archive.org/download/apostolicfathers0102clem/"
                     "apostolicfathers0102clem_djvu.txt",
         },
-        # A bare "87" first matches "Polybius (i. 87. 1" in an earlier note, so
-        # page 87 of the note on chapter 25 is found by its wording.
+        # The locator tries "87. " in a later Polybius reference before the
+        # page number on its own line. Match the wording on page 87.
         "passage_hints": {
             "87": [r"father however confines the"],
         },
