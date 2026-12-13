@@ -50,10 +50,13 @@ REQUEST_DELAY = 3  # Seconds between requests (polite crawling)
 MAX_RETRIES = 3    # Number of retry attempts per URL
 REQUEST_TIMEOUT = 60  # Seconds
 
-# Common headers to avoid being blocked
+# Honest client identifier; Perseus's Varnish rejects spoofed Chrome/ strings
+# with "403 Outdated browser" while serving 200 OK to non-browser clients.
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                  "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "User-Agent": (
+        "historical-jesus-son-of-god-citation-verifier/1.0 "
+        "(+https://github.com/mvdatacenter/historical-jesus-son-of-god)"
+    ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.5",
 }
@@ -475,12 +478,12 @@ def main():
         if info["category"] == MODERN and not info.get("urls"):
             print(f"\n'{args.key}' is a modern (copyrighted) work with no download URL.")
             print(f"  Obtain: {info.get('obtain', 'See sources/modern/README.md')}")
-            return
+            return 0
 
         print(f"\nDownloading: {args.key} — {info['title']}")
         success, total = download_source(args.key, info, args.dry_run)
         print(f"\nResult: {success}/{total} files downloaded")
-        return
+        return 0 if args.dry_run or success == total else 1
 
     # Category-based download
     total_success = 0
@@ -515,7 +518,8 @@ def main():
     if args.dry_run:
         print("(dry run — nothing was actually downloaded)")
     print("=" * 70)
+    return 0 if args.dry_run or total_success == total_count else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
