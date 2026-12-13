@@ -2560,15 +2560,23 @@ SOURCES = {
             "full": "https://archive.org/download/apostolicfathers0102clem/"
                     "apostolicfathers0102clem_djvu.txt",
         },
-        # A bare "87" first matches "Polybius (i. 87. 1" in an earlier note, so
-        # page 87 of the note on chapter 25 is found by its wording.
-        "passage_hints": {
-            "87": [r"father however confines the"],
-        },
         "note": "Public domain. The note on 1 Clement 25 (pp. 84-87) reviews "
                 "the phoenix in classical, Jewish and patristic writers; page 87 "
                 "says Clement confines its symbolism to the resurrection of man. "
                 "OCR of the Greek is rough.",
+    },
+
+    "martial:epigrams": {
+        "title": "Epigrams",
+        "author": "Martial",
+        "category": ANCIENT,
+        "translation": "Walter C. A. Ker (Loeb Classical Library, 1919)",
+        "urls": {
+            "vol1": "https://archive.org/download/martialepigrams01martiala/"
+                    "martialepigrams01martiala_djvu.txt",
+        },
+        "note": "Public domain. Volume 1 holds Books 1-7, the Latin facing the "
+                "English. Epigram 5.7 likens new Rome to the phoenix renewed by fire.",
     },
 }
 
