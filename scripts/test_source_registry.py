@@ -8,6 +8,7 @@ import subprocess
 
 from source_registry import SOURCES
 from translate_book import get_all_chapters
+from verify_citations import split_passages
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TEX_FILES = sorted(PROJECT_ROOT.glob("preface.tex")) + \
@@ -44,18 +45,25 @@ def test_every_cited_key_has_a_registry_entry():
     assert missing == [], f"Cited keys missing from source_registry.py: {missing}"
 
 
-BOOK_CITE_PATTERN = re.compile(r"\\cite\[(\d+)\.[^\]]*\]\{([^}]+)\}")
+CITE_PASSAGE_PATTERN = re.compile(r"\\cite\[([^\]]+)\]\{([^}]+)\}")
+BOOK_PREFIX_PATTERN = re.compile(r"^(\d+)\.")
 
 
-def book_numbered_cites():
+def book_numbered_cites(tex_files=None):
     cites = set()
-    for tex_path in ALL_TEX_FILES:
+    for tex_path in ALL_TEX_FILES if tex_files is None else tex_files:
         for line in tex_path.read_text(encoding="utf-8").split("\n"):
             if line.lstrip().startswith("%"):
                 continue
-            for match in BOOK_CITE_PATTERN.finditer(line):
-                for key in match.group(2).split(","):
-                    cites.add((key.strip(), int(match.group(1))))
+            for match in CITE_PASSAGE_PATTERN.finditer(line):
+                keys = [key.strip() for key in match.group(2).split(",")]
+                for sub_passage in split_passages(match.group(1)):
+                    book_match = BOOK_PREFIX_PATTERN.match(sub_passage)
+                    if not book_match:
+                        continue
+                    book = int(book_match.group(1))
+                    for key in keys:
+                        cites.add((key, book))
     return cites
 
 
@@ -78,6 +86,44 @@ def test_every_book_numbered_cite_has_a_covering_book_url():
     assert uncovered == [], (
         f"Book-numbered cites without a covering registry URL: {uncovered}"
     )
+
+
+def test_book_numbered_cites_extracts_every_book_from_multipassage_citations(tmp_path):
+    """Both semicolon- and comma-separated multi-passage citations carry book
+    numbers past the first entry ('2.231; 31.16', '4.12, 6.6'); every book must
+    reach the URL coverage check rather than only the first book."""
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        "\n".join([
+            r"% \cite[99.1; 100.2]{pliny:nh}",
+            r"Water springs \cite[2.231; 31.16]{pliny:nh}.",
+            r"Flavian signs \cite[4.616--618; 5.45--46; 6.237]{josephus:war}.",
+            r"Clement \cite[4.12, 6.6]{clement:stromata}.",
+            r"Apollonius \cite[4.10, 6.43, 8.30--31]{philostratus:apollonius}.",
+            r"Mixed \cite[1.81; 4.123--125, 5.10]{philo:specleg}.",
+            r"Shorthand \cite[7.20, 22]{hippolytus:refutatio} and \cite[5.30.1, 31.2]{irenaeus:advhaer}.",
+            r"Qualified \cite[Book 1, on Timaeus 21e]{proclus:intimaeum} and \cite[Matt.~6:13, note]{nrsv:ue}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+
+    assert book_numbered_cites([sample]) == {
+        ("pliny:nh", 2),
+        ("pliny:nh", 31),
+        ("josephus:war", 4),
+        ("josephus:war", 5),
+        ("josephus:war", 6),
+        ("clement:stromata", 4),
+        ("clement:stromata", 6),
+        ("philostratus:apollonius", 4),
+        ("philostratus:apollonius", 6),
+        ("philostratus:apollonius", 8),
+        ("philo:specleg", 1),
+        ("philo:specleg", 4),
+        ("philo:specleg", 5),
+        ("hippolytus:refutatio", 7),
+        ("irenaeus:advhaer", 5),
+    }
 
 
 def test_van_kooten_ekklesia_uses_correct_cambridge_doi():
