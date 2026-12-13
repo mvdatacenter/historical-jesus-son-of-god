@@ -1352,6 +1352,17 @@ SOURCES = {
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "justinmartyr:secondapology": {
+        "title": "Second Apology",
+        "author": "Justin Martyr",
+        "category": PATRISTIC,
+        "translation": "Marcus Dods and George Reith (ANF Vol. 1, 1885)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/0127.htm",
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+    },
+
     "justinmartyr:trypho": {
         "title": "Dialogue with Trypho",
         "author": "Justin Martyr",
