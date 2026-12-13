@@ -834,4 +834,43 @@ def test_plutarch_lysander_28_4_locates_cissusa_spring_not_footnote_28():
     assert "capture the city" not in snippet
 
 
+def test_multibook_text_narrows_to_cited_book_instead_of_matching_book_one():
+    """Herodotus full.txt holds Books I-IV preceded by a TOC; a 2.73 citation
+    must jump to Book II (the phoenix) instead of matching 1.73 (Croesus)."""
+    text = (
+        "BOOK I. THE FIRST BOOK\n"
+        "BOOK II. THE SECOND BOOK\n\n"
+        "BOOK I. THE FIRST BOOK OF THE HISTORIES, CALLED CLIO\n"
+        "73. Now for the following reasons Croesus was marching into Cappadokia.\n"
+        + SNIPPET_GAP
+        + "BOOK II. THE SECOND BOOK OF THE HISTORIES, CALLED EUTERPE\n"
+        "73. There is also another sacred bird called the phoenix from Arabia.\n"
+    )
+
+    snippet = search_passage_in_text(text, "2.73", "herodotus:histories")
+
+    assert "sacred bird called the phoenix" in snippet
+    assert "Croesus" not in snippet
+
+
+def test_three_part_reference_narrows_to_roman_chapter_before_matching_section():
+    """In Irenaeus Against Heresies (Book.Chapter.Section), searching for section
+    '3.' across the whole book matched Chapter I section 3 instead of Chapter XXX section 3."""
+    text = (
+        "Chapter I.-Christ Alone is Able to Teach.\n"
+        "1. First section of chapter one.\n"
+        "3. Third section of chapter one about Valentinus.\n"
+        + SNIPPET_GAP
+        + "Chapter XXX.-The Name of Antichrist.\n"
+        "1. First section of chapter thirty.\n"
+        "3. Teitan too is worthy of credit; even the sun is termed Titan.\n"
+    )
+
+    snippet = search_passage_in_text(text, "5.30.3", "irenaeus:advhaer")
+
+    assert "even the sun is termed Titan" in snippet
+    assert "Valentinus" not in snippet
+
+
+
 
