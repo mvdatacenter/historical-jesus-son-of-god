@@ -202,11 +202,124 @@ def find_source_files(key, ref=None):
     return files
 
 
+_NUMERIC_PASSAGE_RE = re.compile(
+    r"^(?:§\s*)?\d+(?:[.:]\d+)*[a-z]?(?:--?\d+(?:[.:]\d+)*[a-z]?|--?[a-z])?$"
+)
+_NAMED_PASSAGE_RE = re.compile(
+    r"^(?:Life\s+of\s+)?([A-Z][A-Za-z]+)\s+\d+(?:[.:]\d+)*(?:--?\d+(?:[.:]\d+)*)?$"
+)
+_THOUSANDS_GROUP_RE = re.compile(r"(?<![\d.:])\d{1,3}(?:,\d{3})+(?![\d.:])")
+_CONTAINER_KEYWORDS = frozenset({"book", "part", "tome", "volume"})
+_SUB_LOCATOR_KEYWORDS = frozenset({
+    "appendix",
+    "chapter",
+    "epilogue",
+    "intro",
+    "introduction",
+    "line",
+    "note",
+    "paragraph",
+    "preface",
+    "prologue",
+    "section",
+    "verse",
+})
+
+
+def _strip_thousands_commas(text):
+    """Remove thousands-grouping commas from numerals such as '1,234'."""
+    return _THOUSANDS_GROUP_RE.sub(lambda m: m.group(0).replace(",", ""), text)
+
+
+def _split_on_list_commas(chunk):
+    """Split chunk on commas outside thousands-grouped numerals."""
+    protected = [m.span() for m in _THOUSANDS_GROUP_RE.finditer(chunk)]
+    parts = []
+    start = 0
+    for idx, ch in enumerate(chunk):
+        if ch == "," and not any(lo < idx < hi for lo, hi in protected):
+            parts.append(chunk[start:idx].strip())
+            start = idx + 1
+    parts.append(chunk[start:].strip())
+    return parts
+
+
+def _expand_numeric_shorthand(parts):
+    """Carry leading book/chapter prefixes forward onto shorter trailing parts
+    ('7.20, 22' -> ['7.20', '7.22'], '5.30.1, 31.2, 4' -> ['5.30.1', '5.31.2', '5.31.4'])."""
+    expanded = []
+    active_tokens = None
+    for part in parts:
+        match = re.match(r"^(§\s*)?([^-]+)(--?.*)?$", part)
+        sec_sign, lhs, suffix = match.group(1) or "", match.group(2), match.group(3) or ""
+        tokens = re.split(r"([.:])", lhs)
+        depth = (len(tokens) + 1) // 2
+        active_depth = (len(active_tokens) + 1) // 2 if active_tokens else 0
+        prefixed = False
+        if active_tokens is not None and depth < active_depth:
+            if sec_sign:
+                return None
+            lhs = _strip_thousands_commas(lhs)
+            suffix = _strip_thousands_commas(suffix)
+            tokens = re.split(r"([.:])", lhs)
+            prefix_tokens = active_tokens[: 2 * (active_depth - depth)]
+            lhs = f"{''.join(prefix_tokens)}{lhs}"
+            tokens = prefix_tokens + tokens
+            prefixed = True
+        full_depth = (len(tokens) + 1) // 2
+        next_tokens = tokens
+        if suffix and re.search(r"[.:]", suffix):
+            dash_match = re.match(r"^(--?)(.*)$", suffix)
+            rhs = dash_match.group(2)
+            rhs_tokens = re.split(r"([.:])", rhs)
+            rhs_depth = (len(rhs_tokens) + 1) // 2
+            if rhs_depth < full_depth:
+                rhs_prefix_tokens = tokens[: 2 * (full_depth - rhs_depth)]
+                if prefixed:
+                    suffix = f"{dash_match.group(1)}{''.join(rhs_prefix_tokens)}{rhs}"
+                rhs_tokens = rhs_prefix_tokens + rhs_tokens
+            next_tokens = rhs_tokens
+        expanded.append(f"{sec_sign}{lhs}{suffix}" if prefixed else part)
+        active_tokens = next_tokens
+    return expanded
+
+
+def _split_comma_passages(chunk):
+    """Split a comma-separated list of standalone passages while keeping
+    qualified references ('Matt.~6:13, note', 'Book 1, on Timaeus 21e',
+    'Book 5, Introduction 1', 'Book 1, Homily 3') and thousands-grouped
+    numerals intact."""
+    if "," not in chunk:
+        return [chunk]
+    parts = _split_on_list_commas(chunk)
+    if len(parts) < 2 or any(not part for part in parts):
+        return [chunk]
+    if all(_NUMERIC_PASSAGE_RE.match(_strip_thousands_commas(part)) for part in parts):
+        expanded = _expand_numeric_shorthand(parts)
+        return expanded if expanded is not None else [chunk]
+    named_matches = [_NAMED_PASSAGE_RE.match(_strip_thousands_commas(part)) for part in parts]
+    if all(named_matches):
+        first_kw = named_matches[0].group(1).lower()
+        later_kws = [m.group(1).lower() for m in named_matches[1:]]
+        if first_kw in _CONTAINER_KEYWORDS and any(kw != first_kw for kw in later_kws):
+            return [chunk]
+        if any(kw in _SUB_LOCATOR_KEYWORDS and kw != first_kw for kw in later_kws):
+            return [chunk]
+        return parts
+    return [chunk]
+
+
 def split_passages(passage):
-    """Split a semicolon-separated multi-passage reference into individual passages."""
+    """Split a semicolon- or comma-separated multi-passage reference into individual passages."""
     if not passage:
         return []
-    return [part.strip() for part in passage.split(";") if part.strip()]
+    result = []
+    for chunk in passage.split(";"):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        result.extend(_split_comma_passages(chunk))
+    return result
 
 
 def manuscript_sort_key(name):
@@ -259,12 +372,12 @@ def normalize_ref(passage):
         return {}
 
     # Isolate the first sub-reference before range parsing so a later passage's
-    # range end ("18.159; 19.276--277") cannot leak into the first reference.
-    if ";" in passage:
-        parts = split_passages(passage)
-        passage = parts[0] if parts else ""
-        if not passage:
-            return {}
+    # range end ("18.159; 19.276--277" or "4.10, 8.30--31") cannot leak into
+    # the first reference.
+    sub_passages = split_passages(passage)
+    if not sub_passages:
+        return {}
+    passage = _strip_thousands_commas(sub_passages[0])
 
     result = {}
 
@@ -275,7 +388,7 @@ def normalize_ref(passage):
         result["number"] = int(life_match.group(2))
         return result
 
-    # Handle comma-separated refs: "Vision 3, Similitude 9"
+    # Handle qualified comma refs: "Book 5, Introduction 1", "Matt.~6:13, note"
     if "," in passage:
         parts = [p.strip() for p in passage.split(",")]
         # Parse first part as primary, store all parts for search
@@ -401,7 +514,7 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
         search_patterns.append(rf"^\s*{number}\s*$")
         search_patterns.append(rf"Chapter\s+{number}\b")
 
-    # Also search for extra_keywords from comma-separated refs
+    # Also search for extra_keywords from qualified comma refs
     for extra in ref.get("extra_keywords", []):
         ek, en = extra.get("keyword"), extra.get("number")
         if ek and en:
@@ -680,9 +793,10 @@ def verify_citation(citation, deep=False):
     source_info = SOURCES[key]
     sub_passages = split_passages(citation.passage)
 
-    # Multi-passage citations ("\cite[18.159; 19.276--277]{josephus:ant}")
-    # locate each sub-passage independently so later passages are never dropped
-    # and range ends never leak across semicolons.
+    # Multi-passage citations ("\cite[18.159; 19.276--277]{josephus:ant}",
+    # "\cite[7.20, 7.22]{hippolytus:refutatio}") locate each sub-passage
+    # independently so later passages are never dropped and range ends never
+    # leak across separators.
     if len(sub_passages) > 1:
         all_files = find_source_files(key)
         if not all_files:
