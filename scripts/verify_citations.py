@@ -372,6 +372,18 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
                 if rel is not None:
                     return _extract_snippet(lines, ch_start + rel, max_snippet, deep)
             return _extract_snippet(lines, ch_start, max_snippet, deep)
+    elif book and section and (search_start, search_end) == (0, len(lines)):
+        # Single-book texts like suetonius:claudius (full.txt) use bare chapter
+        # headings ("25" followed by "1"); when citing "25.4" (parsed as book=25,
+        # section=4), narrow to chapter 25 if section 4 appears inside it.
+        bare_span = _narrow_to_bare_chapter(lines, search_start, search_end, book)
+        if bare_span is not None:
+            bare_start, bare_end = bare_span
+            body_lines = lines[bare_start + 1 : bare_end]
+            sec_patterns = _section_patterns(section, ref.get("section_end", section))
+            rel = _find_pattern_line(body_lines, sec_patterns)
+            if rel is not None:
+                return _extract_snippet(lines, bare_start + 1 + rel, max_snippet, deep)
 
     search_patterns = []
 
@@ -502,6 +514,46 @@ def _narrow_to_chapter(lines, start, end, chapter):
     return ch_start, end
 
 
+def _is_lacuscurtius_footnote_line(lines, index):
+    """Return True when lines[index] is a bare LacusCurtius footnote number.
+
+    Bill Thayer's LacusCurtius pages place U+2060 (word joiner) before inline
+    footnote superscripts and a floral heart bullet (U+2766, or its UTF-8/Latin-1
+    mojibake) before endnote numbers, so clean_html_to_text() puts each footnote
+    number on its own line immediately after one of those markers.
+    """
+    if index <= 0 or not lines[index].strip().isdigit():
+        return False
+    prev = lines[index - 1]
+    return prev.endswith("\u2060") or prev.strip() in ("\u2766", "â\x9d¦")
+
+
+def _narrow_to_bare_chapter(lines, start, end, chapter):
+    """Return (ch_start, ch_end) for a bare LacusCurtius chapter heading
+    ('<chapter>' followed immediately by '1') inside lines[start:end], or None."""
+    target = str(chapter)
+    ch_start = None
+    for i in range(start, end - 1):
+        if (
+            lines[i].strip() == target
+            and lines[i + 1].strip() == "1"
+            and not _is_lacuscurtius_footnote_line(lines, i)
+        ):
+            ch_start = i
+            break
+    if ch_start is None:
+        return None
+    for i in range(ch_start + 2, end - 1):
+        if (
+            lines[i].strip().isdigit()
+            and int(lines[i].strip()) > chapter
+            and lines[i + 1].strip() == "1"
+            and not _is_lacuscurtius_footnote_line(lines, i)
+        ):
+            return ch_start, i
+    return ch_start, end
+
+
 # A chunk marker more than this far before the cited section is treated as
 # unrelated numbering rather than the containing chunk (the largest gap
 # between consecutive markers in the rebuilt Josephus caches is 34).
@@ -541,7 +593,10 @@ def _nearest_preceding_marker(lines, section):
 def _find_pattern_line(lines, patterns, flags=re.IGNORECASE):
     """Return the first line index matching the first applicable pattern."""
     for pattern in patterns:
+        is_bare_number = bool(re.fullmatch(r"\^\\s\*\d+\\s\*\$", pattern))
         for index, line in enumerate(lines):
+            if is_bare_number and _is_lacuscurtius_footnote_line(lines, index):
+                continue
             if re.search(pattern, line, flags):
                 return index
     return None
