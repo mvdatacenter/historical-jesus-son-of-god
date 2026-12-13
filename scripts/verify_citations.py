@@ -62,6 +62,13 @@ class Citation:
     claim_text: str = ""  # cleaned claim from .tex
 
 
+def split_passages(passage):
+    """Split a semicolon-separated multi-passage reference into sub-passages."""
+    if not passage:
+        return []
+    return [part.strip() for part in passage.split(";") if part.strip()]
+
+
 def extract_citations(tex_path):
     """Extract all citations from a single .tex file."""
     citations = []
@@ -79,6 +86,7 @@ def extract_citations(tex_path):
 
             # Handle multiple keys: \cite{key1,key2,key3}
             keys = [k.strip() for k in keys_str.split(",")]
+            passages = split_passages(passage) or [""]
 
             # Get context: the line of text this citation appears in
             context_line = line.strip()
@@ -90,13 +98,14 @@ def extract_citations(tex_path):
                 context_line = "..." + line[start:end].strip() + "..."
 
             for key in keys:
-                citations.append(Citation(
-                    file=tex_path.name,
-                    line_num=line_num,
-                    key=key,
-                    passage=passage,
-                    context=context_line,
-                ))
+                for sub_passage in passages:
+                    citations.append(Citation(
+                        file=tex_path.name,
+                        line_num=line_num,
+                        key=key,
+                        passage=sub_passage,
+                        context=context_line,
+                    ))
 
     return citations
 
@@ -218,9 +227,14 @@ def normalize_ref(passage):
         "Life of Sertorius 26" -> keyword="Sertorius", number=26
         "13.27"       -> book=13, section=27
     """
-    passage = passage.strip()
-    if not passage:
+    sub_passages = split_passages(passage)
+    if not sub_passages:
         return {}
+    if len(sub_passages) > 1:
+        result = normalize_ref(sub_passages[0])
+        result["sub_refs"] = [normalize_ref(part) for part in sub_passages]
+        return result
+    passage = sub_passages[0]
 
     result = {}
 
@@ -265,9 +279,6 @@ def normalize_ref(passage):
         result["section_end"] = int(range_match.group(2))
     # Remove range suffixes: "1--10" -> "1"
     clean = re.sub(r"--?\d+", "", passage)
-    # Remove semicolons (multiple refs): "1.81; 4.123--125" -> take first
-    if ";" in clean:
-        clean = clean.split(";")[0].strip()
 
     parts = re.findall(r"\d+", clean)
     if len(parts) >= 3:
@@ -304,8 +315,12 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     # pagination used by the citation.
     source_info = SOURCES.get(key, {})
     passage_hints = source_info.get("passage_hints", {})
-    hint_patterns = passage_hints.get(passage.strip()) or (
-        passage_hints.get(section, []) if section else []
+    sub_passages = split_passages(passage)
+    first_passage = sub_passages[0] if sub_passages else passage.strip()
+    hint_patterns = (
+        passage_hints.get(passage.strip())
+        or passage_hints.get(first_passage)
+        or (passage_hints.get(section, []) if section else [])
     )
     hint_line = _find_pattern_line(lines, hint_patterns)
     if hint_line is not None:
@@ -517,6 +532,46 @@ def locate_passage(key, passage, source_files, deep=False):
     return None, ""
 
 
+def _verify_multi_passage_citation(citation, sub_passages, source_info, deep=False):
+    """Verify each sub-passage of a semicolon-separated Citation independently."""
+    key = citation.key
+    sub_file_lists = [
+        (sub, find_source_files(key, ref=normalize_ref(sub)))
+        for sub in sub_passages
+    ]
+
+    if source_info["category"] == MODERN and not any(files for _, files in sub_file_lists):
+        citation.status = "MODERN"
+        citation.snippet = f"See sources/modern/README.md — {source_info.get('obtain', '')}"
+        return
+
+    if not any(files for _, files in sub_file_lists):
+        citation.status = "NO_SOURCE"
+        return
+
+    parts = []
+    all_located = True
+    for sub, source_files in sub_file_lists:
+        if not source_files:
+            all_located = False
+            parts.append(f"[{sub}] No downloaded source file for passage '{sub}'.")
+            continue
+        fpath, snippet = locate_passage(key, sub, source_files, deep=deep)
+        if fpath:
+            parts.append(f"[{sub} | {fpath.name}] {snippet}")
+        else:
+            all_located = False
+            parts.append(
+                f"[{sub}] Searched {len(source_files)} file(s). Passage '{sub}' not located."
+            )
+
+    citation.snippet = "\n\n".join(parts)
+    if all_located:
+        citation.status = "LOCATED"
+        return
+    citation.status = "NOT_FOUND"
+
+
 def verify_citation(citation, deep=False):
     """Verify a single citation against downloaded sources."""
     key = citation.key
@@ -527,38 +582,39 @@ def verify_citation(citation, deep=False):
         return
 
     source_info = SOURCES[key]
+    sub_passages = split_passages(citation.passage)
+    if len(sub_passages) > 1:
+        _verify_multi_passage_citation(citation, sub_passages, source_info, deep=deep)
+        return
+
+    single_passage = sub_passages[0] if sub_passages else ""
+    ref = normalize_ref(single_passage) if single_passage else None
+    source_files = find_source_files(key, ref=ref)
 
     # Modern works: check if downloaded text exists, otherwise mark as MODERN
-    if source_info["category"] == MODERN:
-        ref = normalize_ref(citation.passage) if citation.passage else None
-        source_files = find_source_files(key, ref=ref)
-        if not source_files:
-            citation.status = "MODERN"
-            citation.snippet = f"See sources/modern/README.md — {source_info.get('obtain', '')}"
-            return
-        # Has downloaded text — fall through to normal verification
+    if source_info["category"] == MODERN and not source_files:
+        citation.status = "MODERN"
+        citation.snippet = f"See sources/modern/README.md — {source_info.get('obtain', '')}"
+        return
 
-    # Find downloaded files (prioritize matching book file)
-    ref = normalize_ref(citation.passage) if citation.passage else None
-    source_files = find_source_files(key, ref=ref)
     if not source_files:
         citation.status = "NO_SOURCE"
         return
 
     # If no passage specified, just confirm source exists
-    if not citation.passage:
+    if not single_passage:
         citation.status = "NO_PASSAGE"
         citation.snippet = f"Source downloaded ({len(source_files)} files). No specific passage to verify."
         return
 
-    fpath, snippet = locate_passage(key, citation.passage, source_files, deep=deep)
+    fpath, snippet = locate_passage(key, single_passage, source_files, deep=deep)
     if fpath:
         citation.status = "LOCATED"
         citation.snippet = f"[{fpath.name}] {snippet}"
         return
 
     citation.status = "NOT_FOUND"
-    citation.snippet = f"Searched {len(source_files)} file(s). Passage '{citation.passage}' not located."
+    citation.snippet = f"Searched {len(source_files)} file(s). Passage '{single_passage}' not located."
 
 
 def generate_report(citations, output_path):
@@ -630,9 +686,10 @@ def generate_report(citations, output_path):
             lines.append("")
 
             if c.snippet:
+                max_detail = 500 * max(1, len(split_passages(c.passage)))
                 lines.append(f"**Detail:**")
                 lines.append(f"```")
-                lines.append(c.snippet[:500])
+                lines.append(c.snippet[:max_detail])
                 lines.append(f"```")
                 lines.append("")
 

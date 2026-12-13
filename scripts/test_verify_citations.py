@@ -590,3 +590,208 @@ def test_every_assigned_status_is_declared_and_every_declared_status_is_assigned
 
     assigned = {value.value for _, value in assignments}
     assert assigned == set(verify_citations.STATUSES)
+
+
+def test_normalize_ref_parses_semicolon_sub_references_without_leaking_range_end():
+    """Semicolon-separated passages parse independently so a range on a later
+    passage never leaks section_end onto the first passage (#255)."""
+    philo = normalize_ref("1.81; 4.123--125")
+    assert philo == {
+        "book": 1,
+        "section": 81,
+        "sub_refs": [
+            {"book": 1, "section": 81},
+            {"book": 4, "section": 123, "section_end": 125},
+        ],
+    }
+
+    josephus_diff_books = normalize_ref("18.159; 19.276--277")
+    assert "section_end" not in josephus_diff_books
+    assert josephus_diff_books["sub_refs"] == [
+        {"book": 18, "section": 159},
+        {"book": 19, "section": 276, "section_end": 277},
+    ]
+
+    josephus_same_book = normalize_ref("18.26; 18.34--35")
+    assert "section_end" not in josephus_same_book
+    assert josephus_same_book["sub_refs"] == [
+        {"book": 18, "section": 26},
+        {"book": 18, "section": 34, "section_end": 35},
+    ]
+
+    both_ranges = normalize_ref("18.1--10; 19.276--277")
+    assert both_ranges["section_end"] == 10
+    assert both_ranges["sub_refs"] == [
+        {"book": 18, "section": 1, "section_end": 10},
+        {"book": 19, "section": 276, "section_end": 277},
+    ]
+
+    keyword_multi = normalize_ref("Vision 3; Similitude 9")
+    assert keyword_multi == {
+        "keyword": "Vision",
+        "number": 3,
+        "sub_refs": [
+            {"keyword": "Vision", "number": 3},
+            {"keyword": "Similitude", "number": 9},
+        ],
+    }
+
+    assert normalize_ref("1.81; ") == {"book": 1, "section": 81}
+    assert normalize_ref(" ; ") == {}
+
+
+def test_leaked_range_end_from_later_semicolon_passage_does_not_locate_first():
+    """Before fixing #255, '18.26; 18.34--35' leaked section_end=35 onto 18.26
+    so a file containing only section 34 falsely located 18.26."""
+    book18_without_26 = "34. Ananus and Caiaphas held office in Judea.\n"
+
+    snippet = search_passage_in_text(book18_without_26, "18.26; 18.34--35", "josephus:ant")
+
+    assert snippet == ""
+
+
+def test_extract_citations_and_reports_present_every_semicolon_passage(tmp_path, monkeypatch):
+    """Every sub-passage in a semicolon-separated \\cite command is located
+    independently and presented in both verification_report.md and
+    citation_review.html."""
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "philo:specleg",
+        {
+            "book1.txt": "81. The high priest is consecrated as cosmic mediator.\n",
+            "book4.txt": "123. The law guards justice across the commonwealth.\n",
+        },
+    )
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "pliny:nh",
+        {
+            "book2.txt": "In the island of Andros, a spring runs with wine on the feast.\n",
+            "book31.txt": "Andros, consecrated to Father Liber, from which wine flows.\n",
+        },
+    )
+    tex_path = tmp_path / "chapter4.tex"
+    tex_path.write_text(
+        "The high priest intercedes \\cite[1.81; 4.123--125]{philo:specleg}\n"
+        "and the spring runs with wine \\cite[2.231; 31.16]{pliny:nh}.\n",
+        encoding="utf-8",
+    )
+
+    citations = verify_citations.extract_citations(tex_path)
+    assert [(c.key, c.passage) for c in citations] == [
+        ("philo:specleg", "1.81"),
+        ("philo:specleg", "4.123--125"),
+        ("pliny:nh", "2.231"),
+        ("pliny:nh", "31.16"),
+    ]
+
+    for c in citations:
+        verify_citations.verify_citation(c, deep=True)
+        c.claim_text = verify_citations.extract_claim(tex_path, c.line_num)
+
+    assert [c.status for c in citations] == ["LOCATED", "LOCATED", "LOCATED", "LOCATED"]
+    assert citations[0].snippet.startswith("[book1.txt]")
+    assert "cosmic mediator" in citations[0].snippet
+    assert citations[1].snippet.startswith("[book4.txt]")
+    assert "guards justice" in citations[1].snippet
+    assert citations[2].snippet.startswith("[book2.txt]")
+    assert "In the island of Andros" in citations[2].snippet
+    assert citations[3].snippet.startswith("[book31.txt]")
+    assert "consecrated to Father Liber" in citations[3].snippet
+
+    md_path = tmp_path / "verification_report.md"
+    html_path = tmp_path / "citation_review.html"
+    md_report = verify_citations.generate_report(citations, md_path)
+    html_report = verify_citations.generate_review_report(citations, html_path)
+
+    for expected in (
+        "\\cite[1.81]{philo:specleg}",
+        "\\cite[4.123--125]{philo:specleg}",
+        "\\cite[2.231]{pliny:nh}",
+        "\\cite[31.16]{pliny:nh}",
+        "cosmic mediator",
+        "guards justice",
+        "In the island of Andros",
+        "consecrated to Father Liber",
+    ):
+        assert expected in md_report
+        assert expected in html_report
+
+
+def test_direct_multi_passage_verify_citation_handles_full_partial_and_missing_sources(
+    tmp_path, monkeypatch
+):
+    """Direct verify_citation calls with a semicolon-joined passage locate
+    every sub-passage independently, report NOT_FOUND when any sub-passage is
+    missing, and keep all sub-passages visible in both reports."""
+    long_book1 = "81. First passage marker. " + ("alpha " * 90) + "\n"
+    long_book4 = "123. Second passage marker. " + ("omega " * 90) + "\n"
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "philo:specleg",
+        {"book1.txt": long_book1, "book4.txt": long_book4},
+    )
+
+    both_found = verify_citations.Citation(
+        file="chapter4.tex",
+        line_num=830,
+        key="philo:specleg",
+        passage="1.81; 4.123--125",
+        context="context",
+    )
+    verify_citations.verify_citation(both_found)
+    assert both_found.status == "LOCATED"
+    assert "[1.81 | book1.txt]" in both_found.snippet
+    assert "First passage marker" in both_found.snippet
+    assert "[4.123--125 | book4.txt]" in both_found.snippet
+    assert "Second passage marker" in both_found.snippet
+
+    md_report = verify_citations.generate_report([both_found], tmp_path / "report.md")
+    html_report = verify_citations.generate_review_report([both_found], tmp_path / "review.html")
+    assert "First passage marker" in md_report
+    assert "Second passage marker" in md_report
+    assert "First passage marker" in html_report
+    assert "Second passage marker" in html_report
+
+    (tmp_path / "ancient" / "philo_specleg" / "book4.txt").write_text(
+        "99. Unrelated section.\n", encoding="utf-8"
+    )
+    partial = verify_citations.Citation(
+        file="chapter4.tex",
+        line_num=830,
+        key="philo:specleg",
+        passage="1.81; 4.123--125",
+        context="context",
+    )
+    verify_citations.verify_citation(partial)
+    assert partial.status == "NOT_FOUND"
+    assert "[1.81 | book1.txt]" in partial.snippet
+    assert "[4.123--125]" in partial.snippet
+
+    (tmp_path / "ancient" / "philo_specleg" / "book4.txt").unlink()
+    missing_book = verify_citations.Citation(
+        file="chapter4.tex",
+        line_num=830,
+        key="philo:specleg",
+        passage="1.81; 4.123--125",
+        context="context",
+    )
+    verify_citations.verify_citation(missing_book)
+    assert missing_book.status == "NOT_FOUND"
+    assert "[1.81 | book1.txt]" in missing_book.snippet
+    assert "No downloaded source file" in missing_book.snippet
+
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path / "empty_sources")
+    missing_source = verify_citations.Citation(
+        file="chapter4.tex",
+        line_num=830,
+        key="philo:specleg",
+        passage="1.81; 4.123--125",
+        context="context",
+    )
+    verify_citations.verify_citation(missing_source)
+    assert missing_source.status == "NO_SOURCE"
+
