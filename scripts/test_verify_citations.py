@@ -872,5 +872,39 @@ def test_three_part_reference_narrows_to_roman_chapter_before_matching_section()
     assert "Valentinus" not in snippet
 
 
+def test_bare_number_search_skips_lacuscurtius_footnote_markers():
+    """LacusCurtius splits inline footnotes after U+2060 (word joiner) onto bare
+    number lines, which shadowed Tacitus 14.14, Suetonius Nero 53, and Plutarch
+    Sertorius 26 with earlier footnotes."""
+    text = (
+        "7\n1\nSeneca glanced at Burrus near the sea-wall,\u2060\n14\nsome into boats.\n"
+        + SNIPPET_GAP
+        + "14\n1\nAn enclosure was made in the Vatican valley for his horses.\n"
+    )
+
+    snippet = search_passage_in_text(text, "14.14", "tacitus:annals")
+
+    assert "Vatican valley" in snippet
+    assert "Seneca glanced at Burrus" not in snippet
+
+
+def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
+    """Single-book texts like suetonius:claudius (full.txt) use bare chapter
+    headings ('25' followed by '1'); citing '25.4' must narrow to chapter 25
+    and match section 4 ('Chrestus') instead of section 4 of chapter 1."""
+    text = (
+        "1\n1\nDrusus fought in Germany.\n4\nApparition of a barbarian woman.\n"
+        + SNIPPET_GAP
+        + "25\n1\nClaudius reorganized the military careers.\n"
+        "4\nSince the Jews constantly made disturbances at the instigation of Chrestus.\n"
+    )
+
+    snippet = search_passage_in_text(text, "25.4", "suetonius:claudius")
+
+    assert "instigation of Chrestus" in snippet
+    assert "barbarian woman" not in snippet
+
+
+
 
 
