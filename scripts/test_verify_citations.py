@@ -794,4 +794,3 @@ def test_direct_multi_passage_verify_citation_handles_full_partial_and_missing_s
     )
     verify_citations.verify_citation(missing_source)
     assert missing_source.status == "NO_SOURCE"
-
