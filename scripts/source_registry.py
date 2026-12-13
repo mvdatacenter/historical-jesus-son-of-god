@@ -2549,6 +2549,27 @@ SOURCES = {
         "publisher": "Manchester University Press",
         "obtain": "Academic libraries. Acmonia inscriptions nos. 263 (IGRR IV 656) and 264 (IJO II 168 / CIJ 766) document Julia Severa as imperial-cult high priestess and builder of the synagogue oikos.",
     },
+
+    "lightfoot:clement": {
+        "title": "The Apostolic Fathers, Part I: S. Clement of Rome, Volume 2",
+        "author": "J. B. Lightfoot",
+        "category": MODERN,
+        "year": 1890,
+        "publisher": "Macmillan",
+        "urls": {
+            "full": "https://archive.org/download/apostolicfathers0102clem/"
+                    "apostolicfathers0102clem_djvu.txt",
+        },
+        # A bare "87" first matches "Polybius (i. 87. 1" in an earlier note, so
+        # page 87 of the note on chapter 25 is found by its wording.
+        "passage_hints": {
+            "87": [r"father however confines the"],
+        },
+        "note": "Public domain. The note on 1 Clement 25 (pp. 84-87) reviews "
+                "the phoenix in classical, Jewish and patristic writers; page 87 "
+                "says Clement confines its symbolism to the resurrection of man. "
+                "OCR of the Greek is rough.",
+    },
 }
 
 
