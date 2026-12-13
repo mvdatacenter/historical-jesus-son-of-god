@@ -202,6 +202,42 @@ def find_source_files(key, ref=None):
     return files
 
 
+def split_passages(passage):
+    """Split a semicolon-separated multi-passage reference into individual passages."""
+    if not passage:
+        return []
+    return [part.strip() for part in passage.split(";") if part.strip()]
+
+
+def manuscript_sort_key(name):
+    """Sort manuscript files in book order: preface, chapter1..N, epilogue."""
+    if name == "preface.tex":
+        return (0, 0, name)
+    chapter_match = re.fullmatch(r"chapter(\d+)\.tex", name)
+    if chapter_match:
+        return (1, int(chapter_match.group(1)), name)
+    if name == "epilogue.tex":
+        return (2, 0, name)
+    return (3, 0, name)
+
+
+def collect_manuscript_files(project_root=None):
+    """Return manuscript .tex files in book order: preface, chapters, epilogue."""
+    root = Path(project_root) if project_root is not None else PROJECT_ROOT
+    candidates = []
+    preface = root / "preface.tex"
+    if preface.is_file():
+        candidates.append(preface)
+    chapters = sorted(
+        root.glob("chapter*.tex"), key=lambda p: manuscript_sort_key(p.name)
+    )
+    candidates.extend(chapters)
+    epilogue = root / "epilogue.tex"
+    if epilogue.is_file():
+        candidates.append(epilogue)
+    return candidates
+
+
 def normalize_ref(passage):
     """Parse a passage reference into searchable components.
 
@@ -221,6 +257,14 @@ def normalize_ref(passage):
     passage = passage.strip()
     if not passage:
         return {}
+
+    # Isolate the first sub-reference before range parsing so a later passage's
+    # range end ("18.159; 19.276--277") cannot leak into the first reference.
+    if ";" in passage:
+        parts = split_passages(passage)
+        passage = parts[0] if parts else ""
+        if not passage:
+            return {}
 
     result = {}
 
@@ -265,9 +309,6 @@ def normalize_ref(passage):
         result["section_end"] = int(range_match.group(2))
     # Remove range suffixes: "1--10" -> "1"
     clean = re.sub(r"--?\d+", "", passage)
-    # Remove semicolons (multiple refs): "1.81; 4.123--125" -> take first
-    if ";" in clean:
-        clean = clean.split(";")[0].strip()
 
     parts = re.findall(r"\d+", clean)
     if len(parts) >= 3:
@@ -527,10 +568,51 @@ def verify_citation(citation, deep=False):
         return
 
     source_info = SOURCES[key]
+    sub_passages = split_passages(citation.passage)
+
+    # Multi-passage citations ("\cite[18.159; 19.276--277]{josephus:ant}")
+    # locate each sub-passage independently so later passages are never dropped
+    # and range ends never leak across semicolons.
+    if len(sub_passages) > 1:
+        all_files = find_source_files(key)
+        if not all_files:
+            if source_info["category"] == MODERN:
+                citation.status = "MODERN"
+                citation.snippet = f"See sources/modern/README.md — {source_info.get('obtain', '')}"
+            else:
+                citation.status = "NO_SOURCE"
+            return
+
+        located_snippets = []
+        missing_passages = []
+        for sub in sub_passages:
+            sub_ref = normalize_ref(sub)
+            sub_files = find_source_files(key, ref=sub_ref)
+            fpath, snippet = locate_passage(key, sub, sub_files, deep=deep)
+            if fpath:
+                located_snippets.append(f"[{sub} — {fpath.name}] {snippet}")
+            else:
+                missing_passages.append(sub)
+
+        if not missing_passages:
+            citation.status = "LOCATED"
+            citation.snippet = "\n\n".join(located_snippets)
+            return
+
+        citation.status = "NOT_FOUND"
+        missing_str = ", ".join(missing_passages)
+        header = f"Passage(s) not located: {missing_str}."
+        if located_snippets:
+            citation.snippet = f"{header}\n\n" + "\n\n".join(located_snippets)
+        else:
+            citation.snippet = f"Searched {len(all_files)} file(s). {header}"
+        return
+
+    single_passage = sub_passages[0] if sub_passages else ""
 
     # Modern works: check if downloaded text exists, otherwise mark as MODERN
     if source_info["category"] == MODERN:
-        ref = normalize_ref(citation.passage) if citation.passage else None
+        ref = normalize_ref(single_passage) if single_passage else None
         source_files = find_source_files(key, ref=ref)
         if not source_files:
             citation.status = "MODERN"
@@ -539,19 +621,19 @@ def verify_citation(citation, deep=False):
         # Has downloaded text — fall through to normal verification
 
     # Find downloaded files (prioritize matching book file)
-    ref = normalize_ref(citation.passage) if citation.passage else None
+    ref = normalize_ref(single_passage) if single_passage else None
     source_files = find_source_files(key, ref=ref)
     if not source_files:
         citation.status = "NO_SOURCE"
         return
 
     # If no passage specified, just confirm source exists
-    if not citation.passage:
+    if not single_passage:
         citation.status = "NO_PASSAGE"
         citation.snippet = f"Source downloaded ({len(source_files)} files). No specific passage to verify."
         return
 
-    fpath, snippet = locate_passage(key, citation.passage, source_files, deep=deep)
+    fpath, snippet = locate_passage(key, single_passage, source_files, deep=deep)
     if fpath:
         citation.status = "LOCATED"
         citation.snippet = f"[{fpath.name}] {snippet}"
@@ -607,8 +689,8 @@ def generate_report(citations, output_path):
         "",
     ])
 
-    # Detailed results by chapter
-    for chapter_file in sorted(by_chapter.keys()):
+    # Detailed results by chapter (in book order: preface, chapters, epilogue)
+    for chapter_file in sorted(by_chapter.keys(), key=manuscript_sort_key):
         chapter_cites = by_chapter[chapter_file]
         lines.append(f"## {chapter_file}")
         lines.append("")
@@ -630,9 +712,10 @@ def generate_report(citations, output_path):
             lines.append("")
 
             if c.snippet:
+                snippet_cap = 500 * max(1, len(split_passages(c.passage)))
                 lines.append(f"**Detail:**")
                 lines.append(f"```")
-                lines.append(c.snippet[:500])
+                lines.append(c.snippet[:snippet_cap])
                 lines.append(f"```")
                 lines.append("")
 
@@ -740,9 +823,9 @@ def generate_review_report(citations, output_path):
     html_parts.append(f"<tr><td><strong>TOTAL</strong></td><td><strong>{len(citations)}</strong></td><td></td></tr>")
     html_parts.append("</table></div>")
 
-    # Citations by chapter
+    # Citations by chapter (in book order: preface, chapters, epilogue)
     entry_num = 0
-    for chapter_file in sorted(by_chapter.keys()):
+    for chapter_file in sorted(by_chapter.keys(), key=manuscript_sort_key):
         chapter_cites = by_chapter[chapter_file]
         html_parts.append(f'<h2 class="chapter-heading">{_html_escape(chapter_file)}</h2>')
 
@@ -873,17 +956,17 @@ def main():
     )
     args = parser.parse_args()
 
-    # Find chapter files
+    # Find manuscript files (preface, chapters, epilogue in book order)
     if args.chapter:
         tex_files = list(PROJECT_ROOT.glob(f"chapter{args.chapter}.tex"))
         if not tex_files:
             print(f"ERROR: chapter{args.chapter}.tex not found")
             sys.exit(1)
     else:
-        tex_files = sorted(PROJECT_ROOT.glob("chapter*.tex"))
+        tex_files = collect_manuscript_files()
 
     if not tex_files:
-        print("ERROR: No chapter*.tex files found")
+        print("ERROR: No manuscript .tex files found")
         sys.exit(1)
 
     print("=" * 70)
