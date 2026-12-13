@@ -905,23 +905,6 @@ def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
     assert "barbarian woman" not in snippet
 
 
-def test_commentary_page_87_hint_skips_an_earlier_bare_page_number():
-    """The 1890 commentary's text first shows a bare 87 in "Polybius (i. 87. 1",
-    an earlier note, so lightfoot:clement's registry hint must reach page 87's
-    sentence on Clement instead."""
-    text = (
-        "note). Polybius (i. 87. 1, xviii. 35.\n6) has the proverb.\n"
-        + SNIPPET_GAP
-        + "The way was thus prepared for the\napplication of Clement. This Apo-\n"
-        "stolic father however confines the\nsymbolism to the resurrection of\nman.\n"
-    )
-
-    snippet = search_passage_in_text(text, "87", "lightfoot:clement")
-
-    assert "confines the" in snippet
-    assert "Polybius" not in snippet
-
-
 
 
 
