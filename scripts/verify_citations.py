@@ -259,6 +259,9 @@ def _expand_numeric_shorthand(parts):
         if active_tokens is not None and depth < active_depth:
             if sec_sign:
                 return None
+            lhs = _strip_thousands_commas(lhs)
+            suffix = _strip_thousands_commas(suffix)
+            tokens = re.split(r"([.:])", lhs)
             prefix_tokens = active_tokens[: 2 * (active_depth - depth)]
             lhs = f"{''.join(prefix_tokens)}{lhs}"
             tokens = prefix_tokens + tokens
@@ -294,7 +297,7 @@ def _split_comma_passages(chunk):
     if all(_NUMERIC_PASSAGE_RE.match(_strip_thousands_commas(part)) for part in parts):
         expanded = _expand_numeric_shorthand(parts)
         return expanded if expanded is not None else [chunk]
-    named_matches = [_NAMED_PASSAGE_RE.match(part) for part in parts]
+    named_matches = [_NAMED_PASSAGE_RE.match(_strip_thousands_commas(part)) for part in parts]
     if all(named_matches):
         first_kw = named_matches[0].group(1).lower()
         later_kws = [m.group(1).lower() for m in named_matches[1:]]

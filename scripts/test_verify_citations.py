@@ -917,6 +917,9 @@ def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
         ("5.30.1, 31.2, 4", ["5.30.1", "5.31.2", "5.31.4"]),
         ("5.30.1, 31.2--31.4, 6", ["5.30.1", "5.31.2--5.31.4", "5.31.6"]),
         ("25:1--5, 7", ["25:1--5", "25:7"]),
+        ("1.100, 1,050", ["1.100", "1.1050"]),
+        ("1.100, 1,050--1,060", ["1.100", "1.1050--1060"]),
+        ("25:100, 1,050", ["25:100", "25:1050"]),
         ("1.34a--b, 35c", ["1.34a--b", "1.35c"]),
         ("4.12, 6.6", ["4.12", "6.6"]),
         (
@@ -928,6 +931,7 @@ def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
         ("63--74, 175--176", ["63--74", "175--176"]),
         ("1.34a--b, 1.35c", ["1.34a--b", "1.35c"]),
         ("1,234, 1,567", ["1,234", "1,567"]),
+        ("Line 1,234, Line 1,567", ["Line 1,234", "Line 1,567"]),
         ("Vision 3, Similitude 9", ["Vision 3", "Similitude 9"]),
         ("Book 1, Book 2", ["Book 1", "Book 2"]),
         ("Chapter 1, Chapter 12", ["Chapter 1", "Chapter 12"]),
@@ -940,6 +944,8 @@ def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
         ("Book 2, Fragment 4", ["Book 2, Fragment 4"]),
         ("Book 1, Part 2", ["Book 1, Part 2"]),
         ("Volume 1, Book 2", ["Volume 1, Book 2"]),
+        ("Vision 3, Chapter 2", ["Vision 3, Chapter 2"]),
+        ("Homily 1, Section 3", ["Homily 1, Section 3"]),
         ("1,234", ["1,234"]),
         ("1,234--1,250", ["1,234--1,250"]),
         ("1,234--56", ["1,234--56"]),
@@ -951,8 +957,12 @@ def test_split_passages_splits_comma_lists_while_keeping_qualifiers(passage, exp
     """Comma-separated passage lists split into individual sub-passages (carrying
     book/chapter prefixes onto shorter trailing numeric parts), while qualifiers
     ('Matt.~6:13, note', 'Book 1, on Timaeus 21e', 'Book 5, Introduction 1',
-    'Book 1, Homily 3') and thousands-grouped numerals stay intact."""
-    assert verify_citations.split_passages(passage) == expected
+    'Book 1, Homily 3', 'Vision 3, Chapter 2') and thousands-grouped numerals
+    stay intact."""
+    result = verify_citations.split_passages(passage)
+    assert result == expected
+    for sub in result:
+        assert verify_citations.split_passages(sub) == [sub]
 
 
 def test_normalize_ref_does_not_leak_later_comma_range_end_into_first_passage():
@@ -969,6 +979,9 @@ def test_normalize_ref_does_not_leak_later_comma_range_end_into_first_passage():
         ("1,234--1,250", {"section": 1234, "section_end": 1250}),
         ("§1,234", {"section": 1234}),
         ("1,234, 1,567", {"section": 1234}),
+        ("Line 1,234", {"keyword": "Line", "number": 1234}),
+        ("1.1050", {"book": 1, "section": 1050}),
+        ("1.1050--1060", {"book": 1, "section": 1050, "section_end": 1060}),
     ],
 )
 def test_normalize_ref_preserves_thousands_grouped_numerals(passage, expected):
@@ -1212,3 +1225,55 @@ def test_shorthand_comma_citation_stays_within_the_cited_book_and_chapter(tmp_pa
     assert part_5.startswith("[25.5 — full.txt]")
     assert "Druid religion" in part_5
     assert "Wrong chapter one" not in claudius.snippet
+
+
+def test_shorthand_thousands_grouped_citation_locates_full_section_not_section_one(
+    tmp_path, monkeypatch
+):
+    """Prefixed thousands-grouped shorthand ('1.100, 1,050') must strip thousands
+    commas so verify_citation locates section 1050 instead of re-splitting
+    '1.1,050' into section 1."""
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "example:thousands",
+        {
+            "book1.txt": (
+                "Book I\n1. Wrong section one.\n"
+                + SNIPPET_GAP
+                + "100. Book one section one hundred.\n"
+                + SNIPPET_GAP
+                + "1050. Book one section one thousand fifty.\n"
+            ),
+        },
+    )
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:thousands",
+        {"category": "ancient", "title": "Thousands Work", "author": "Author", "urls": {}},
+    )
+    citation = verify_citations.Citation(
+        file="chapter1.tex", line_num=10, key="example:thousands", passage="1.100, 1,050", context=""
+    )
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "LOCATED"
+    part_100, part_1050 = citation.snippet.split("\n\n")
+    assert part_100.startswith("[1.100 — book1.txt]")
+    assert "section one hundred." in part_100
+    assert part_1050.startswith("[1.1050 — book1.txt]")
+    assert "section one thousand fifty." in part_1050
+    assert "Wrong section one." not in citation.snippet
+
+    (tmp_path / "ancient" / "example_thousands" / "book1.txt").write_text(
+        "Book I\n1. Wrong section one.\n" + SNIPPET_GAP + "100. Book one section one hundred.\n",
+        encoding="utf-8",
+    )
+    missing = verify_citations.Citation(
+        file="chapter1.tex", line_num=10, key="example:thousands", passage="1.100, 1,050", context=""
+    )
+    verify_citations.verify_citation(missing)
+
+    assert missing.status == "NOT_FOUND"
+    assert "1.1050" in missing.snippet
+    assert "Wrong section one." not in missing.snippet
