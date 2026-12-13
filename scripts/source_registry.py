@@ -2584,6 +2584,7 @@ SOURCES = {
         # epigram 7 of every book, Latin and English alike, and 5.7 is found by
         # its wording.
         "passage_hints": {
+            "5.1--2": [r"THIS\s+to\s+thee,\s+Caesar,\s+whether"],
             "5.7": [r"fire\s+renews\s+the\s+Assyrian\s+nest"],
         },
         "note": "Public domain. Volume 1 holds Books 1-7, the Latin facing the "
