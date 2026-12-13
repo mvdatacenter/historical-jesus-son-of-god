@@ -2540,6 +2540,15 @@ SOURCES = {
         "publisher": "New Testament Virtual Manuscript Room, https://ntvmr.uni-muenster.de/liste",
         "obtain": "Online database, open access. Chapter 4 cites it for the dates of the Oxyrhynchus papyri P1-P142, read from the manuscript records on 2026-09-08.",
     },
+
+    "buckler:mama6": {
+        "title": "Monumenta Asiae Minoris Antiqua, Volume VI: Monuments and Documents from Phrygia and Caria",
+        "author": "W. H. Buckler and W. M. Calder (eds.)",
+        "category": MODERN,
+        "year": 1939,
+        "publisher": "Manchester University Press",
+        "obtain": "Academic libraries. Acmonia inscriptions nos. 263 (IGRR IV 656) and 264 (IJO II 168 / CIJ 766) document Julia Severa as imperial-cult high priestess and builder of the synagogue oikos.",
+    },
 }
 
 
