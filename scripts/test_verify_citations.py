@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-import review_citations
 import verify_citations
 from verify_citations import find_source_files, normalize_ref, search_passage_in_text
 
@@ -523,24 +522,31 @@ def test_the_registry_places_annals_15_44_and_nero_16_on_their_pages(
 
 
 @pytest.mark.parametrize("key, passage, pages, expected", REGISTERED_PAGES)
-def test_the_review_table_shows_annals_15_44_and_nero_16_from_their_pages(
+def test_the_review_report_shows_annals_15_44_and_nero_16_from_their_pages(
     tmp_path, monkeypatch, key, passage, pages, expected
 ):
-    """The review table pairs each claim with its source snippet, so it must
-    reach the same page as verify_citation; searching book15.txt first without
-    the hints stopped on footnote marker 44 in chapter 25."""
+    """The DD-0001 review report pairs each claim with its source snippet from
+    the same page verify_citation locates, using LOCATED (never retired FOUND)."""
     write_pages(tmp_path, monkeypatch, key, pages)
     book = tmp_path / "book"
     book.mkdir()
-    (book / "chapter6.tex").write_text(
+    chapter = book / "chapter6.tex"
+    chapter.write_text(
         f"Nero blamed the Christians for the fire.\\cite[{passage}]{{{key}}}\n", encoding="utf-8"
     )
-    monkeypatch.setattr(review_citations, "PROJECT_ROOT", book)
+    monkeypatch.setattr(verify_citations, "PROJECT_ROOT", book)
 
-    found = review_citations.get_all_found_citations()
+    citations = verify_citations.extract_citations(chapter)
+    for c in citations:
+        verify_citations.verify_citation(c, deep=True)
+        c.claim_text = verify_citations.extract_claim(chapter, c.line_num)
 
-    assert [c.snippet.split("]", 1)[0] for c in found] == [f"[{expected}"]
-    assert "Christians" in found[0].snippet
+    report = verify_citations.generate_review_report(citations, tmp_path / "citation_review.html")
+
+    assert f"[{expected}]" in report
+    assert "Christians" in report
+    assert "LOCATED" in report
+    assert ">FOUND<" not in report
 
 
 def _status_assignments():
@@ -590,3 +596,162 @@ def test_every_assigned_status_is_declared_and_every_declared_status_is_assigned
 
     assigned = {value.value for _, value in assignments}
     assert assigned == set(verify_citations.STATUSES)
+
+
+def test_normalize_ref_does_not_leak_later_semicolon_range_end_into_first_passage():
+    """#255: '18.159; 19.276--277' must not attach section_end=277 to book 18 section 159."""
+    ref = normalize_ref("18.159; 19.276--277")
+
+    assert ref == {"book": 18, "section": 159}
+
+
+def test_semicolon_multipassage_locates_and_presents_every_passage_across_books(
+    tmp_path, monkeypatch
+):
+    """#255: semicolon-separated citations across multiple books locate every
+    sub-passage and render all of them in both HTML and Markdown reports."""
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "example:multi",
+        {
+            "book18.txt": "Book XVIII\n[159]\nFirst cited passage about Agrippa.\n",
+            "book19.txt": "Book XIX\n[276]\nSecond cited passage about Claudius.\n",
+        },
+    )
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:multi",
+        {"category": "ancient", "title": "Multi Book Work", "author": "Author", "urls": {}},
+    )
+    citation = verify_citations.Citation(
+        file="chapter3.tex",
+        line_num=533,
+        key="example:multi",
+        passage="18.159; 19.276--277",
+        context="Agrippa and Claudius \\cite[18.159; 19.276--277]{example:multi}.",
+        claim_text="Agrippa and Claudius.",
+    )
+
+    verify_citations.verify_citation(citation, deep=True)
+
+    assert citation.status == "LOCATED"
+    assert "First cited passage about Agrippa" in citation.snippet
+    assert "Second cited passage about Claudius" in citation.snippet
+    assert "book18.txt" in citation.snippet
+    assert "book19.txt" in citation.snippet
+
+    md_path = tmp_path / "verification_report.md"
+    html_path = tmp_path / "citation_review.html"
+    md_report = verify_citations.generate_report([citation], md_path)
+    html_report = verify_citations.generate_review_report([citation], html_path)
+
+    for report in (md_report, html_report):
+        assert "First cited passage about Agrippa" in report
+        assert "Second cited passage about Claudius" in report
+
+
+def test_semicolon_multipassage_marks_not_found_when_a_later_passage_is_missing(
+    tmp_path, monkeypatch
+):
+    """#255: a multi-passage citation whose second passage cannot be located
+    must not silently report LOCATED."""
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "example:multi",
+        {
+            "book18.txt": "Book XVIII\n[159]\nFirst cited passage about Agrippa.\n",
+            "book19.txt": "Book XIX\n[1]\nUnrelated opening section.\n",
+        },
+    )
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:multi",
+        {"category": "ancient", "title": "Multi Book Work", "author": "Author", "urls": {}},
+    )
+    citation = verify_citations.Citation(
+        file="chapter3.tex",
+        line_num=533,
+        key="example:multi",
+        passage="18.159; 19.276--277",
+        context="",
+    )
+
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "NOT_FOUND"
+    assert "19.276--277" in citation.snippet
+    assert "First cited passage about Agrippa" in citation.snippet
+
+
+def test_full_run_scans_preface_chapters_and_epilogue_in_book_order(tmp_path, monkeypatch):
+    """#258: full verify_citations runs scan preface.tex, chapter*.tex, and
+    epilogue.tex in book order rather than globbing only chapter*.tex."""
+    book = tmp_path / "book"
+    book.mkdir()
+    (book / "preface.tex").write_text("Preface claim \\cite[1]{example:book}.\n", encoding="utf-8")
+    (book / "chapter1.tex").write_text("Chapter 1 claim \\cite[2]{example:book}.\n", encoding="utf-8")
+    (book / "chapter2.tex").write_text("Chapter 2 claim \\cite[3]{example:book}.\n", encoding="utf-8")
+    (book / "epilogue.tex").write_text("Epilogue claim \\cite[4]{example:book}.\n", encoding="utf-8")
+
+    sources_dir = tmp_path / "sources"
+    (sources_dir / "ancient" / "example_book").mkdir(parents=True)
+    (sources_dir / "ancient" / "example_book" / "full.txt").write_text(
+        "1. First.\n2. Second.\n3. Third.\n4. Fourth.\n", encoding="utf-8"
+    )
+
+    monkeypatch.setattr(verify_citations, "PROJECT_ROOT", book)
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", sources_dir)
+    monkeypatch.setattr(verify_citations, "REPORT_PATH", sources_dir / "verification_report.md")
+    monkeypatch.setattr(verify_citations, "REVIEW_REPORT_PATH", sources_dir / "citation_review.html")
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:book",
+        {"category": "ancient", "title": "Example", "author": "Author", "urls": {}},
+    )
+    monkeypatch.setattr(verify_citations.sys, "argv", ["verify_citations.py", "--review"])
+
+    verify_citations.main()
+
+    html_report = (sources_dir / "citation_review.html").read_text(encoding="utf-8")
+    md_report = (sources_dir / "verification_report.md").read_text(encoding="utf-8")
+
+    for report in (html_report, md_report):
+        positions = [
+            report.index(name)
+            for name in ("preface.tex", "chapter1.tex", "chapter2.tex", "epilogue.tex")
+        ]
+        assert positions == sorted(positions)
+
+
+def test_only_verify_citations_generates_citation_review_html_per_dd0001():
+    """#256: sources/citation_review.html has one DD-0001-compliant generator
+    (scripts/verify_citations.py --review); no other script may overwrite it
+    or assign the retired FOUND status."""
+    scripts_dir = Path(verify_citations.__file__).resolve().parent
+    assert not (scripts_dir / "review_citations.py").exists()
+
+    writers = []
+    found_assigners = []
+    for path in sorted(scripts_dir.glob("*.py")):
+        if path.name.startswith("test_"):
+            continue
+        source = path.read_text(encoding="utf-8")
+        if "citation_review.html" in source:
+            writers.append(path.name)
+        tree = ast.parse(source)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if (
+                        isinstance(target, ast.Attribute)
+                        and target.attr == "status"
+                        and isinstance(node.value, ast.Constant)
+                        and node.value.value == "FOUND"
+                    ):
+                        found_assigners.append(path.name)
+
+    assert writers == ["verify_citations.py"]
+    assert found_assigners == []
+

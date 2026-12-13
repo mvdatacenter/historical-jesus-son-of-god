@@ -17,7 +17,7 @@ Fonts: EB Garamond (main/Greek), SBL Hebrew, Garamond-Math; languages via `polyg
 
 Python dependencies are managed with `uv` (`pyproject.toml`, `uv.lock`); run scripts with `uv run python scripts/<name>.py`.
 
-`scripts/` holds the citation pipeline (`source_registry.py`, `download_sources.py`, `download_ia_authenticated.py`, `verify_citations.py`, `review_citations.py`, `verify_modern_works.py`, `check_prose_deletions.py`) and the translation pipeline (`translate_book.py`, output under `translations/`).
+`scripts/` holds the citation pipeline (`source_registry.py`, `download_sources.py`, `download_ia_authenticated.py`, `verify_citations.py`, `verify_modern_works.py`, `check_prose_deletions.py`) and the translation pipeline (`translate_book.py`, output under `translations/`).
 
 Generated reports: `sources/citation_review.html` (gitignored) and `sources/verification_report.md`.
 
