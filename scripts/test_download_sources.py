@@ -241,3 +241,30 @@ def test_main_returns_zero_on_dry_run_even_without_downloads(monkeypatch):
 
     assert download_sources.main() == 0
 
+
+def test_txt_url_returning_html_is_cleaned_not_saved_raw(tmp_path, monkeypatch):
+    """Archive.org /stream/..._djvu.txt URLs end in .txt but serve an HTML page
+    wrapped in CSS; download_url must strip HTML when Content-Type is text/html."""
+
+    class FakeResponse:
+        url = "https://archive.org/stream/example/example_djvu.txt"
+        headers = {"Content-Type": "text/html; charset=UTF-8"}
+        text = (
+            "<!DOCTYPE html><html><head><style>.media-subnav-1 { color: red; }</style></head>"
+            "<body><pre>" + ("Apollonius of Tyana healed the boy. " * 10) + "</pre></body></html>"
+        )
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(download_sources.requests, "get", lambda *a, **k: FakeResponse())
+    dest = tmp_path / "full.txt"
+
+    ok = download_url("https://archive.org/stream/example/example_djvu.txt", dest)
+
+    assert ok is True
+    saved = dest.read_text(encoding="utf-8")
+    assert ".media-subnav-1" not in saved
+    assert "Apollonius of Tyana healed the boy." in saved
+
+
