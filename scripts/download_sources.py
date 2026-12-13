@@ -364,12 +364,13 @@ def download_url(url, dest_path, dry_run=False):
                     f"redirected to site root ({resp.url}); the requested page is gone"
                 )
 
+            content_type = (getattr(resp, "headers", None) or {}).get("Content-Type", "").lower()
             if is_pdf:
                 doc = pymupdf.open(stream=resp.content, filetype="pdf")
                 pages = [page.get_text() for page in doc]
                 doc.close()
                 text = "\n\n".join(pages).strip()
-            elif is_plain_text:
+            elif is_plain_text and "html" not in content_type:
                 text = resp.text.strip()
             else:
                 text = clean_html_to_text(resp.text, url)
