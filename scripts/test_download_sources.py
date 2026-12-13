@@ -177,3 +177,67 @@ def test_complete_perseus_book_follows_chapter_links(monkeypatch):
 
     assert fetched_urls == [f"{url}%3Achapter%3D{n}" for n in (1, 2, 76)]
     assert "the fir" in text
+
+
+def test_user_agent_identifies_the_project_without_spoofing_a_browser():
+    """Perseus's Varnish rejects spoofed Chrome/ User-Agent strings with
+    '403 Outdated browser' while serving 200 OK to an honest client identifier."""
+    ua = download_sources.HEADERS["User-Agent"]
+
+    assert "Chrome/" not in ua
+    assert "Mozilla/" not in ua
+    assert "historical-jesus-son-of-god" in ua
+
+
+def test_main_returns_nonzero_when_single_key_download_fails(monkeypatch):
+    monkeypatch.setattr(
+        download_sources, "download_source", lambda key, info, dry_run=False: (0, 1)
+    )
+    monkeypatch.setattr(
+        download_sources.sys, "argv", ["download_sources.py", "--key", "pliny:letters"]
+    )
+
+    assert download_sources.main() == 1
+
+
+def test_main_returns_zero_when_single_key_download_succeeds(monkeypatch):
+    monkeypatch.setattr(
+        download_sources, "download_source", lambda key, info, dry_run=False: (1, 1)
+    )
+    monkeypatch.setattr(
+        download_sources.sys, "argv", ["download_sources.py", "--key", "pliny:letters"]
+    )
+
+    assert download_sources.main() == 0
+
+
+def test_main_returns_nonzero_when_category_run_has_a_failed_download(monkeypatch):
+    fake_sources = {"pliny:letters": {"category": "ancient", "title": "Letters", "urls": {"book10": "https://example.invalid"}}}
+    monkeypatch.setattr(
+        download_sources,
+        "get_sources_by_category",
+        lambda category: fake_sources if category == download_sources.ANCIENT else {},
+    )
+    monkeypatch.setattr(
+        download_sources, "download_source", lambda key, info, dry_run=False: (0, 1)
+    )
+    monkeypatch.setattr(download_sources.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(
+        download_sources.sys, "argv", ["download_sources.py", "--category", "ancient"]
+    )
+
+    assert download_sources.main() == 1
+
+
+def test_main_returns_zero_on_dry_run_even_without_downloads(monkeypatch):
+    monkeypatch.setattr(
+        download_sources, "download_source", lambda key, info, dry_run=False: (1, 1)
+    )
+    monkeypatch.setattr(
+        download_sources.sys,
+        "argv",
+        ["download_sources.py", "--key", "pliny:letters", "--dry-run"],
+    )
+
+    assert download_sources.main() == 0
+
