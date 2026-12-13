@@ -101,6 +101,7 @@ def test_book_numbered_cites_extracts_every_book_from_multipassage_citations(tmp
             r"Clement \cite[4.12, 6.6]{clement:stromata}.",
             r"Apollonius \cite[4.10, 6.43, 8.30--31]{philostratus:apollonius}.",
             r"Mixed \cite[1.81; 4.123--125, 5.10]{philo:specleg}.",
+            r"Shorthand \cite[7.20, 22]{hippolytus:refutatio} and \cite[5.30.1, 31.2]{irenaeus:advhaer}.",
             r"Qualified \cite[Book 1, on Timaeus 21e]{proclus:intimaeum} and \cite[Matt.~6:13, note]{nrsv:ue}.",
         ]) + "\n",
         encoding="utf-8",
@@ -120,6 +121,8 @@ def test_book_numbered_cites_extracts_every_book_from_multipassage_citations(tmp
         ("philo:specleg", 1),
         ("philo:specleg", 4),
         ("philo:specleg", 5),
+        ("hippolytus:refutatio", 7),
+        ("irenaeus:advhaer", 5),
     }
 
 

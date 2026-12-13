@@ -909,6 +909,15 @@ def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
     ("passage", "expected"),
     [
         ("7.20, 7.22", ["7.20", "7.22"]),
+        ("7.20, 22", ["7.20", "7.22"]),
+        ("25.4, 5", ["25.4", "25.5"]),
+        ("25.4, 5--7", ["25.4", "25.5--7"]),
+        ("5.30.1, 3", ["5.30.1", "5.30.3"]),
+        ("5.30.1, 31.2", ["5.30.1", "5.31.2"]),
+        ("5.30.1, 31.2, 4", ["5.30.1", "5.31.2", "5.31.4"]),
+        ("5.30.1, 31.2--31.4, 6", ["5.30.1", "5.31.2--5.31.4", "5.31.6"]),
+        ("25:1--5, 7", ["25:1--5", "25:7"]),
+        ("1.34a--b, 35c", ["1.34a--b", "1.35c"]),
         ("4.12, 6.6", ["4.12", "6.6"]),
         (
             "4.10, 4.20, 4.45, 6.43, 8.5, 8.30--31",
@@ -918,20 +927,31 @@ def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
         ("22, 31, 49", ["22", "31", "49"]),
         ("63--74, 175--176", ["63--74", "175--176"]),
         ("1.34a--b, 1.35c", ["1.34a--b", "1.35c"]),
+        ("1,234, 1,567", ["1,234", "1,567"]),
         ("Vision 3, Similitude 9", ["Vision 3", "Similitude 9"]),
+        ("Book 1, Book 2", ["Book 1", "Book 2"]),
         ("Chapter 1, Chapter 12", ["Chapter 1", "Chapter 12"]),
         ("18.159; 19.276--277, 20.100", ["18.159", "19.276--277", "20.100"]),
         ("Matt.~6:13, note", ["Matt.~6:13, note"]),
         ("Book 1, on Timaeus 21e", ["Book 1, on Timaeus 21e"]),
         ("Book 5, Introduction 1", ["Book 5, Introduction 1"]),
         ("Book 5, Chapter 2", ["Book 5, Chapter 2"]),
+        ("Book 1, Homily 3", ["Book 1, Homily 3"]),
+        ("Book 2, Fragment 4", ["Book 2, Fragment 4"]),
+        ("Book 1, Part 2", ["Book 1, Part 2"]),
+        ("Volume 1, Book 2", ["Volume 1, Book 2"]),
         ("1,234", ["1,234"]),
+        ("1,234--1,250", ["1,234--1,250"]),
+        ("1,234--56", ["1,234--56"]),
+        ("§1,234", ["§1,234"]),
+        ("7.20, §22", ["7.20, §22"]),
     ],
 )
 def test_split_passages_splits_comma_lists_while_keeping_qualifiers(passage, expected):
-    """Comma-separated passage lists split into individual sub-passages, while
-    qualifiers ('Matt.~6:13, note', 'Book 1, on Timaeus 21e', 'Book 5, Introduction 1')
-    and thousands-grouped numerals stay intact."""
+    """Comma-separated passage lists split into individual sub-passages (carrying
+    book/chapter prefixes onto shorter trailing numeric parts), while qualifiers
+    ('Matt.~6:13, note', 'Book 1, on Timaeus 21e', 'Book 5, Introduction 1',
+    'Book 1, Homily 3') and thousands-grouped numerals stay intact."""
     assert verify_citations.split_passages(passage) == expected
 
 
@@ -940,6 +960,21 @@ def test_normalize_ref_does_not_leak_later_comma_range_end_into_first_passage():
     ref = normalize_ref("4.10, 8.30--31")
 
     assert ref == {"book": 4, "section": 10}
+
+
+@pytest.mark.parametrize(
+    ("passage", "expected"),
+    [
+        ("1,234", {"section": 1234}),
+        ("1,234--1,250", {"section": 1234, "section_end": 1250}),
+        ("§1,234", {"section": 1234}),
+        ("1,234, 1,567", {"section": 1234}),
+    ],
+)
+def test_normalize_ref_preserves_thousands_grouped_numerals(passage, expected):
+    """Thousands commas in '1,234' or '1,234--1,250' must parse as full section
+    numbers rather than splitting on the comma into section 1."""
+    assert normalize_ref(passage) == expected
 
 
 def test_comma_multipassage_locates_hinted_second_passage_in_refutatio(tmp_path, monkeypatch):
@@ -1105,3 +1140,75 @@ def test_qualified_comma_citation_stays_single_passage(tmp_path, monkeypatch):
     assert citation.status == "LOCATED"
     assert citation.snippet.startswith("[book5.txt]")
     assert "Soter, bishop" in citation.snippet
+
+
+def test_shorthand_comma_citation_stays_within_the_cited_book_and_chapter(tmp_path, monkeypatch):
+    """Shorthand comma lists such as '7.20, 22' and '25.4, 5' must carry forward
+    the book/chapter prefix onto trailing parts so a trailing number never falls
+    back to book1.txt or chapter 1."""
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "example:shorthand",
+        {
+            "book1.txt": "Book I\n22. Wrong book one section twenty-two.\n",
+            "book7.txt": (
+                "Book VII\n20. Book seven section twenty.\n"
+                + SNIPPET_GAP
+                + "22. Book seven section twenty-two.\n"
+            ),
+        },
+    )
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:shorthand",
+        {"category": "ancient", "title": "Shorthand Work", "author": "Author", "urls": {}},
+    )
+    citation = verify_citations.Citation(
+        file="chapter4.tex", line_num=50, key="example:shorthand", passage="7.20, 22", context=""
+    )
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "LOCATED"
+    part_20, part_22 = citation.snippet.split("\n\n")
+    assert part_20.startswith("[7.20 — book7.txt]")
+    assert "Book seven section twenty." in part_20
+    assert part_22.startswith("[7.22 — book7.txt]")
+    assert "Book seven section twenty-two." in part_22
+    assert "Wrong book one" not in citation.snippet
+
+    (tmp_path / "ancient" / "example_shorthand" / "book7.txt").write_text(
+        "Book VII\n20. Book seven section twenty.\n", encoding="utf-8"
+    )
+    missing = verify_citations.Citation(
+        file="chapter4.tex", line_num=50, key="example:shorthand", passage="7.20, 22", context=""
+    )
+    verify_citations.verify_citation(missing)
+
+    assert missing.status == "NOT_FOUND"
+    assert "7.22" in missing.snippet
+    assert "Wrong book one" not in missing.snippet
+
+    claudius_dir = tmp_path / "ancient" / "suetonius_claudius"
+    claudius_dir.mkdir(parents=True)
+    (claudius_dir / "full.txt").write_text(
+        "1\n1\nDrusus fought in Germany.\n4\nWrong chapter one four.\n5\nWrong chapter one five.\n"
+        + SNIPPET_GAP
+        + "25\n1\nClaudius reorganized the military careers.\n"
+        "4\nSince the Jews constantly made disturbances at the instigation of Chrestus.\n"
+        + SNIPPET_GAP
+        + "5\nHe abolished the Druid religion among the Gauls.\n",
+        encoding="utf-8",
+    )
+    claudius = verify_citations.Citation(
+        file="chapter5.tex", line_num=1, key="suetonius:claudius", passage="25.4, 5", context=""
+    )
+    verify_citations.verify_citation(claudius)
+
+    assert claudius.status == "LOCATED"
+    part_4, part_5 = claudius.snippet.split("\n\n")
+    assert part_4.startswith("[25.4 — full.txt]")
+    assert "instigation of Chrestus" in part_4
+    assert part_5.startswith("[25.5 — full.txt]")
+    assert "Druid religion" in part_5
+    assert "Wrong chapter one" not in claudius.snippet
