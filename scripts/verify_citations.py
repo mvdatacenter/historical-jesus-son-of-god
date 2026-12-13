@@ -354,7 +354,25 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     if hints_only:
         return ""
 
-    # Strategy 2: Search for section numbers in common patterns
+    # Strategy 2: Narrow multi-book files to the cited book and three-part
+    # Book.Chapter.Section citations to the cited chapter before searching for
+    # section numbers, so 2.73 in a full.txt does not land on Book 1 section 73
+    # and 5.30.3 does not land on Chapter 1 section 3.
+    search_start, search_end = _narrow_to_book(lines, book) if book else (0, len(lines))
+    scoped_lines = lines[search_start:search_end]
+
+    if chapter:
+        ch_span = _narrow_to_chapter(lines, search_start, search_end, chapter)
+        if ch_span is not None:
+            ch_start, ch_end = ch_span
+            ch_lines = lines[ch_start:ch_end]
+            if section:
+                sec_patterns = _section_patterns(section, ref.get("section_end", section))
+                rel = _find_pattern_line(ch_lines, sec_patterns)
+                if rel is not None:
+                    return _extract_snippet(lines, ch_start + rel, max_snippet, deep)
+            return _extract_snippet(lines, ch_start, max_snippet, deep)
+
     search_patterns = []
 
     if keyword and number:
@@ -382,22 +400,7 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
                 search_patterns.append(rf"{ord_word}\s+{ek}")
 
     if section:
-        # Common section numbering patterns, tried for the range start first
-        # and then for each later section in the cited range: a chunked text
-        # may only mark a later section of the range.
-        section_end = ref.get("section_end", section)
-        candidates = range(section, min(section_end, section + 50) + 1)
-        for number in candidates:
-            search_patterns.extend([
-                rf"\b{number}\.\s",           # "618. " (Whiston-style numbering)
-                rf"\b{number}\.$",            # "14." at end of line
-                rf"^\s*{number}\s*$",         # "14" on its own line
-                rf"\b{number}\)",             # "618)" numbered paragraphs
-                rf"\[{number}\]",             # "[27]" bracket style
-                rf"§\s*{number}\b",           # "§14"
-                rf"Chapter\s+{number}\b",     # "Chapter 39"
-                rf"Section\s+{number}\b",     # "Section 14"
-            ])
+        search_patterns.extend(_section_patterns(section, ref.get("section_end", section)))
 
     # A bare "Book X" heading match is deliberately not in the pattern list:
     # it says nothing about the cited section, and a truncated or wrong file
@@ -405,23 +408,23 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     # 2.497--507 against a book2.txt that ended at section 65).
 
     if chapter and section:
-        search_patterns.append(rf"Chapter\s+{chapter}")
+        search_patterns.append(rf"Chapter\s+(?:{chapter}|{_roman(chapter)})\b")
 
-    match_line = _find_pattern_line(lines, search_patterns)
+    match_line = _find_pattern_line(scoped_lines, search_patterns)
     if match_line is not None:
-        return _extract_snippet(lines, match_line, max_snippet, deep)
+        return _extract_snippet(lines, search_start + match_line, max_snippet, deep)
 
     # Strategy 3: Broad keyword search for distinctive terms
     # e.g., for Josephus war 4.618, search for "Vespasian" near "618"
     if section and section > 100:
         # For large section numbers, just search for the number
         pattern = rf"\b{section}\b"
-        match_line = _find_pattern_line(lines, [pattern], flags=0)
+        match_line = _find_pattern_line(scoped_lines, [pattern], flags=0)
         if match_line is not None:
             before, after = (3, 20) if deep else (1, 3)
             return _extract_snippet(
                 lines,
-                match_line,
+                search_start + match_line,
                 max_snippet,
                 deep,
                 before=before,
@@ -436,15 +439,67 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     # anchor, so the review reads from a stated nearby point rather than
     # taking the snippet as the section itself.
     if section:
-        anchor = _nearest_preceding_marker(lines, section)
+        anchor = _nearest_preceding_marker(scoped_lines, section)
         if anchor is not None:
             marker, index = anchor
             snippet = _extract_snippet(
-                lines, index, max_snippet, deep, after=40 if deep else 12
+                lines, search_start + index, max_snippet, deep, after=40 if deep else 12
             )
             return f"(from the chunk marked [{marker}]) {snippet}"
 
     return ""
+
+
+def _section_patterns(section, section_end):
+    """Common section numbering patterns for a section or short range."""
+    patterns = []
+    candidates = range(section, min(section_end, section + 50) + 1)
+    for number in candidates:
+        patterns.extend([
+            rf"\b{number}\.\s",           # "618. " (Whiston-style numbering)
+            rf"\b{number}\.$",            # "14." at end of line
+            rf"^\s*{number}\s*$",         # "14" on its own line
+            rf"\b{number}\)",             # "618)" numbered paragraphs
+            rf"\[{number}\]",             # "[27]" bracket style
+            rf"§\s*{number}\b",           # "§14"
+            rf"Chapter\s+{number}\b",     # "Chapter 39"
+            rf"Section\s+{number}\b",     # "Section 14"
+        ])
+    return patterns
+
+
+def _narrow_to_book(lines, book):
+    """Return (start, end) line bounds for the cited book in a multi-book text.
+
+    Takes the last matching BOOK heading so a table of contents at the top of
+    the file does not capture the slice. Returns (0, len(lines)) when the file
+    carries no matching book heading.
+    """
+    target = re.compile(rf"^\s*BOOK\s+(?:{book}|{_roman(book)})\b", re.IGNORECASE)
+    any_book = re.compile(r"^\s*BOOK\s+(?:\d+|[IVXLCDM]+)\b", re.IGNORECASE)
+    matches = [i for i, line in enumerate(lines) if target.match(line)]
+    if not matches:
+        return 0, len(lines)
+    start = matches[-1]
+    for i in range(start + 1, len(lines)):
+        if any_book.match(lines[i]):
+            return start, i
+    return start, len(lines)
+
+
+def _narrow_to_chapter(lines, start, end, chapter):
+    """Return (ch_start, ch_end) for Chapter N / Roman N inside lines[start:end],
+    or None if no chapter heading matches."""
+    target = re.compile(rf"^\s*Chapter\s+(?:{chapter}|{_roman(chapter)})\b", re.IGNORECASE)
+    any_chapter = re.compile(r"^\s*Chapter\s+(?:\d+|[IVXLCDM]+)\b", re.IGNORECASE)
+    matches = [i for i in range(start, end) if target.match(lines[i])]
+    if not matches:
+        return None
+    ch_start = matches[-1]
+    for i in range(ch_start + 1, end):
+        if any_chapter.match(lines[i]):
+            return ch_start, i
+    return ch_start, end
 
 
 # A chunk marker more than this far before the cited section is treated as
