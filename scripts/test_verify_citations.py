@@ -786,3 +786,52 @@ def test_excerpta_barbari_86_locates_the_magi_names_in_unnumbered_english_text()
     assert "Bithisarea, Melichior and Gathaspa" in snippet
 
 
+def test_athenaeus_1_34a_b_locates_theopompus_despite_inline_footnote_break():
+    """LacusCurtius splits 'Theopompus of Chios relates' and 'that the vine was discovered'
+    across footnote line 105; without a line-local hint the search landed on footnote 34."""
+    text = (
+        '34\n"ornaments of a feast."\n' + SNIPPET_GAP
+        + "34\nAstydamas was a tragic poet.\n"
+        "Theopompus of Chios relates\n105\n"
+        "that the vine was discovered in Olympia; the inhabitants shut up and seal "
+        "three empty cauldrons in the presence of visitors.\n"
+    )
+
+    snippet = search_passage_in_text(text, "1.34a--b", "athenaeus:deipnosophistae")
+
+    assert "three empty cauldrons" in snippet
+    assert "ornaments of a feast" not in snippet
+
+
+def test_diodorus_3_66_2_locates_teos_wine_fountain_despite_footnote_break():
+    """LacusCurtius splits 'a fountain of wine,' and 'of unusually sweet fragrance'
+    across footnote line 16; without a line-local hint the search landed on 3.62.2."""
+    text = (
+        "62\n1\nIntro.\n2\nEarly composers of myths.\n" + SNIPPET_GAP
+        + "66\n2\nThe Teans advance as proof that at fixed times in their\n"
+        "city a fountain of wine,\n16\nof unusually sweet fragrance, flows from the earth.\n"
+    )
+
+    snippet = search_passage_in_text(text, "3.66.2", "diodorus:library")
+
+    assert "fountain of wine" in snippet
+    assert "Early composers of myths" not in snippet
+
+
+def test_plutarch_lysander_28_4_locates_cissusa_spring_not_footnote_28():
+    """LacusCurtius prints footnote 28 on its own line in chapter 14, shadowing
+    chapter 28 section 4 (the Cissusa spring where nurses bathed Dionysus)."""
+    text = (
+        "14\n1\nHe would speedily capture the city.\n28\nBut since the Athenians held out.\n"
+        + SNIPPET_GAP
+        + "28\n4\nAt the spring called Cissusa, his nurses bathed the infant Dionysus; "
+        "the water has the colour and sparkle of wine.\n"
+    )
+
+    snippet = search_passage_in_text(text, "Lysander 28.4", "plutarch:lives")
+
+    assert "spring called Cissusa" in snippet
+    assert "capture the city" not in snippet
+
+
+

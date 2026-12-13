@@ -214,6 +214,7 @@ SOURCES = {
         # cite is to the Life of Alexander.
         "passage_hints": {
             27: [r"salutation from the god as from a father"],
+            "Lysander 28.4": [r"spring called Cissusa"],
         },
     },
 
@@ -274,7 +275,7 @@ SOURCES = {
         },
         "section_pattern": r"\b(\d+)\b",
         "passage_hints": {
-            2: [r"a fountain of wine, of unusually sweet fragrance"],
+            "3.66.2": [r"a fountain of wine,", r"of unusually sweet fragrance"],
             11: [r"horns on her head", r"the moon is crescent-shaped"],
             22: [r"vow never to marry another man"],
             27: [r"queen of every land", r"mother of Horus the king"],
@@ -480,8 +481,8 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "R. O. Faulkner (1973-1978)",
         "urls": {
-            "vol1": "https://archive.org/stream/TheAncientEgyptianCoffin1/The%20ancient%20Egyptian%20coffin1_djvu.txt",
-            "vol3": "https://archive.org/stream/TheAncientEgyptianCoffin1/The_ancient_Egyptian%20coffin%20texts3_djvu.txt",
+            "vol1": "https://archive.org/download/TheAncientEgyptianCoffin1/The%20ancient%20Egyptian%20coffin1_djvu.txt",
+            "vol3": "https://archive.org/download/TheAncientEgyptianCoffin1/The_ancient_Egyptian%20coffin%20texts3_djvu.txt",
         },
         "note": "Archive.org DjVu text of Faulkner translation. Vol 1: Spells 1-354, Vol 3: Spells 788-1185. "
                 "Spells 80 and 335 in vol1, Spell 1130 in vol3.",
@@ -852,7 +853,7 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "F. C. Conybeare (Loeb, 1912)",
         "urls": {
-            "full": "https://archive.org/stream/PhilostratusLifeOfApolloniusOfTyanaConybeareLoebEnglishBooks18Combined/Philostratus,+Life+of+Apollonius+of+Tyana+(Conybeare+Loeb)+English+books+1-8+combined_djvu.txt",
+            "full": "https://archive.org/download/PhilostratusLifeOfApolloniusOfTyanaConybeareLoebEnglishBooks18Combined/Philostratus,%20Life%20of%20Apollonius%20of%20Tyana%20(Conybeare%20Loeb)%20English%20books%201-8%20combined_djvu.txt",
         },
         "note": "Archive.org DjVu text. Conybeare translation. All 8 books.",
         "section_pattern": r"\b(\d+)\.\s",
@@ -883,7 +884,7 @@ SOURCES = {
         },
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
-            34: [r"Theopompus of Chios relates that the vine was discovered"],
+            34: [r"three empty cauldrons", r"Theopompus of Chios relates"],
         },
     },
 
@@ -1560,7 +1561,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "A. C. Zenos (NPNF Ser. 2, Vol. 2, 1890)",
         "urls": {
-            "full": "https://archive.org/stream/selectlibraryofn02scha/selectlibraryofn02scha_djvu.txt",
+            "full": "https://archive.org/download/selectlibraryofn02scha/selectlibraryofn02scha_djvu.txt",
         },
         "note": "Archive.org DjVu text of NPNF Ser. 2, Vol. 2. Contains Socrates + Sozomen.",
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
@@ -1642,7 +1643,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "Milton S. Terry (1890)",
         "urls": {
-            "full": "https://archive.org/stream/sibyllineoracle00terrgoog/sibyllineoracle00terrgoog_djvu.txt",
+            "full": "https://archive.org/download/sibyllineoracle00terrgoog/sibyllineoracle00terrgoog_djvu.txt",
         },
         "note": "Archive.org DjVu text. Terry verse translation. All 14 books.",
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|\b(\d+)\b)",
@@ -1719,7 +1720,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "Louise Ropes Loomis (Columbia UP, 1916)",
         "urls": {
-            "full": "https://archive.org/stream/bookofpopesliber00loom/bookofpopesliber00loom_djvu.txt",
+            "full": "https://archive.org/download/bookofpopesliber00loom/bookofpopesliber00loom_djvu.txt",
         },
         "note": "Public domain. Loomis 1916 translation covers through Gregory I (590-604 CE).",
     },
@@ -1748,7 +1749,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "Latin text, Migne PL 94",
         "urls": {
-            "pl94": "https://archive.org/stream/patrologiaecurs94unkngoog/patrologiaecurs94unkngoog_djvu.txt",
+            "pl94": "https://archive.org/download/patrologiaecurs94unkngoog/patrologiaecurs94unkngoog_djvu.txt",
         },
         "note": (
             "Public domain. Transmitted among Bede's works but not by him. Describes each "
@@ -1763,7 +1764,7 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "Greek text with Latin, ed. Immanuel Bekker (CSHB, Bonn, 1839)",
         "urls": {
-            "bonn": "https://archive.org/stream/deofficialibusp01bekkgoog/deofficialibusp01bekkgoog_djvu.txt",
+            "bonn": "https://archive.org/download/deofficialibusp01bekkgoog/deofficialibusp01bekkgoog_djvu.txt",
         },
         "note": (
             "Public domain. Fourteenth-century Byzantine court manual; its coronation "
