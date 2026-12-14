@@ -2750,6 +2750,36 @@ SOURCES = {
         "note": "Public domain. Volume 1 holds Books 1-7, the Latin facing the "
                 "English. Epigram 5.7 likens new Rome to the phoenix renewed by fire.",
     },
+
+    "sozomen:he": {
+        "title": "Ecclesiastical History (Historia Ecclesiastica)",
+        "author": "Sozomen",
+        "category": PATRISTIC,
+        "translation": "Chester D. Hartranft (NPNF Ser. 2, Vol. 2, 1890)",
+        "urls": {
+            "book1": "https://www.newadvent.org/fathers/26021.htm",
+        },
+        "passage_hints": {
+            "1.20--21": [r"Chapter 20\.", r"forthwith be sent into banishment"],
+        },
+        "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
+        "note": "Public domain NPNF Ser. 2, Vol. 2 on New Advent. Book 1 chapters 20-21 record Constantine's banishment decree, Arius's exile, and the death-penalty edict against concealing Arius's books.",
+    },
+
+    "philostorgius:he": {
+        "title": "Ecclesiastical History (Epitome by Photius)",
+        "author": "Philostorgius",
+        "category": PATRISTIC,
+        "translation": "Edward Walford (1855)",
+        "urls": {
+            "full": "https://www.tertullian.org/fathers/philostorgius.htm",
+        },
+        "passage_hints": {
+            "1.9--10": [r"CHAP\.\s+9\.", r"Secundus.*bishop of Ptolemais"],
+        },
+        "section_pattern": r"(?:CHAP\.\s+\d+|Book\s+[IVXLC]+|\b(\d+)\.\s)",
+        "note": "Public domain Walford 1855 translation on tertullian.org. Book 1 chapters 9-10 record Secundus of Ptolemais and Theon of Marmarica refusing Nicaea's creed and Secundus departing into exile.",
+    },
 }
 
 
