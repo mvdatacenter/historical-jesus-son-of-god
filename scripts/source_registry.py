@@ -1419,9 +1419,14 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "Marcus Dods and George Reith (ANF Vol. 1, 1885)",
         "urls": {
+            "chapters1_9": "https://www.newadvent.org/fathers/01281.htm",
             "full": "https://www.newadvent.org/fathers/01287.htm",
         },
-        "note": "Chapters 89-108 (second part). Mary-Eve typology at Chapter 100.",
+        "first_and_last_paragraph_by_page": {
+            "chapters1_9": (1, 9),
+            "full": (89, 108),
+        },
+        "note": "Chapters 1-9 (Justin's philosophical schooling, Ch. 2-8) and 89-108 (Mary-Eve typology, Ch. 100).",
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
@@ -1634,7 +1639,7 @@ SOURCES = {
         "urls": {
             "full": "https://www.earlychristianwritings.com/text/barnabas-lightfoot.html",
         },
-        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+        "section_pattern": r"Barnabas\s+(\d+:\d+)",
     },
 
     "socrates:he": {

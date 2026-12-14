@@ -261,6 +261,24 @@ def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
         paragraph_cites([sample], across), across)
 
 
+def test_justinmartyr_trypho_covers_opening_schooling_and_mary_eve_pages(tmp_path):
+    """Dialogue with Trypho is split across New Advent pages: chapters 1-9
+    (01281.htm, Justin's philosophical education) and chapters 89-108
+    (01287.htm, chapter 100 Mary-Eve typology)."""
+    sample = tmp_path / "chapter6.tex"
+    sample.write_text(
+        "\n".join([
+            r"Justin studied under Greek teachers \cite[2--8]{justinmartyr:trypho}.",
+            r"Mary and Eve are contrasted \cite[100]{justinmartyr:trypho}.",
+            r"Uncovered chapter \cite[40]{justinmartyr:trypho}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    assert uncovered_paragraph_cites(paragraph_cites([sample])) == [
+        ("justinmartyr:trypho", "40", "chapter6.tex:3"),
+    ]
+
+
 def test_van_kooten_ekklesia_uses_correct_cambridge_doi():
     source = SOURCES["vankooten:ekklesia"]
 
