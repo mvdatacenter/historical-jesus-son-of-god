@@ -1369,6 +1369,17 @@ SOURCES = {
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "justinmartyr:secondapology": {
+        "title": "Second Apology",
+        "author": "Justin Martyr",
+        "category": PATRISTIC,
+        "translation": "Marcus Dods and George Reith (ANF Vol. 1, 1885)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/0127.htm",
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+    },
+
     "justinmartyr:trypho": {
         "title": "Dialogue with Trypho",
         "author": "Justin Martyr",
@@ -1962,9 +1973,20 @@ SOURCES = {
         "year": 1997,
         "publisher": "Libreria Editrice Vaticana",
         "urls": {
+            "sonofgod": "https://www.vatican.va/archive/ENG0015/__P1G.HTM",
+            "judgment": "https://www.vatican.va/archive/ENG0015/__P1W.HTM",
             "lordsprayer": "https://www.vatican.va/archive/ENG0015/__P9V.HTM",
         },
-        "note": "Second edition. Paragraph 2760, in the article on the Lord's Prayer, "
+        "first_and_last_paragraph_by_page": {
+            "sonofgod": (441, 445),
+            "judgment": (678, 679),
+            "lordsprayer": (2759, 2760),
+        },
+        "note": "Second edition. Paragraph 441 states that the Old Testament gives "
+                "the title 'son of God' to the angels, the Chosen People, the "
+                "children of Israel and their kings. Paragraph 679 states that one "
+                "who rejects grace in this life already judges oneself, citing "
+                "John 3:18. Paragraph 2760, in the article on the Lord's Prayer, "
                 "states that liturgical usage concluded the prayer with a doxology "
                 "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1.",
     },
