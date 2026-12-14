@@ -542,6 +542,39 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
     },
 
+    "dailyritual:amun": {
+        "title": "Daily Temple Ritual of Amun (Papyrus Berlin 3055)",
+        "author": "Ancient Egyptian",
+        "category": ANCIENT,
+        "translation": "Alexandre Moret, Le rituel du culte divin journalier en Égypte (1902)",
+        "urls": {
+            "full": "https://archive.org/download/lerituelduculted00more/lerituelduculted00more_djvu.txt",
+        },
+        "note": "Archive.org DjVu text of Alexandre Moret (1902), Annales du Musée Guimet 14, editing and translating Papyrus Berlin 3055 (Karnak, 22nd Dynasty).",
+        "section_pattern": r"(?:^|\n)\s*(\d+)\.\s*\(",
+        "passage_hints": {
+            9: [r"c['’]est\s+le\s+roi\s+qui\s+m['’]envoie"],
+            11: [r"je\s+marche\.\s+C['’]est\s+le\s+roi\s+qui\s+m['’]envoie"],
+            "9, 11": [r"c['’]est\s+le\s+roi\s+qui\s+m['’]envoie"],
+        },
+    },
+
+    "rosetta:decree": {
+        "title": "Decree of Memphis (Rosetta Stone, OGIS 90)",
+        "author": "Ptolemaic Priests of Memphis",
+        "category": ANCIENT,
+        "translation": "C. Andrews (Greek text: Dittenberger, OGIS 90)",
+        "urls": {
+            "full": "https://www.attalus.org/egypt/rosettastone.html",
+        },
+        "note": "Attalus.org English translation of the Greek section of the Rosetta Stone (BM EA 24, 196 BC, OGIS 90).",
+        "section_pattern": r"\{(\d+)",
+        "passage_hints": {
+            "line 3": [r"the living image of"],
+            3: [r"the living image of"],
+        },
+    },
+
     # --- Additional Ancient Sources ---
 
     "livy:aburbe": {
