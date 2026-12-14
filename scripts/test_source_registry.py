@@ -219,7 +219,7 @@ def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
         ("ccc", "679, note", "chapter9.tex:5"),
     ]
 
-    after =ccc({"sonofgod": (441, 445), "judgment": (678, 679), "lordsprayer": (2759, 2760)})
+    after = ccc({"sonofgod": (441, 445), "judgment": (678, 679), "lordsprayer": (2759, 2760)})
     assert uncovered_paragraph_cites(paragraph_cites([sample], after), after) == [
         ("ccc", "445--446", "chapter9.tex:4"),
         ("ccc", "680", "chapter9.tex:4"),
