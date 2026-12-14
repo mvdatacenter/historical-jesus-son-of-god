@@ -1069,6 +1069,23 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
     },
 
+    "eutropius:breviarium": {
+        "title": "Abridgment of Roman History (Breviarium ab urbe condita)",
+        "author": "Eutropius",
+        "category": ANCIENT,
+        "translation": "John Selby Watson (George Bell and Sons, 1886)",
+        "urls": {
+            "full": "https://www.tertullian.org/fathers/eutropius_breviarium_2_text.htm",
+        },
+        # Watson numbers each book's chapters in Roman numerals ("IV. At this time
+        # LICINIUS"), which the Arabic section patterns never match. Footnote 81
+        # breaks 10.4 across lines, so the hint names the line holding the bridge.
+        "section_pattern": r"(?:BOOK\s+[IVXLC]+|\b([IVXLC]+)\.\s)",
+        "passage_hints": {
+            "10.4": [r"at the Milvian bridge, and made himself master of Italy"],
+        },
+    },
+
     # =========================================================================
     #  PATRISTIC SOURCES (Church Fathers & Early Christian Literature)
     # =========================================================================
