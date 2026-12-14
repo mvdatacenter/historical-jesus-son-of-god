@@ -126,6 +126,111 @@ def test_book_numbered_cites_extracts_every_book_from_multipassage_citations(tmp
     }
 
 
+PARAGRAPH_PATTERN = re.compile(r"^(\d+)(?:\s*-{1,2}\s*(\d+))?$")
+
+
+def paragraph_cites(tex_files=None, sources=SOURCES):
+    """Each (key, passage, file:line) citing a source whose registry entry
+    lists the paragraphs printed on each downloaded page."""
+    cites = []
+    for tex_path in ALL_TEX_FILES if tex_files is None else tex_files:
+        lines = tex_path.read_text(encoding="utf-8").split("\n")
+        for number, line in enumerate(lines, 1):
+            if line.lstrip().startswith("%"):
+                continue
+            for match in CITE_PASSAGE_PATTERN.finditer(line):
+                for key in (k.strip() for k in match.group(2).split(",")):
+                    if "first_and_last_paragraph_by_page" not in sources.get(key, {}):
+                        continue
+                    for passage in split_passages(match.group(1)):
+                        cites.append((key, passage, f"{tex_path.name}:{number}"))
+    return cites
+
+
+def uncovered_paragraph_cites(cites, sources=SOURCES):
+    """The cites naming a paragraph that no listed page prints, or a passage
+    that is not a paragraph number or range."""
+    uncovered = []
+    for key, passage, where in cites:
+        pages = sources[key]["first_and_last_paragraph_by_page"].values()
+        match = PARAGRAPH_PATTERN.match(passage.strip())
+        if match:
+            first = int(match.group(1))
+            last = int(match.group(2) or first)
+            if all(any(low <= n <= high for low, high in pages)
+                   for n in range(first, last + 1)):
+                continue
+        uncovered.append((key, passage, where))
+    return uncovered
+
+
+def test_every_paragraph_cite_lies_on_a_downloaded_page():
+    """A cite like [679] into a source split into pages of a few paragraphs
+    each, such as the Catechism, needs the page printing that paragraph in
+    the entry's urls. Without it verify_citations reports the citation
+    NOT_FOUND, and the passage never reaches review against its text."""
+    uncovered = uncovered_paragraph_cites(paragraph_cites())
+    assert uncovered == [], (
+        f"Paragraph cites on no downloaded page: {uncovered}"
+    )
+
+
+def test_every_paragraph_listed_page_is_downloaded_and_every_page_listed():
+    mismatched = []
+    for key, source in SOURCES.items():
+        paragraphs = source.get("first_and_last_paragraph_by_page")
+        if paragraphs is None:
+            continue
+        if set(paragraphs) != set(source.get("urls", {})):
+            mismatched.append((key, sorted(set(paragraphs) ^ set(source.get("urls", {})))))
+        mismatched.extend(
+            (key, page) for page, (low, high) in paragraphs.items() if low > high
+        )
+    assert mismatched == [], (
+        f"Paragraph ranges not matching the downloaded pages: {mismatched}"
+    )
+
+
+def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
+    """The Catechism entry before the fix downloaded only the Lord's Prayer
+    page, and the check names the two citations it left without text."""
+    sample = tmp_path / "chapter9.tex"
+    sample.write_text(
+        "\n".join([
+            r"Kings were called God's son \cite[441]{ccc}.",
+            r"% \cite[9999]{ccc} in a comment is no citation.",
+            r"The doxology \cite[2760]{ccc} and judgment \cite[679]{ccc}.",
+            r"Across pages \cite[445--446; 2759-2760]{ccc} and \cite[443, 680]{ccc}.",
+            r"Not a paragraph \cite[679, note]{ccc} or another key \cite[441]{nrsv:ue}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+
+    def ccc(pages):
+        return {"ccc": {"urls": dict.fromkeys(pages, ""), "first_and_last_paragraph_by_page": pages}}
+
+    before = ccc({"lordsprayer": (2759, 2760)})
+    assert uncovered_paragraph_cites(paragraph_cites([sample], before), before) == [
+        ("ccc", "441", "chapter9.tex:1"),
+        ("ccc", "679", "chapter9.tex:3"),
+        ("ccc", "445--446", "chapter9.tex:4"),
+        ("ccc", "443", "chapter9.tex:4"),
+        ("ccc", "680", "chapter9.tex:4"),
+        ("ccc", "679, note", "chapter9.tex:5"),
+    ]
+
+    after =ccc({"sonofgod": (441, 445), "judgment": (678, 679), "lordsprayer": (2759, 2760)})
+    assert uncovered_paragraph_cites(paragraph_cites([sample], after), after) == [
+        ("ccc", "445--446", "chapter9.tex:4"),
+        ("ccc", "680", "chapter9.tex:4"),
+        ("ccc", "679, note", "chapter9.tex:5"),
+    ]
+
+    across = ccc({"sonofgod": (441, 445), "next": (446, 450)})
+    assert ("ccc", "445--446", "chapter9.tex:4") not in uncovered_paragraph_cites(
+        paragraph_cites([sample], across), across)
+
+
 def test_van_kooten_ekklesia_uses_correct_cambridge_doi():
     source = SOURCES["vankooten:ekklesia"]
 
