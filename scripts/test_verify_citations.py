@@ -1314,4 +1314,3 @@ def test_chapter_colon_section_markers_locate_exact_chapter_and_skip_wrong_chapt
     )
     verify_citations.verify_citation(missing)
     assert missing.status == "NOT_FOUND"
-
