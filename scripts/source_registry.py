@@ -2107,6 +2107,21 @@ SOURCES = {
                 "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1.",
     },
 
+    "catholic:disciplina": {
+        "title": "Discipline of the Secret (The Catholic Encyclopedia, Vol. 5)",
+        "author": "Arthur Stapylton Barnes",
+        "category": MODERN,
+        "year": 1909,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/05032a.htm",
+        },
+        "note": "Public-domain reference article summarizing early Christian "
+                "graded catechetical instruction (disciplina arcani), citing "
+                "Basil's On the Holy Spirit 27 and Cyril of Jerusalem's "
+                "Catechetical Discourses (Procatechesis 12).",
+    },
+
     "nabre": {
         "title": "New American Bible, Revised Edition",
         "author": "Confraternity of Christian Doctrine",
