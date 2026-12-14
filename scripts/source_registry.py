@@ -1648,6 +1648,34 @@ SOURCES = {
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "basil:holyspirit": {
+        "title": "De Spiritu Sancto (On the Holy Spirit)",
+        "author": "Basil of Caesarea",
+        "category": PATRISTIC,
+        "translation": "Blomfield Jackson (NPNF Ser. 2, Vol. 8, 1895)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/3203.htm",
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "27.66": [r"^66\.\s+Of the beliefs and practices"],
+        },
+    },
+
+    "cyril:procatechesis": {
+        "title": "Procatechesis (Prologue to the Catechetical Lectures)",
+        "author": "Cyril of Jerusalem",
+        "category": PATRISTIC,
+        "translation": "Edwin Hamilton Gifford (NPNF Ser. 2, Vol. 7, 1894)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/310100.htm",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            "12": [r"^12\.\s+When, therefore, the Lecture"],
+        },
+    },
+
     # --- Additional Patristic & Apocryphal Sources ---
 
     "barnabas:epistle": {
