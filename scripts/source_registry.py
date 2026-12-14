@@ -1522,7 +1522,7 @@ SOURCES = {
         # located by the dream's opening words in Fletcher and in the Latin.
         "passage_hints": {
             "44.5--6": [
-                r"Constantine was directed in a$",
+                r"Constantine was directed in a",
                 r"Commonitus est in quiete Constantinus",
             ],
         },
