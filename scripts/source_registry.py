@@ -1972,20 +1972,30 @@ SOURCES = {
         "year": 1997,
         "publisher": "Libreria Editrice Vaticana",
         "urls": {
+            "tradition": "https://www.vatican.va/archive/ENG0015/__PK.HTM",
             "sonofgod": "https://www.vatican.va/archive/ENG0015/__P1G.HTM",
             "judgment": "https://www.vatican.va/archive/ENG0015/__P1W.HTM",
+            "orders": "https://www.vatican.va/archive/ENG0015/__P4U.HTM",
             "lordsprayer": "https://www.vatican.va/archive/ENG0015/__P9V.HTM",
         },
         "first_and_last_paragraph_by_page": {
+            "tradition": (75, 79),
             "sonofgod": (441, 445),
             "judgment": (678, 679),
+            "orders": (1554, 1571),
             "lordsprayer": (2759, 2760),
         },
-        "note": "Second edition. Paragraph 441 states that the Old Testament gives "
+        "note": "Second edition. Paragraph 77, quoting Dei Verbum 7, states that "
+                "the apostles left bishops as their successors, and its note cites "
+                "Irenaeus, Adv. haer. 3.3.1. Paragraph 441 states that the Old "
+                "Testament gives "
                 "the title 'son of God' to the angels, the Chosen People, the "
                 "children of Israel and their kings. Paragraph 679 states that one "
                 "who rejects grace in this life already judges oneself, citing "
-                "John 3:18. Paragraph 2760, in the article on the Lord's Prayer, "
+                "John 3:18. Paragraph 1554 names bishops, priests and deacons as "
+                "the ministry's degrees and quotes Ignatius, Ad Trall. 3.1, on "
+                "revering the deacons, the bishop and the presbyters. Paragraph "
+                "2760, in the article on the Lord's Prayer, "
                 "states that liturgical usage concluded the prayer with a doxology "
                 "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1.",
     },
