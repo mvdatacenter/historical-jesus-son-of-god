@@ -461,6 +461,23 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
     },
 
+    "quintilian:institutio": {
+        "title": "Institutio Oratoria",
+        "author": "Marcus Fabius Quintilianus",
+        "category": ANCIENT,
+        "translation": "H. E. Butler (Loeb, 1920-1922)",
+        "urls": {
+            "book4": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/4A*.html",
+            "book9": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/9C*.html",
+        },
+        "note": "LacusCurtius. Downloading the preface and chapter 1 of book 4 and chapter 3 of book 9 (the cited ones).",
+        "passage_hints": {
+            "4.pr.2": [r"Domitianus Augustus has entrusted me"],
+            "9.3.46": [r"another book of the orations against Catiline"],
+        },
+        "section_pattern": r"\b(\d+)\s",
+    },
+
     # --- Egyptian Primary Texts ---
 
     "pyramidtexts": {
