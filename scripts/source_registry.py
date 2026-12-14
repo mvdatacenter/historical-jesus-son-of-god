@@ -1681,6 +1681,34 @@ SOURCES = {
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "basil:holyspirit": {
+        "title": "De Spiritu Sancto (On the Holy Spirit)",
+        "author": "Basil of Caesarea",
+        "category": PATRISTIC,
+        "translation": "Blomfield Jackson (NPNF Ser. 2, Vol. 8, 1895)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/3203.htm",
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "27.66": [r"^66\.\s+Of the beliefs and practices"],
+        },
+    },
+
+    "cyril:procatechesis": {
+        "title": "Procatechesis (Prologue to the Catechetical Lectures)",
+        "author": "Cyril of Jerusalem",
+        "category": PATRISTIC,
+        "translation": "Edwin Hamilton Gifford (NPNF Ser. 2, Vol. 7, 1894)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/310100.htm",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            "12": [r"^12\.\s+When, therefore, the Lecture"],
+        },
+    },
+
     # --- Additional Patristic & Apocryphal Sources ---
 
     "barnabas:epistle": {
@@ -2110,6 +2138,21 @@ SOURCES = {
                 "2760, in the article on the Lord's Prayer, "
                 "states that liturgical usage concluded the prayer with a doxology "
                 "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1.",
+    },
+
+    "catholic:disciplina": {
+        "title": "Discipline of the Secret (The Catholic Encyclopedia, Vol. 5)",
+        "author": "Arthur Stapylton Barnes",
+        "category": MODERN,
+        "year": 1909,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/05032a.htm",
+        },
+        "note": "Public-domain reference article summarizing early Christian "
+                "graded catechetical instruction (disciplina arcani), citing "
+                "Basil's On the Holy Spirit 27 and Cyril of Jerusalem's "
+                "Catechetical Discourses (Procatechesis 12).",
     },
 
     "nabre": {
