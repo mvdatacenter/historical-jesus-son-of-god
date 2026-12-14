@@ -1283,13 +1283,18 @@ def test_chapter_colon_section_markers_locate_exact_chapter_and_skip_wrong_chapt
     tmp_path, monkeypatch
 ):
     """Single-file patristic texts formatted with 'Chapter:Section' headings
-    (such as Lightfoot's 'Barnabas 9:7') must locate '9.7--8' on chapter 9
-    rather than returning NOT_FOUND or landing on chapter 1 section 7 or a
-    mid-sentence decimal '9.7'."""
+    (such as Lightfoot's 'Barnabas 9:7') or line-leading 'Chapter.Section'
+    headings must locate exact 2-part passages while ignoring wrong chapters,
+    inline or standalone scripture references like 'Isaiah 9:7', mid-sentence
+    decimals like '9.7', and 3-part citations whose chapter is absent."""
     source_dir = tmp_path / "patristic" / "barnabas_epistle"
     source_dir.mkdir(parents=True)
     (source_dir / "full.txt").write_text(
         "Barnabas 1:7\nWrong opening chapter section seven.\n"
+        + SNIPPET_GAP
+        + "As the prophet says in Isaiah 9:7 about the throne.\n"
+        + SNIPPET_GAP
+        + "Isaiah 9:7\n"
         + SNIPPET_GAP
         + "A stray decimal 9.7 inside prose must not anchor the lookup.\n"
         + SNIPPET_GAP
@@ -1307,6 +1312,7 @@ def test_chapter_colon_section_markers_locate_exact_chapter_and_skip_wrong_chapt
     assert "Barnabas 9:7" in citation.snippet
     assert "eighteen males and three hundred" in citation.snippet
     assert "Wrong opening chapter" not in citation.snippet
+    assert "Isaiah 9:7" not in citation.snippet
     assert "stray decimal" not in citation.snippet
 
     missing = verify_citations.Citation(
@@ -1314,3 +1320,45 @@ def test_chapter_colon_section_markers_locate_exact_chapter_and_skip_wrong_chapt
     )
     verify_citations.verify_citation(missing)
     assert missing.status == "NOT_FOUND"
+
+    dotted_dir = tmp_path / "ancient" / "example_dotted"
+    dotted_dir.mkdir(parents=True)
+    (dotted_dir / "full.txt").write_text(
+        "1.7 Wrong chapter one seven.\n"
+        + SNIPPET_GAP
+        + "Inline reference to Psalm 9:7 in commentary.\n"
+        + SNIPPET_GAP
+        + "9.7 Target line-leading dotted heading.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:dotted",
+        {"category": "ancient", "title": "Dotted Work", "author": "Author", "urls": {}},
+    )
+    dotted = verify_citations.Citation(
+        file="chapter6.tex", line_num=18, key="example:dotted", passage="9.7", context=""
+    )
+    verify_citations.verify_citation(dotted)
+    assert dotted.status == "LOCATED"
+    assert "Target line-leading dotted heading." in dotted.snippet
+    assert "Psalm 9:7" not in dotted.snippet
+
+    three_part_dir = tmp_path / "patristic" / "example_threepart"
+    three_part_dir.mkdir(parents=True)
+    (three_part_dir / "book5.txt").write_text(
+        "5:3 Wrong colon match that drops chapter thirty.\n"
+        + SNIPPET_GAP
+        + "5.3 Wrong dotted match that drops chapter thirty.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:threepart",
+        {"category": "patristic", "title": "Three Part", "author": "Author", "urls": {}},
+    )
+    three_part = verify_citations.Citation(
+        file="chapter6.tex", line_num=18, key="example:threepart", passage="5.30.3", context=""
+    )
+    verify_citations.verify_citation(three_part)
+    assert three_part.status == "NOT_FOUND"
