@@ -908,6 +908,85 @@ def test_single_book_chapter_section_narrows_to_bare_chapter_heading():
 @pytest.mark.parametrize(
     ("passage", "expected"),
     [
+        ("25:1--5", "that wonderful sign"),
+        ("25:3--4", "it places them on the altar of the sun"),
+    ],
+)
+def test_clement_phoenix_ranges_find_chapter_25_instead_of_the_first_verse_number(passage, expected):
+    text = (
+        "Chapter 1. Salutation.\nChapter 3. Sedition.\n"
+        + SNIPPET_GAP
+        + "Chapter 25. The Phœnix an Emblem of Our Resurrection.\n"
+        "Let us consider that wonderful sign [of the resurrection]\n"
+        "it takes up that nest in which are the bones of its parent\n"
+        "Egypt\n, to the city called Heliopolis.\nmen\n"
+        ", it places them on the altar of the sun, and having done this,\n"
+    )
+
+    snippet = search_passage_in_text(text, passage, "clement:firstclement")
+
+    assert expected in snippet
+    assert "Salutation" not in snippet
+    assert "Sedition" not in snippet
+
+
+def test_clement_chapter_heading_alone_cannot_locate_the_altar_in_hints_only_mode():
+    text = "Chapter 25. The Phœnix an Emblem of Our Resurrection.\nLet us consider that wonderful sign"
+    assert search_passage_in_text(text, "25:1--5", "clement:firstclement", hints_only=True) == text
+    assert search_passage_in_text(text, "25:3--4", "clement:firstclement", hints_only=True) == ""
+
+
+def test_commentary_page_87_hint_skips_an_earlier_bare_page_number():
+    """The note on Clement falls between the page heading and a later reference to Polybius."""
+    text = (
+        "TO THE CORINTHIANS.\n87\n"
+        + SNIPPET_GAP
+        + "The way was thus prepared for the\napplication of Clement. This Apo-\n"
+        "stolic father however confines the\nsymbolism to the resurrection of\nman.\n"
+        + SNIPPET_GAP
+        + "note). Polybius (i. 87. 1, xviii. 35.\n6) has the proverb.\n"
+    )
+
+    snippet = search_passage_in_text(text, "87", "lightfoot:clement")
+
+    assert "confines the" in snippet
+    assert "TO THE CORINTHIANS" not in snippet
+    assert "Polybius" not in snippet
+
+
+def test_martial_5_1_to_2_finds_the_address_and_kers_note_in_book_five():
+    text = (
+        "1  Presents were made to women at the Matronalia on March 1.\n"
+        + SNIPPET_GAP
+        + "BOOK    V\n\nTHIS  to  thee,  Caesar,  whether  them  art  enjoying\n"
+        "II\nthis  one  Germanicus  may,  with  unblushing  face,  read\n"
+        "6  Pallas,  claimed  by  Domitian  (Germanicus)  as  his\npatroness.\n"
+    )
+
+    snippet = search_passage_in_text(text, "5.1--2", "martial:epigrams", deep=True)
+
+    assert "Caesar" in snippet and "Domitian  (Germanicus)" in snippet
+    assert "Matronalia" not in snippet
+
+
+def test_martial_5_7_hint_finds_the_epigram_under_a_numeral_every_book_repeats():
+    """Books 1 and 5 both use VII. The fixture keeps the scan's double spaces."""
+    text = (
+        "VII \n\nAn epigram of Book 1. \n"
+        + SNIPPET_GAP
+        + "VII \n\nAs  when  the  fire  renews  the  Assyrian  nest,  when- \n"
+        "ever one  bird4  has  lived  its  ten  cycles,  so  has  new  Rome \n"
+    )
+
+    snippet = search_passage_in_text(text, "5.7", "martial:epigrams")
+
+    assert "Assyrian  nest" in snippet
+    assert "Book 1" not in snippet
+
+
+@pytest.mark.parametrize(
+    ("passage", "expected"),
+    [
         ("7.20, 7.22", ["7.20", "7.22"]),
         ("7.20, 22", ["7.20", "7.22"]),
         ("25.4, 5", ["25.4", "25.5"]),
