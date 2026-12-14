@@ -8,7 +8,7 @@ import subprocess
 
 from source_registry import SOURCES
 from translate_book import get_all_chapters
-from verify_citations import split_passages
+from verify_citations import search_passage_in_text, split_passages
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TEX_FILES = sorted(PROJECT_ROOT.glob("preface.tex")) + \
@@ -423,3 +423,24 @@ def test_generated_marks_exactly_what_the_translation_pipeline_writes():
             if not written and declared[path] not in GIT_VALUES_MEANING_NOT_GENERATED:
                 wrong.append(f"{path}: marked generated, but no pipeline run writes it")
     assert wrong == [], "Generated marking does not match the pipeline:\n" + "\n".join(wrong)
+
+
+def test_eusebius_pe_is_registered_and_locates_chapter_18_over_endnotes():
+    """eusebius:pe is in references.bib and cited at 11.18; its registry entry
+    must cover book11 and locate Chapter XVIII's Numenius text rather than a
+    numeric endnote line starting with '18.'."""
+    entry = SOURCES.get("eusebius:pe")
+    assert entry is not None, "eusebius:pe missing from SOURCES"
+    assert "book11" in entry.get("urls", {})
+
+    sample = "\n".join([
+        "17. a 4 394 E",
+        "18. a 6 395 B",
+        "19. a 8 395 C",
+        "CHAPTER XVIII",
+        "[NUMENIUS] 88 'Before capturing our argument, that the First God is free "
+        "from all kinds of work and reigns as king, but the Creative God governs.'",
+    ])
+    snippet = search_passage_in_text(sample, "11.18", "eusebius:pe")
+    assert "free from all kinds of work and reigns as king" in snippet
+    assert "395 B" not in snippet

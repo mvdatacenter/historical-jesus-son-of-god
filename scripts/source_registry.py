@@ -1250,6 +1250,21 @@ SOURCES = {
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "eusebius:pe": {
+        "title": "Praeparatio Evangelica (Preparation for the Gospel)",
+        "author": "Eusebius of Caesarea",
+        "category": PATRISTIC,
+        "translation": "E. H. Gifford (1903)",
+        "urls": {
+            "book11": "https://www.tertullian.org/fathers/eusebius_pe_11_book11.htm",
+        },
+        "note": "Gifford 1903 translation on tertullian.org (public domain). Book 11 chapter 18 preserves Numenius's On the Good fragments.",
+        "passage_hints": {
+            "11.18": [r"free from all kinds of work and reigns as king", r"^\s*CHAPTER\s+XVIII\s*$"],
+        },
+        "section_pattern": r"(?:CHAPTER\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
+    },
+
     "hildesheim:trium": {
         "title": "The Three Kings of Cologne (Historia trium regum)",
         "author": "John of Hildesheim",
