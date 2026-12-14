@@ -192,8 +192,10 @@ def test_every_paragraph_listed_page_is_downloaded_and_every_page_listed():
 
 
 def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
-    """The Catechism entry before the fix downloaded only the Lord's Prayer
-    page, and the check names the two citations it left without text."""
+    """With only the Lord's Prayer page listed, the cites of 441 and 679 lie
+    on no page; with the three Catechism pages listed, they do. A range is
+    covered only when each of its paragraphs lies on a listed page, and a
+    passage that is not a paragraph number, such as "679, note", never is."""
     sample = tmp_path / "chapter9.tex"
     sample.write_text(
         "\n".join([
