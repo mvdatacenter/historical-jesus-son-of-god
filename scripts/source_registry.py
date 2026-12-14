@@ -1558,6 +1558,27 @@ SOURCES = {
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "lactantius:mortibus": {
+        "title": "De Mortibus Persecutorum (Of the Manner in Which the Persecutors Died)",
+        "author": "Lactantius",
+        "category": PATRISTIC,
+        "translation": "William Fletcher (ANF Vol. 7, 1886)",
+        "urls": {
+            "english": "https://www.newadvent.org/fathers/0705.htm",
+            "latin": "https://www.thelatinlibrary.com/lactantius/demort.shtml",
+        },
+        # Fletcher's text numbers chapters only ("Chapter 44."), so a bare 44.5
+        # would land on Chapter 5; the dream and the shields of 44.5--6 are
+        # located by the dream's opening words in Fletcher and in the Latin.
+        "passage_hints": {
+            "44.5--6": [
+                r"Constantine was directed in a",
+                r"Commonitus est in quiete Constantinus",
+            ],
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\[(\d+)\])",
+    },
+
     "sulpicius:chronica": {
         "title": "Chronica (Sacred History)",
         "author": "Sulpicius Severus",
