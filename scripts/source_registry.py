@@ -80,7 +80,7 @@ SOURCES = {
         "title": "Annals",
         "author": "Cornelius Tacitus",
         "category": ANCIENT,
-        "translation": "John Jackson (Loeb, 1931–1937)",
+        "translation": "Alfred John Church and William Jackson Brodribb (1876)",
         "urls": {
             "book1": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/1A*.html",
             "book11": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/11A*.html",
