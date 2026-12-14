@@ -49,21 +49,27 @@ CITE_PASSAGE_PATTERN = re.compile(r"\\cite\[([^\]]+)\]\{([^}]+)\}")
 BOOK_PREFIX_PATTERN = re.compile(r"^(\d+)\.")
 
 
-def book_numbered_cites(tex_files=None):
-    cites = set()
+def cite_passages(tex_files=None):
+    """Each (key, passage, file:line) of a \\cite[passage]{key} outside a
+    commented-out line, one per key and per passage of a multi-passage cite."""
     for tex_path in ALL_TEX_FILES if tex_files is None else tex_files:
-        for line in tex_path.read_text(encoding="utf-8").split("\n"):
+        lines = tex_path.read_text(encoding="utf-8").split("\n")
+        for number, line in enumerate(lines, 1):
             if line.lstrip().startswith("%"):
                 continue
             for match in CITE_PASSAGE_PATTERN.finditer(line):
                 keys = [key.strip() for key in match.group(2).split(",")]
-                for sub_passage in split_passages(match.group(1)):
-                    book_match = BOOK_PREFIX_PATTERN.match(sub_passage)
-                    if not book_match:
-                        continue
-                    book = int(book_match.group(1))
+                for passage in split_passages(match.group(1)):
                     for key in keys:
-                        cites.add((key, book))
+                        yield key, passage, f"{tex_path.name}:{number}"
+
+
+def book_numbered_cites(tex_files=None):
+    cites = set()
+    for key, passage, _ in cite_passages(tex_files):
+        book_match = BOOK_PREFIX_PATTERN.match(passage)
+        if book_match:
+            cites.add((key, int(book_match.group(1))))
     return cites
 
 
@@ -132,24 +138,15 @@ PARAGRAPH_PATTERN = re.compile(r"^(\d+)(?:\s*-{1,2}\s*(\d+))?$")
 def paragraph_cites(tex_files=None, sources=SOURCES):
     """Each (key, passage, file:line) citing a source whose registry entry
     lists the paragraphs printed on each downloaded page."""
-    cites = []
-    for tex_path in ALL_TEX_FILES if tex_files is None else tex_files:
-        lines = tex_path.read_text(encoding="utf-8").split("\n")
-        for number, line in enumerate(lines, 1):
-            if line.lstrip().startswith("%"):
-                continue
-            for match in CITE_PASSAGE_PATTERN.finditer(line):
-                for key in (k.strip() for k in match.group(2).split(",")):
-                    if "first_and_last_paragraph_by_page" not in sources.get(key, {}):
-                        continue
-                    for passage in split_passages(match.group(1)):
-                        cites.append((key, passage, f"{tex_path.name}:{number}"))
-    return cites
+    return [
+        cite for cite in cite_passages(tex_files)
+        if "first_and_last_paragraph_by_page" in sources.get(cite[0], {})
+    ]
 
 
 def uncovered_paragraph_cites(cites, sources=SOURCES):
-    """The cites naming a paragraph that no listed page prints, or a passage
-    that is not a paragraph number or range."""
+    """The cites naming a paragraph that no listed page prints, and those
+    whose passage is not a paragraph number or a range running upward."""
     uncovered = []
     for key, passage, where in cites:
         pages = sources[key]["first_and_last_paragraph_by_page"].values()
@@ -157,8 +154,8 @@ def uncovered_paragraph_cites(cites, sources=SOURCES):
         if match:
             first = int(match.group(1))
             last = int(match.group(2) or first)
-            if all(any(low <= n <= high for low, high in pages)
-                   for n in range(first, last + 1)):
+            if first <= last and all(any(low <= n <= high for low, high in pages)
+                                     for n in range(first, last + 1)):
                 continue
         uncovered.append((key, passage, where))
     return uncovered
@@ -171,22 +168,26 @@ def test_every_paragraph_cite_lies_on_a_downloaded_page():
     NOT_FOUND, and the passage never reaches review against its text."""
     uncovered = uncovered_paragraph_cites(paragraph_cites())
     assert uncovered == [], (
-        f"Paragraph cites on no downloaded page: {uncovered}"
+        "Paragraph cites on no downloaded page, or not a paragraph number or "
+        f"upward range: {uncovered}"
     )
 
 
 def mismatched_paragraph_pages(sources=SOURCES):
     """The pages listed in only one of an entry's urls and its paragraph
-    ranges, and the pages whose first paragraph comes after their last."""
+    ranges, labelled "unlisted", and the pages whose first paragraph comes
+    after their last, labelled "reversed"."""
     mismatched = []
     for key, source in sources.items():
         paragraphs = source.get("first_and_last_paragraph_by_page")
         if paragraphs is None:
             continue
-        if set(paragraphs) != set(source.get("urls", {})):
-            mismatched.append((key, sorted(set(paragraphs) ^ set(source.get("urls", {})))))
+        unlisted = sorted(set(paragraphs) ^ set(source.get("urls", {})))
+        if unlisted:
+            mismatched.append((key, "unlisted", unlisted))
         mismatched.extend(
-            (key, page) for page, (low, high) in paragraphs.items() if low > high
+            (key, "reversed", page)
+            for page, (low, high) in paragraphs.items() if low > high
         )
     return mismatched
 
@@ -207,16 +208,18 @@ def test_mismatched_paragraph_pages_reports_unlisted_and_reversed_pages():
         "unpaged": {"urls": {"text": ""}},
     }
     assert mismatched_paragraph_pages(sources) == [
-        ("ccc", ["creed", "sonofgod"]),
-        ("ccc", "judgment"),
+        ("ccc", "unlisted", ["creed", "sonofgod"]),
+        ("ccc", "reversed", "judgment"),
     ]
 
 
 def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
     """With only the Lord's Prayer page listed, the cites of 441 and 679 lie
     on no page; with the three Catechism pages listed, they do. A range is
-    covered only when each of its paragraphs lies on a listed page, and a
-    passage that is not a paragraph number, such as "679, note", never is."""
+    covered only when each of its paragraphs lies on a listed page, so a
+    range running downward, such as "700--679", which names none, never is,
+    and neither is a passage that is not a paragraph number, such as "679,
+    note"."""
     sample = tmp_path / "chapter9.tex"
     sample.write_text(
         "\n".join([
@@ -225,6 +228,7 @@ def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
             r"The doxology \cite[2760]{ccc} and judgment \cite[679]{ccc}.",
             r"Across pages \cite[445--446; 2759-2760]{ccc} and \cite[443, 680]{ccc}.",
             r"Not a paragraph \cite[679, note]{ccc} or another key \cite[441]{nrsv:ue}.",
+            r"Downward \cite[700--679]{ccc} and \cite[679--679]{ccc}.",
         ]) + "\n",
         encoding="utf-8",
     )
@@ -240,6 +244,8 @@ def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
         ("ccc", "443", "chapter9.tex:4"),
         ("ccc", "680", "chapter9.tex:4"),
         ("ccc", "679, note", "chapter9.tex:5"),
+        ("ccc", "700--679", "chapter9.tex:6"),
+        ("ccc", "679--679", "chapter9.tex:6"),
     ]
 
     after = ccc({"sonofgod": (441, 445), "judgment": (678, 679), "lordsprayer": (2759, 2760)})
@@ -247,6 +253,7 @@ def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
         ("ccc", "445--446", "chapter9.tex:4"),
         ("ccc", "680", "chapter9.tex:4"),
         ("ccc", "679, note", "chapter9.tex:5"),
+        ("ccc", "700--679", "chapter9.tex:6"),
     ]
 
     across = ccc({"sonofgod": (441, 445), "next": (446, 450)})
