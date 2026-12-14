@@ -1081,6 +1081,10 @@ SOURCES = {
         "urls": {
             "full": "https://www.newadvent.org/fathers/1010.htm",
         },
+        "passage_hints": {
+            "25:1--5": [r"^Chapter 25\."],
+            "25:3--4": [r"it places them on the altar of the sun"],
+        },
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
