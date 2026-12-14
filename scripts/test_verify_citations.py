@@ -1277,3 +1277,41 @@ def test_shorthand_thousands_grouped_citation_locates_full_section_not_section_o
     assert missing.status == "NOT_FOUND"
     assert "1.1050" in missing.snippet
     assert "Wrong section one." not in missing.snippet
+
+
+def test_chapter_colon_section_markers_locate_exact_chapter_and_skip_wrong_chapter(
+    tmp_path, monkeypatch
+):
+    """Single-file patristic texts formatted with 'Chapter:Section' headings
+    (such as Lightfoot's 'Barnabas 9:7') must locate '9.7--8' on chapter 9
+    rather than returning NOT_FOUND or landing on chapter 1 section 7 or a
+    mid-sentence decimal '9.7'."""
+    source_dir = tmp_path / "patristic" / "barnabas_epistle"
+    source_dir.mkdir(parents=True)
+    (source_dir / "full.txt").write_text(
+        "Barnabas 1:7\nWrong opening chapter section seven.\n"
+        + SNIPPET_GAP
+        + "A stray decimal 9.7 inside prose must not anchor the lookup.\n"
+        + SNIPPET_GAP
+        + "Barnabas 9:7\nAnd Abraham circumcised of his household eighteen males and three hundred.\n"
+        "Barnabas 9:8\nNo man hath ever learnt from me a more genuine word.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+    citation = verify_citations.Citation(
+        file="chapter6.tex", line_num=18, key="barnabas:epistle", passage="9.7--8", context=""
+    )
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "LOCATED"
+    assert "Barnabas 9:7" in citation.snippet
+    assert "eighteen males and three hundred" in citation.snippet
+    assert "Wrong opening chapter" not in citation.snippet
+    assert "stray decimal" not in citation.snippet
+
+    missing = verify_citations.Citation(
+        file="chapter6.tex", line_num=18, key="barnabas:epistle", passage="9.99", context=""
+    )
+    verify_citations.verify_citation(missing)
+    assert missing.status == "NOT_FOUND"
+

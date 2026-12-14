@@ -524,6 +524,11 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
             if ord_word:
                 search_patterns.append(rf"{ord_word}\s+{ek}")
 
+    if book and section and (search_start, search_end) == (0, len(lines)):
+        for candidate in range(section, min(ref.get("section_end", section), section + 50) + 1):
+            search_patterns.append(rf"\b{book}:{candidate}\b")
+            search_patterns.append(rf"^\s*{book}\.{candidate}\b")
+
     if section:
         search_patterns.extend(_section_patterns(section, ref.get("section_end", section)))
 
