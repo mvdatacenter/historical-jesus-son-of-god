@@ -461,6 +461,23 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
     },
 
+    "quintilian:institutio": {
+        "title": "Institutio Oratoria",
+        "author": "Marcus Fabius Quintilianus",
+        "category": ANCIENT,
+        "translation": "H. E. Butler (Loeb, 1920-1922)",
+        "urls": {
+            "book4": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/4A*.html",
+            "book9": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/9C*.html",
+        },
+        "note": "LacusCurtius. Downloading the preface and chapter 1 of book 4 and chapter 3 of book 9 (the cited ones).",
+        "passage_hints": {
+            "4.pr.2": [r"Domitianus Augustus has entrusted me"],
+            "9.3.46": [r"another book of the orations against Catiline"],
+        },
+        "section_pattern": r"\b(\d+)\s",
+    },
+
     # --- Egyptian Primary Texts ---
 
     "pyramidtexts": {
@@ -903,6 +920,22 @@ SOURCES = {
         "note": "5.22.1 = Digest 48.19.38.2, where Justinian's compilers replace crux with furca.",
     },
 
+    "codex:theodosianus": {
+        "title": "Codex Theodosianus",
+        "author": "Theodosius II",
+        "category": ANCIENT,
+        "translation": "Latin text (The Latin Library, Mommsen-Krueger edition)",
+        "urls": {
+            "book16": "https://www.thelatinlibrary.com/theodosius/theod16.shtml",
+        },
+        "section_pattern": r"CTh\.16\.\d+\.(\d+)",
+        "passage_hints": {
+            "16.1.2": [r"CTh\.16\.1\.2pr\."],
+            "16.5.1": [r"CTh\.16\.5\.1\b"],
+            "16.5.6": [r"CTh\.16\.5\.6pr\."],
+        },
+    },
+
     # --- Additional Philo ---
 
     "philo:legatio": {
@@ -1067,6 +1100,23 @@ SOURCES = {
             "full": "https://www.earlyjewishwritings.com/text/philo/book18.html",
         },
         "section_pattern": r"\b(\d+)\.\s",
+    },
+
+    "eutropius:breviarium": {
+        "title": "Abridgment of Roman History (Breviarium ab urbe condita)",
+        "author": "Eutropius",
+        "category": ANCIENT,
+        "translation": "John Selby Watson (George Bell and Sons, 1886)",
+        "urls": {
+            "full": "https://www.tertullian.org/fathers/eutropius_breviarium_2_text.htm",
+        },
+        # Watson numbers each book's chapters in Roman numerals ("IV. At this time
+        # LICINIUS"), which the Arabic section patterns never match. Footnote 81
+        # breaks 10.4 across lines, so the hint names the line holding the bridge.
+        "section_pattern": r"(?:BOOK\s+[IVXLC]+|\b([IVXLC]+)\.\s)",
+        "passage_hints": {
+            "10.4": [r"at the Milvian bridge, and made himself master of Italy"],
+        },
     },
 
     # =========================================================================
@@ -1510,6 +1560,27 @@ SOURCES = {
             "book7": "https://www.newadvent.org/fathers/07017.htm",
         },
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
+    },
+
+    "lactantius:mortibus": {
+        "title": "De Mortibus Persecutorum (Of the Manner in Which the Persecutors Died)",
+        "author": "Lactantius",
+        "category": PATRISTIC,
+        "translation": "William Fletcher (ANF Vol. 7, 1886)",
+        "urls": {
+            "english": "https://www.newadvent.org/fathers/0705.htm",
+            "latin": "https://www.thelatinlibrary.com/lactantius/demort.shtml",
+        },
+        # Fletcher's text numbers chapters only ("Chapter 44."), so a bare 44.5
+        # would land on Chapter 5; the dream and the shields of 44.5--6 are
+        # located by the dream's opening words in Fletcher and in the Latin.
+        "passage_hints": {
+            "44.5--6": [
+                r"Constantine was directed in a",
+                r"Commonitus est in quiete Constantinus",
+            ],
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\[(\d+)\])",
     },
 
     "sulpicius:chronica": {
