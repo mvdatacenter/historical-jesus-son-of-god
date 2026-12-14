@@ -495,8 +495,8 @@ REGISTERED_PAGES = [
 ]
 
 
-def write_pages(tmp_path, monkeypatch, key, pages):
-    source_dir = tmp_path / "ancient" / key.replace(":", "_")
+def write_pages(tmp_path, monkeypatch, key, pages, category="ancient"):
+    source_dir = tmp_path / category / key.replace(":", "_")
     source_dir.mkdir(parents=True)
     for name, text in pages.items():
         (source_dir / name).write_text(text, encoding="utf-8")
@@ -547,6 +547,73 @@ def test_the_review_report_shows_annals_15_44_and_nero_16_from_their_pages(
     assert "Christians" in report
     assert "LOCATED" in report
     assert ">FOUND<" not in report
+
+
+MORTIBUS_ENGLISH = (
+    "Chapter 5.\nAnd presently Valerian also, in a mood alike frantic, lifted up his impious hands\n"
+    + SNIPPET_GAP
+    + "Chapter 44.\nAnd now a civil\nwar\nbroke out between Constantine and Maxentius.\n"
+    + SNIPPET_GAP
+    + "Constantine was directed in a\ndream\nto\ncause\nthe heavenly sign\nto be delineated on the "
+    "shields of his soldiers, and so to proceed to battle.\n"
+)
+MORTIBUS_LATIN = (
+    "[5] Non multo post Valerianus quoque non dissimili furore correptus\n"
+    + SNIPPET_GAP
+    + "[44] Iam mota inter eos fuerant arma civilia.\n"
+    + SNIPPET_GAP
+    + "5\nCommonitus est in quiete Constantinus, ut caeleste signum dei notaret in scutis atque ita "
+    "proelium committeret.\n"
+)
+
+
+def locate_mortibus(tmp_path, monkeypatch, pages):
+    write_pages(tmp_path, monkeypatch, "lactantius:mortibus", pages, category="patristic")
+    citation = verify_citations.Citation(
+        file="chapter6.tex", line_num=1, key="lactantius:mortibus", passage="44.5--6", context=""
+    )
+    verify_citations.verify_citation(citation)
+    return citation
+
+
+@pytest.mark.parametrize(
+    "pages, expected, words",
+    [
+        (
+            {"english.txt": MORTIBUS_ENGLISH, "latin.txt": MORTIBUS_LATIN},
+            "english.txt",
+            "Constantine was directed in a",
+        ),
+        ({"latin.txt": MORTIBUS_LATIN}, "latin.txt", "Commonitus est in quiete Constantinus"),
+    ],
+)
+def test_the_registry_places_lactantius_44_5_6_on_the_dream_of_the_shields(
+    tmp_path, monkeypatch, pages, expected, words
+):
+    """The English page numbers only its chapters, and the Latin page numbers
+    sections inside each chapter; on either page 44.5--6 is the dream."""
+    citation = locate_mortibus(tmp_path, monkeypatch, pages)
+
+    assert citation.status == "LOCATED"
+    assert citation.snippet.startswith(f"[{expected}]")
+    assert words in citation.snippet
+    assert "Valerian" not in citation.snippet
+
+
+def test_lactantius_44_5_6_without_its_hints_lands_on_chapter_5(tmp_path, monkeypatch):
+    """The hints are what keep the citation off Chapter 5: the bare section
+    number matches the English page's earlier chapter heading."""
+    entry = verify_citations.SOURCES["lactantius:mortibus"]
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "lactantius:mortibus",
+        {name: value for name, value in entry.items() if name != "passage_hints"},
+    )
+
+    citation = locate_mortibus(tmp_path, monkeypatch, {"english.txt": MORTIBUS_ENGLISH})
+
+    assert "Valerian" in citation.snippet
+    assert "Constantine was directed" not in citation.snippet
 
 
 def _status_assignments():
