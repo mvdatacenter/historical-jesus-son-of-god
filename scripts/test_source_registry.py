@@ -175,9 +175,11 @@ def test_every_paragraph_cite_lies_on_a_downloaded_page():
     )
 
 
-def test_every_paragraph_listed_page_is_downloaded_and_every_page_listed():
+def mismatched_paragraph_pages(sources=SOURCES):
+    """The pages listed in only one of an entry's urls and its paragraph
+    ranges, and the pages whose first paragraph comes after their last."""
     mismatched = []
-    for key, source in SOURCES.items():
+    for key, source in sources.items():
         paragraphs = source.get("first_and_last_paragraph_by_page")
         if paragraphs is None:
             continue
@@ -186,9 +188,28 @@ def test_every_paragraph_listed_page_is_downloaded_and_every_page_listed():
         mismatched.extend(
             (key, page) for page, (low, high) in paragraphs.items() if low > high
         )
+    return mismatched
+
+
+def test_every_paragraph_listed_page_is_downloaded_and_every_page_listed():
+    mismatched = mismatched_paragraph_pages()
     assert mismatched == [], (
         f"Paragraph ranges not matching the downloaded pages: {mismatched}"
     )
+
+
+def test_mismatched_paragraph_pages_reports_unlisted_and_reversed_pages():
+    sources = {
+        "ccc": {
+            "urls": {"sonofgod": "", "judgment": ""},
+            "first_and_last_paragraph_by_page": {"judgment": (679, 678), "creed": (185, 197)},
+        },
+        "unpaged": {"urls": {"text": ""}},
+    }
+    assert mismatched_paragraph_pages(sources) == [
+        ("ccc", ["creed", "sonofgod"]),
+        ("ccc", "judgment"),
+    ]
 
 
 def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
