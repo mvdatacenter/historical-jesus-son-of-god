@@ -2582,11 +2582,6 @@ SOURCES = {
             "full": "https://archive.org/download/apostolicfathers0102clem/"
                     "apostolicfathers0102clem_djvu.txt",
         },
-        # The locator tries "87. " in a later Polybius reference before the
-        # page number on its own line. Match the wording on page 87.
-        "passage_hints": {
-            "87": [r"father however confines the"],
-        },
         "note": "Public domain. The note on 1 Clement 25 (pp. 84-87) reviews "
                 "the phoenix in classical, Jewish and patristic writers; page 87 "
                 "says Clement confines its symbolism to the resurrection of man. "
@@ -2601,13 +2596,6 @@ SOURCES = {
         "urls": {
             "vol1": "https://archive.org/download/martialepigrams01martiala/"
                     "martialepigrams01martiala_djvu.txt",
-        },
-        # Ker heads each epigram with a bare Roman numeral, so "VII" stands over
-        # epigram 7 of every book, Latin and English alike, and 5.7 is found by
-        # its wording.
-        "passage_hints": {
-            "5.1--2": [r"THIS\s+to\s+thee,\s+Caesar,\s+whether"],
-            "5.7": [r"fire\s+renews\s+the\s+Assyrian\s+nest"],
         },
         "note": "Public domain. Volume 1 holds Books 1-7, the Latin facing the "
                 "English. Epigram 5.7 likens new Rome to the phoenix renewed by fire.",
