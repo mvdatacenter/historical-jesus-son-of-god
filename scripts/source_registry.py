@@ -903,6 +903,22 @@ SOURCES = {
         "note": "5.22.1 = Digest 48.19.38.2, where Justinian's compilers replace crux with furca.",
     },
 
+    "codex:theodosianus": {
+        "title": "Codex Theodosianus",
+        "author": "Theodosius II",
+        "category": ANCIENT,
+        "translation": "Latin text (The Latin Library, Mommsen-Krueger edition)",
+        "urls": {
+            "book16": "https://www.thelatinlibrary.com/theodosius/theod16.shtml",
+        },
+        "section_pattern": r"CTh\.16\.\d+\.(\d+)",
+        "passage_hints": {
+            "16.1.2": [r"CTh\.16\.1\.2pr\."],
+            "16.5.1": [r"CTh\.16\.5\.1\b"],
+            "16.5.6": [r"CTh\.16\.5\.6pr\."],
+        },
+    },
+
     # --- Additional Philo ---
 
     "philo:legatio": {
