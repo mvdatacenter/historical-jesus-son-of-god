@@ -2824,19 +2824,21 @@ SOURCES = {
         "note": "Public domain Walford 1855 translation on tertullian.org. Book 1 chapters 9-10 record Secundus of Ptolemais and Theon of Marmarica refusing Nicaea's creed and Secundus departing into exile.",
     },
 
-    "jerome:viris": {
-        "title": "De Viris Illustribus (On Illustrious Men)",
-        "author": "Jerome (Hieronymus)",
-        "category": PATRISTIC,
-        "translation": "Ernest Cushing Richardson (NPNF Ser. 2, Vol. 3, 1892)",
+    "cleanthes:hymn": {
+        "title": "Hymn to Zeus",
+        "author": "Cleanthes",
+        "category": ANCIENT,
+        "translation": "E. H. Blakeney (SPCK, 1921)",
         "urls": {
-            "full": "https://www.newadvent.org/fathers/2708.htm",
+            "full": "https://en.wikisource.org/w/index.php?title=The_Hymn_of_Cleanthes&action=render",
         },
         "passage_hints": {
-            "11": [r"11\.\s+Philo the Jew", r"placed by us among the ecclesiastical writers"],
+            "1--2": [r"Most glorious of Immortals"],
+            "12--14": [r"therewith Thou dost direct"],
+            "20--21": [r"One everlasting Reason in them all"],
         },
-        "section_pattern": r"^(\d+)\.\s",
-        "note": "Public domain NPNF Ser. 2, Vol. 3 on New Advent. Chapter 11 places Philo of Alexandria among ecclesiastical writers, notes his naming the Therapeutae's dwellings monasteries, and repeats the tradition that he met Peter at Rome under Claudius.",
+        "section_pattern": r"(?:^|\n)\s*(\d+)\s*(?:\n|$)",
+        "note": "Public domain Greek text and English translation by E. H. Blakeney (1921) on Wikisource, preserved in Stobaeus, Eclogae 1.1.12 (SVF 1.537).",
     },
 
     "bruun:ric7": {
@@ -2862,6 +2864,21 @@ SOURCES = {
             "Constantinople 19": [r"RIC VII Constantinople 19\b"],
         },
         "note": "Online Coins of the Roman Empire (OCRE, American Numismatic Society) RDF records for Bruun, RIC VII (1966): Ticinum 7 (313-314, AE SOLI INVICTO COMITI), Ticinum 36 (315, AR medallion with Chi-Rho on helmet, p. 364), Ticinum 67 (317-318, AE SOLI INVICTO COMITI), Sirmium 31 (322-323, AV solidus SOLI INVICTO COMITI), Antioch 49 (324-325, AV solidus SOLI COMITI AVG N), and Constantinople 19 (327, AE SPES PVBLIC labarum crowned by Chi-Rho piercing serpent).",
+    },
+
+    "jerome:viris": {
+        "title": "De Viris Illustribus (On Illustrious Men)",
+        "author": "Jerome (Hieronymus)",
+        "category": PATRISTIC,
+        "translation": "Ernest Cushing Richardson (NPNF Ser. 2, Vol. 3, 1892)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/2708.htm",
+        },
+        "passage_hints": {
+            "11": [r"11\.\s+Philo the Jew", r"placed by us among the ecclesiastical writers"],
+        },
+        "section_pattern": r"^(\d+)\.\s",
+        "note": "Public domain NPNF Ser. 2, Vol. 3 on New Advent. Chapter 11 places Philo of Alexandria among ecclesiastical writers, notes his naming the Therapeutae's dwellings monasteries, and repeats the tradition that he met Peter at Rome under Claudius.",
     },
 }
 
