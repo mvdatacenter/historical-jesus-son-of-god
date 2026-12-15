@@ -2865,6 +2865,21 @@ SOURCES = {
         },
         "note": "Online Coins of the Roman Empire (OCRE, American Numismatic Society) RDF records for Bruun, RIC VII (1966): Ticinum 7 (313-314, AE SOLI INVICTO COMITI), Ticinum 36 (315, AR medallion with Chi-Rho on helmet, p. 364), Ticinum 67 (317-318, AE SOLI INVICTO COMITI), Sirmium 31 (322-323, AV solidus SOLI INVICTO COMITI), Antioch 49 (324-325, AV solidus SOLI COMITI AVG N), and Constantinople 19 (327, AE SPES PVBLIC labarum crowned by Chi-Rho piercing serpent).",
     },
+
+    "jerome:viris": {
+        "title": "De Viris Illustribus (On Illustrious Men)",
+        "author": "Jerome (Hieronymus)",
+        "category": PATRISTIC,
+        "translation": "Ernest Cushing Richardson (NPNF Ser. 2, Vol. 3, 1892)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/2708.htm",
+        },
+        "passage_hints": {
+            "11": [r"11\.\s+Philo the Jew", r"placed by us among the ecclesiastical writers"],
+        },
+        "section_pattern": r"^(\d+)\.\s",
+        "note": "Public domain NPNF Ser. 2, Vol. 3 on New Advent. Chapter 11 places Philo of Alexandria among ecclesiastical writers, notes his naming the Therapeutae's dwellings monasteries, and repeats the tradition that he met Peter at Rome under Claudius.",
+    },
 }
 
 
