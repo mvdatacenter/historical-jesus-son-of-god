@@ -2835,12 +2835,7 @@ SOURCES = {
         "passage_hints": {
             "1--2": [r"Most glorious of Immortals"],
             "12--14": [r"therewith Thou dost direct"],
-            "12--13": [r"therewith Thou dost direct"],
             "20--21": [r"One everlasting Reason in them all"],
-            1: [r"Most glorious of Immortals"],
-            12: [r"therewith Thou dost direct"],
-            20: [r"One everlasting Reason in them all"],
-            21: [r"One everlasting Reason in them all"],
         },
         "section_pattern": r"(?:^|\n)\s*(\d+)\s*(?:\n|$)",
         "note": "Public domain Greek text and English translation by E. H. Blakeney (1921) on Wikisource, preserved in Stobaeus, Eclogae 1.1.12 (SVF 1.537).",
