@@ -2166,17 +2166,19 @@ SOURCES = {
         },
         "note": "Public-domain reference article, printed on pages 740-742 of "
                 "volume 9. Page 740 calls the Hieronymian Martyrology the most "
-                "celebrated and important general martyrology. Page 741 says "
-                "it is wrongly attributed to Jerome, dates it to Italy in the "
-                "second half of the fifth century, names a general martyrology "
-                "of the Eastern churches among its chief sources, and places "
-                "that source at Nicomedia, written in Greek. The page breaks "
-                "were read in the archive.org scans catholicencyclop0009char "
-                "and catholicencyclop0009char_j5v3 (1910): the article opens "
-                "below the page-740 header, the page-741 header falls inside "
-                "'erroneously | attributed to St. Jerome', and the Nicomedia "
-                "line stands above the page-742 header. The New Advent page "
-                "code 09741a does not give the printed first page.",
+                "celebrated and important general martyrology, in a sentence "
+                "that ends on page 741 with its false attribution to Jerome. "
+                "Page 741 dates it to Italy in the second half of the fifth "
+                "century, names a general martyrology of the Eastern churches "
+                "among its chief sources, and places that source at Nicomedia, "
+                "written in Greek. The page breaks were read in the archive.org "
+                "scans catholicencyclop0009char and catholicencyclop0009char_j5v3 "
+                "(1910). In both, the page-741 header falls inside 'erroneously "
+                "| attributed to St. Jerome' and the Nicomedia line stands above "
+                "the page-742 header. In catholicencyclop0009char the article "
+                "opens below the page-740 header; the j5v3 OCR reads that page "
+                "number as '~'. The New Advent page code 09741a does not give "
+                "the printed first page.",
         "passage_hints": {
             "740--741": [r"second\s+half\s+of\s+the\s+fifth\s+century",
                          r"most\s+celebrated\s+and\s+important"],
