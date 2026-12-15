@@ -2823,6 +2823,39 @@ SOURCES = {
         "section_pattern": r"(?:CHAP\.\s+\d+|Book\s+[IVXLC]+|\b(\d+)\.\s)",
         "note": "Public domain Walford 1855 translation on tertullian.org. Book 1 chapters 9-10 record Secundus of Ptolemais and Theon of Marmarica refusing Nicaea's creed and Secundus departing into exile.",
     },
+
+    "plutarch:advcol": {
+        "title": "Against Colotes (Adversus Colotem)",
+        "author": "Plutarch",
+        "category": ANCIENT,
+        "translation": "William Watson Goodwin (1878, Perseus Digital Library)",
+        "urls": {
+            "full": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg140/tlg0007.tlg140.perseus-eng2.xml",
+        },
+        "alt_urls": {
+            "section32": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0398%3Asection%3D32",
+        },
+        "passage_hints": {
+            "1126c--d": [r"Aristonymus to the Arcadians"],
+        },
+        "section_pattern": r"\b(\d+)[a-f]?\b",
+        "note": "Public domain Goodwin translation (PerseusDL canonical-greekLit XML). Stephanus 1126c-d (section 32) records Plato sending Academy companions to organize cities' constitutions and his intimates writing laws for cities.",
+    },
+
+    "porphyry:vitaplot": {
+        "title": "On the Life of Plotinus (Vita Plotini)",
+        "author": "Porphyry",
+        "category": ANCIENT,
+        "translation": "Kenneth Sylvan Guthrie (1918)",
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/42930/pg42930.txt",
+        },
+        "passage_hints": {
+            "12": [r"XII\.\s+THE PROJECT OF A PLATONOPOLIS", r"ruined town in Campania"],
+        },
+        "section_pattern": r"^\s*([IVXLC]+)\.\s",
+        "note": "Public domain Guthrie 1918 translation on Project Gutenberg (#42930). Chapter 12 records Plotinus petitioning Emperor Gallienus and Salonina to rebuild a ruined city in Campania as Platonopolis governed by Plato's laws.",
+    },
 }
 
 
