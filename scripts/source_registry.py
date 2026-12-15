@@ -2823,6 +2823,21 @@ SOURCES = {
         "section_pattern": r"(?:CHAP\.\s+\d+|Book\s+[IVXLC]+|\b(\d+)\.\s)",
         "note": "Public domain Walford 1855 translation on tertullian.org. Book 1 chapters 9-10 record Secundus of Ptolemais and Theon of Marmarica refusing Nicaea's creed and Secundus departing into exile.",
     },
+
+    "jerome:viris": {
+        "title": "De Viris Illustribus (On Illustrious Men)",
+        "author": "Jerome (Hieronymus)",
+        "category": PATRISTIC,
+        "translation": "Ernest Cushing Richardson (NPNF Ser. 2, Vol. 3, 1892)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/2708.htm",
+        },
+        "passage_hints": {
+            "11": [r"11\.\s+Philo the Jew", r"placed by us among the ecclesiastical writers"],
+        },
+        "section_pattern": r"^(\d+)\.\s",
+        "note": "Public domain NPNF Ser. 2, Vol. 3 on New Advent. Chapter 11 places Philo of Alexandria among ecclesiastical writers, notes his naming the Therapeutae's dwellings monasteries, and repeats the tradition that he met Peter at Rome under Claudius.",
+    },
 }
 
 
