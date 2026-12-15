@@ -2824,6 +2824,23 @@ SOURCES = {
         "note": "Public domain Walford 1855 translation on tertullian.org. Book 1 chapters 9-10 record Secundus of Ptolemais and Theon of Marmarica refusing Nicaea's creed and Secundus departing into exile.",
     },
 
+    "cleanthes:hymn": {
+        "title": "Hymn to Zeus",
+        "author": "Cleanthes",
+        "category": ANCIENT,
+        "translation": "E. H. Blakeney (SPCK, 1921)",
+        "urls": {
+            "full": "https://en.wikisource.org/w/index.php?title=The_Hymn_of_Cleanthes&action=render",
+        },
+        "passage_hints": {
+            "1--2": [r"Most glorious of Immortals"],
+            "12--14": [r"therewith Thou dost direct"],
+            "20--21": [r"One everlasting Reason in them all"],
+        },
+        "section_pattern": r"(?:^|\n)\s*(\d+)\s*(?:\n|$)",
+        "note": "Public domain Greek text and English translation by E. H. Blakeney (1921) on Wikisource, preserved in Stobaeus, Eclogae 1.1.12 (SVF 1.537).",
+    },
+
     "bruun:ric7": {
         "title": "The Roman Imperial Coinage, Volume VII: Constantine and Licinius, A.D. 313-337",
         "author": "Patrick M. Bruun",
