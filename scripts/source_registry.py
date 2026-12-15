@@ -2824,6 +2824,31 @@ SOURCES = {
         "note": "Public domain Walford 1855 translation on tertullian.org. Book 1 chapters 9-10 record Secundus of Ptolemais and Theon of Marmarica refusing Nicaea's creed and Secundus departing into exile.",
     },
 
+    "bruun:ric7": {
+        "title": "The Roman Imperial Coinage, Volume VII: Constantine and Licinius, A.D. 313-337",
+        "author": "Patrick M. Bruun",
+        "category": MODERN,
+        "year": 1966,
+        "publisher": "Spink & Son, London",
+        "urls": {
+            "ticinum_7": "https://numismatics.org/ocre/id/ric.7.tic.7.rdf",
+            "ticinum_36": "https://numismatics.org/ocre/id/ric.7.tic.36.rdf",
+            "ticinum_67": "https://numismatics.org/ocre/id/ric.7.tic.67.rdf",
+            "sirmium_31": "https://numismatics.org/ocre/id/ric.7.sir.31.rdf",
+            "antioch_49": "https://numismatics.org/ocre/id/ric.7.anch.49.rdf",
+            "constantinople_19": "https://numismatics.org/ocre/id/ric.7.cnp.19.rdf",
+        },
+        "passage_hints": {
+            "Ticinum 7": [r"RIC VII Ticinum 7\b"],
+            "Ticinum 36": [r"RIC VII Ticinum 36\b"],
+            "Ticinum 67": [r"RIC VII Ticinum 67\b"],
+            "Sirmium 31": [r"RIC VII Sirmium 31\b"],
+            "Antioch 49": [r"RIC VII Antioch 49\b"],
+            "Constantinople 19": [r"RIC VII Constantinople 19\b"],
+        },
+        "note": "Online Coins of the Roman Empire (OCRE, American Numismatic Society) RDF records for Bruun, RIC VII (1966): Ticinum 7 (313-314, AE SOLI INVICTO COMITI), Ticinum 36 (315, AR medallion with Chi-Rho on helmet, p. 364), Ticinum 67 (317-318, AE SOLI INVICTO COMITI), Sirmium 31 (322-323, AV solidus SOLI INVICTO COMITI), Antioch 49 (324-325, AV solidus SOLI COMITI AVG N), and Constantinople 19 (327, AE SPES PVBLIC labarum crowned by Chi-Rho piercing serpent).",
+    },
+
     "jerome:viris": {
         "title": "De Viris Illustribus (On Illustrious Men)",
         "author": "Jerome (Hieronymus)",
