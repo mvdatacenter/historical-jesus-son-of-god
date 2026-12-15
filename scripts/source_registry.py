@@ -2155,6 +2155,55 @@ SOURCES = {
                 "Catechetical Discourses (Procatechesis 12).",
     },
 
+    "catholic:martyrology": {
+        "title": "Martyrology (The Catholic Encyclopedia, Vol. 9)",
+        "author": "Hippolyte Delehaye",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/09741a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 740-742 of "
+                "volume 9. Page 740 calls the Hieronymian Martyrology the most "
+                "celebrated and important general martyrology, in a sentence "
+                "that ends on page 741 with its false attribution to Jerome. "
+                "Page 741 dates it to Italy in the second half of the fifth "
+                "century, names a general martyrology of the Eastern churches "
+                "among its chief sources, and places that source at Nicomedia, "
+                "written in Greek. The page breaks were read in the archive.org "
+                "scans catholicencyclop0009char and catholicencyclop0009char_j5v3 "
+                "(1910). In both, the page-741 header falls inside 'erroneously "
+                "| attributed to St. Jerome' and the Nicomedia line stands above "
+                "the page-742 header. In catholicencyclop0009char the article "
+                "opens below the page-740 header; the j5v3 OCR reads that page "
+                "number as '~'. The New Advent page code 09741a does not give "
+                "the printed first page.",
+        "passage_hints": {
+            "740--741": [r"second\s+half\s+of\s+the\s+fifth\s+century",
+                         r"most\s+celebrated\s+and\s+important"],
+        },
+    },
+
+    "gardner:poland": {
+        "title": "Poland: A Study in National Idealism",
+        "author": "Monica M. Gardner",
+        "category": MODERN,
+        "year": 1915,
+        "publisher": "Burns & Oates, London",
+        "urls": {
+            "full": "https://archive.org/download/polandstudyinnat00garduoft/"
+                    "polandstudyinnat00garduoft_djvu.txt",
+        },
+        "note": "Public domain (archive.org scan polandstudyinnat00garduoft). "
+                "Chapter II, The National Literature of Poland, sets out "
+                "Polish Messianism on pages 35 and 38-39.",
+        "passage_hints": {
+            "35": [r"Poland,\s+says\s+Messianism"],
+            "38--39": [r"The\s+last\s+word\s+of\s+Messianism"],
+        },
+    },
+
     "nabre": {
         "title": "New American Bible, Revised Edition",
         "author": "Confraternity of Christian Doctrine",
