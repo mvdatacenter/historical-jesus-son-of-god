@@ -2090,9 +2090,6 @@ SOURCES = {
         ),
     },
 
-    # The three public-domain works below are cited by page. Their OCR texts
-    # print page numbers only in running heads, so each cited page is located
-    # by the wording of the passage the manuscript relies on.
     "schaff:hcc1": {
         "title": "History of the Christian Church, Vol. I: Apostolic Christianity, "
                  "A.D. 1-100 (third revision)",
@@ -2104,6 +2101,8 @@ SOURCES = {
             "full": "https://archive.org/download/historyofchrist01scha/"
                     "historyofchrist01scha_djvu.txt",
         },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
         "passage_hints": {
             240: [r"so\s+generally\s+understood\s+throughout\s+the"],
         },
@@ -2124,6 +2123,8 @@ SOURCES = {
             "full": "https://archive.org/download/historyofchristi02scha/"
                     "historyofchristi02scha_djvu.txt",
         },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
         "passage_hints": {
             626: [r"used\s+the\s+Greek\s+language,\s+after\s+the\s+example"],
         },
@@ -2144,6 +2145,8 @@ SOURCES = {
             "full": "https://archive.org/download/gri_33125009721214/"
                     "gri_33125009721214_djvu.txt",
         },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
         "passage_hints": {
             327: [r"In\s+the\s+Greek\s+provinces\s+of\s+the\s+empire\s+the\s+Greek"],
         },
