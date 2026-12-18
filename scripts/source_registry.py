@@ -748,6 +748,26 @@ SOURCES = {
         },
     },
 
+    "phaedrus:fables": {
+        "title": "Fables",
+        "author": "Phaedrus",
+        "category": ANCIENT,
+        "translation": "Henry Thomas Riley (London: George Bell & Sons, 1887)",
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/25512/pg25512.txt",
+        },
+        "note": "Project Gutenberg eBook 25512: Riley's prose translation, "
+                "followed by Christopher Smart's verse translation. Fable 1.2, "
+                "The Frogs asking for a King, has Aesop answer the Athenians' "
+                "complaint of servitude under Pisistratus with a fable. Riley's "
+                "note to Fable 1.2 dates the first two books to the time of "
+                "Augustus and Tiberius.",
+        "section_pattern": r"(?:BOOK\s+[IVXLC]+|FABLE\s+[IVXLC]+)",
+        "passage_hints": {
+            "1.2": [r"Athenians\s+were\s+lamenting"],
+        },
+    },
+
     "aristotle:poetics": {
         "title": "Poetics",
         "author": "Aristotle",
@@ -1536,6 +1556,12 @@ SOURCES = {
         },
         "note": "Full text on earlychristianwritings.com (Visions + Mandates + Similitudes). New Advent has separate pages but rate-limits.",
         "section_pattern": r"(?:Vision\s+\d+|Mandate\s+\d+|Similitude\s+\d+|Chapter\s+\d+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "Vision 1.2": [r"came\s+up\s+an\s+old\s+woman,\s+arrayed"],
+            "Vision 2.4": [r"that\s+old\s+woman\s+is\s+from\s+whom"],
+            "Vision 3.10--13": [r"three\s+forms\s+in\s+which\s+she\s+appeared"],
+            "Vision 4.2": [r"proceeding\s+from\s+the\s+bridal\s+chamber"],
+        },
     },
 
     "protoevangelium": {
@@ -2182,6 +2208,31 @@ SOURCES = {
         "passage_hints": {
             "740--741": [r"second\s+half\s+of\s+the\s+fifth\s+century",
                          r"most\s+celebrated\s+and\s+important"],
+        },
+    },
+
+    "catholic:hermas": {
+        "title": "Hermas (The Catholic Encyclopedia, Vol. 7)",
+        "author": "John Chapman",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/07268b.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 268-271 of "
+                "volume 7. Page 269 summarizes the visions: the Church appears "
+                "as an aged woman, weak and helpless from the sins of the "
+                "faithful, then made younger through penance, yet wrinkled and "
+                "with white hair, then quite young but still with white hair "
+                "('the Church of the forgiven'), and lastly as a Bride ('the "
+                "Church of the end of the days'). The same page has the fifth "
+                "vision introduce the Angel of repentance in the guise of a "
+                "shepherd. The page break was read in the archive.org scan "
+                "catholicencyclop07herbuoft (1910).",
+        "passage_hints": {
+            "269": [r"made\s+younger\s+through\s+penance",
+                    r"Church\s+of\s+the\s+forgiven"],
         },
     },
 
