@@ -2252,7 +2252,8 @@ SOURCES = {
     },
 
     "nabre:revelation": {
-        "title": "New American Bible, Revised Edition",
+        "title": "Introduction to the Book of Revelation and Notes on Revelation 17 "
+                 "(New American Bible, Revised Edition)",
         "author": "Confraternity of Christian Doctrine",
         "category": MODERN,
         "year": 2011,
