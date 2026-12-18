@@ -2181,6 +2181,35 @@ SOURCES = {
                 "Catechetical Discourses (Procatechesis 12).",
     },
 
+    "catholic:apocatastasis": {
+        "title": "Apocatastasis (The Catholic Encyclopedia, Vol. 1)",
+        "author": "Pierre Batiffol",
+        "category": MODERN,
+        "year": 1907,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/01599a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 599-600 of "
+                "volume 1. Page 599 opens the article with the doctrine that "
+                "all free creatures will share in the grace of salvation and "
+                "says that, as a rule, Origen teaches the final restoration of "
+                "all intelligent creatures to friendship with God. Page 600 "
+                "names De Principiis III.6.6 as Origen's palmary text and lists "
+                "later holders of the doctrine as a belief in universal "
+                "salvation. The page break was read in the archive.org scan "
+                "catholicencyclop01herbuoft (1907): the page-600 header falls "
+                "inside 'to heal the impenitent | sinner', and the printed "
+                "opening reads 'shall share' where New Advent reads 'will "
+                "share'.",
+        "passage_hints": {
+            "599": [r"final\s+restoration\s+of\s+all\s+intelligent\s+creatures",
+                    r"share\s+in\s+the\s+grace\s+of\s+salvation"],
+            "600": [r"palmary\s+text\s+of\s+Origen",
+                    r"belief\s+in\s+a\s+universal\s+salvation"],
+        },
+    },
+
     "catholic:martyrology": {
         "title": "Martyrology (The Catholic Encyclopedia, Vol. 9)",
         "author": "Hippolyte Delehaye",
