@@ -1556,12 +1556,6 @@ SOURCES = {
         },
         "note": "Full text on earlychristianwritings.com (Visions + Mandates + Similitudes). New Advent has separate pages but rate-limits.",
         "section_pattern": r"(?:Vision\s+\d+|Mandate\s+\d+|Similitude\s+\d+|Chapter\s+\d+|\b(\d+)\.\s)",
-        "passage_hints": {
-            "Vision 1.2": [r"came\s+up\s+an\s+old\s+woman,\s+arrayed"],
-            "Vision 2.4": [r"that\s+old\s+woman\s+is\s+from\s+whom"],
-            "Vision 3.10--13": [r"three\s+forms\s+in\s+which\s+she\s+appeared"],
-            "Vision 4.2": [r"proceeding\s+from\s+the\s+bridal\s+chamber"],
-        },
     },
 
     "protoevangelium": {
