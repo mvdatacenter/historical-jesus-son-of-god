@@ -1822,10 +1822,6 @@ SOURCES = {
         },
         "note": "Jewish apocalypse, late 1st century AD. Pseudepigrapha.com.",
         "section_pattern": r"\b(\d+)\.\s",
-        "passage_hints": {
-            "11:40--42": [r"held\s+sway\s+over\s+the\s+world\s+with\s+much\s+terror"],
-            "12:11": [r"eagle\s+which\s+you\s+saw\s+coming\s+up\s+from\s+the\s+sea"],
-        },
     },
 
     "sibyllineoracles": {
@@ -1838,9 +1834,6 @@ SOURCES = {
         },
         "note": "Archive.org DjVu text. Terry verse translation. All 14 books.",
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|\b(\d+)\b)",
-        "passage_hints": {
-            "Book 4, 158--172": [r"Rome.s\s+great\s+chief\s+shall\s+come"],
-        },
     },
 
     "ezekieldramatist:exagoge": {
