@@ -2090,6 +2090,72 @@ SOURCES = {
         ),
     },
 
+    "schaff:hcc1": {
+        "title": "History of the Christian Church, Vol. I: Apostolic Christianity, "
+                 "A.D. 1-100 (third revision)",
+        "author": "Philip Schaff",
+        "category": MODERN,
+        "year": 1889,
+        "publisher": "Charles Scribner's Sons",
+        "urls": {
+            "full": "https://archive.org/download/historyofchrist01scha/"
+                    "historyofchrist01scha_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            240: [r"so\s+generally\s+understood\s+throughout\s+the"],
+        },
+        "note": "Public domain. Section 24, The Miracle of Pentecost, p. 240: the "
+                "Greek language was so generally understood throughout the Roman "
+                "empire that the apostles scarcely needed any other, and all the "
+                "writers of the New Testament used it.",
+    },
+
+    "schaff:hcc2": {
+        "title": "History of the Christian Church, Vol. II: Ante-Nicene Christianity, "
+                 "A.D. 100-325",
+        "author": "Philip Schaff",
+        "category": MODERN,
+        "year": 1883,
+        "publisher": "Charles Scribner's Sons",
+        "urls": {
+            "full": "https://archive.org/download/historyofchristi02scha/"
+                    "historyofchristi02scha_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            626: [r"used\s+the\s+Greek\s+language,\s+after\s+the\s+example"],
+        },
+        "note": "Public domain. Section 160, A General Estimate of the Fathers, "
+                "p. 626: the earliest church fathers, even Clement of Rome, Hermas "
+                "and Hippolytus at Rome, used the Greek language after the example "
+                "of the apostles, and Latin became a medium of Christian literature "
+                "through Tertullian at the end of the second century.",
+    },
+
+    "mommsen:provinces2": {
+        "title": "The Provinces of the Roman Empire from Caesar to Diocletian, Vol. II",
+        "author": "Theodor Mommsen, translated by William P. Dickson",
+        "category": MODERN,
+        "year": 1886,
+        "publisher": "Richard Bentley and Son",
+        "urls": {
+            "full": "https://archive.org/download/gri_33125009721214/"
+                    "gri_33125009721214_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            327: [r"In\s+the\s+Greek\s+provinces\s+of\s+the\s+empire\s+the\s+Greek"],
+        },
+        "note": "Public domain. Chapter 13, The African Provinces, p. 327: in the "
+                "Greek provinces of the empire the Greek language prevailed in "
+                "business and in direct intercourse with the imperial government "
+                "and its officials.",
+    },
+
     "nrsv:ue": {
         "title": "New Revised Standard Version Updated Edition",
         "author": "National Council of the Churches of Christ in the USA",
