@@ -894,6 +894,14 @@ SOURCES = {
             "full": "https://www.gutenberg.org/files/57342/57342-h/57342-h.htm",
         },
         "note": "Project Gutenberg. All 10 books. Citation [7.134-147] = Book VII (Zeno/Stoics).",
+        # Yonge's text numbers no sections, and its bracketed footnote markers
+        # [58] and [61] sit in other anecdotes, so each cited section of the
+        # life of Diogenes of Sinope is located by its own wording.
+        "passage_hints": {
+            "6.38": [r"Houseless and citiless"],
+            "6.58": [r"reproached for eating in"],
+            "6.61": [r"eating his dinner in the market-place"],
+        },
         "section_pattern": r"\b(\d+)\.\s",
     },
 
@@ -2556,6 +2564,17 @@ SOURCES = {
         "urls": {
             "full": "https://archive.org/download/historical-figure-of-jesus-e.-p.-sanders/"
                     "Historical%20Figure%20of%20Jesus%20%28E.P.%20Sanders%29_djvu.txt",
+        },
+        # The DjVu text prints each page number in a running head or footer
+        # and again in the endnotes and index, so a page number alone lands on
+        # one of those. Each cited page is located by a phrase on that page.
+        "passage_hints": {
+            "57": [r"made use of, and thus preserved, individual units"],
+            "59": [r"these small units were written down and collected"],
+            "120": [r"restoration of the people of Israel"],
+            "205": [r"Disputes over the law were part and parcel of Jewish life"],
+            "215": [r"obvious or serious transgression"],
+            "261": [r"tribes of Israel were again assembled"],
         },
     },
 
