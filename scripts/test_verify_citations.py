@@ -495,8 +495,8 @@ REGISTERED_PAGES = [
 ]
 
 
-def write_pages(tmp_path, monkeypatch, key, pages):
-    source_dir = tmp_path / "ancient" / key.replace(":", "_")
+def write_pages(tmp_path, monkeypatch, key, pages, category="ancient"):
+    source_dir = tmp_path / category / key.replace(":", "_")
     source_dir.mkdir(parents=True)
     for name, text in pages.items():
         (source_dir / name).write_text(text, encoding="utf-8")
@@ -519,6 +519,58 @@ def test_the_registry_places_annals_15_44_and_nero_16_on_their_pages(
     assert citation.status == "LOCATED"
     assert citation.snippet.startswith(f"[{expected}]")
     assert "Christians" in citation.snippet
+
+
+HINTED_PASSAGES = [
+    ("sanders:jesus", "modern", "57", "",
+     "but rather made use of, and thus preserved, individual units — ",
+     "57 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("sanders:jesus", "modern", "59", "",
+     "At some point these small units were written down and collected ",
+     "59 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("sanders:jesus", "modern", "120", "",
+     "restoration of the people of Israel. The symbolic value of the ",
+     "120 \n\nTHE BEGINNING OF JESUS’ MINISTRY "),
+    ("sanders:jesus", "modern", "205", "CONTENTS \n\n205 \n\n249 \n276 ",
+     "Disputes over the law were part and parcel of Jewish life. In ",
+     "205 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("sanders:jesus", "modern", "215", "",
+     "obvious or serious transgression. In comparison with other legal ",
+     "215 \n\nTHE HISTORICAL FIGURE OF JESUS \n\n26. War 2.184—205; Philo, Embassy 159, 192-215. "),
+    ("sanders:jesus", "modern", "261", "",
+     "the twelve tribes of Israel were again assembled, there would be a ",
+     "261 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("diogenes:lives", "ancient", "6.38", "",
+     "Houseless and citiless, a piteous exile", ""),
+    ("diogenes:lives", "ancient", "6.58",
+     "as his pupil; and he gave him a saperda\n[58]\nand made him",
+     "lecture of Anaximenes.” Being once reproached for eating in", ""),
+    ("diogenes:lives", "ancient", "6.61",
+     "the hieromnemones\n[61]\nleading off one of the stewards who had",
+     "On one occasion he was eating his dinner in the market-place,", ""),
+]
+
+
+@pytest.mark.parametrize("key, category, passage, before, cited, after", HINTED_PASSAGES)
+def test_the_registry_hints_place_each_sanders_page_and_diogenes_section_on_its_passage(
+    tmp_path, monkeypatch, key, category, passage, before, cited, after
+):
+    """The downloaded Sanders text prints each page number as a folio at the
+    foot of its page and again in the contents and the notes, and Yonge's
+    Diogenes Laertius numbers no sections while its footnote markers [58] and
+    [61] sit in other anecdotes. Each case sets the line the cited page or
+    section carries in the downloaded text among the lines a bare number
+    matches there, and the registry's hint must locate that line."""
+    text = "\n".join([before, SNIPPET_GAP, cited, SNIPPET_GAP, after])
+    write_pages(tmp_path, monkeypatch, key, {"full.txt": text}, category=category)
+    citation = verify_citations.Citation(
+        file="chapter1.tex", line_num=1, key=key, passage=passage, context=""
+    )
+
+    verify_citations.verify_citation(citation)
+
+    assert citation.status == "LOCATED"
+    assert cited in citation.snippet
 
 
 @pytest.mark.parametrize("key, passage, pages, expected", REGISTERED_PAGES)
