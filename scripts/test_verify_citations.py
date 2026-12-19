@@ -562,8 +562,8 @@ def test_the_registry_hints_place_each_sanders_page_and_diogenes_section_on_its_
     tmp_path, monkeypatch, key, category, passage, before, cited, after
 ):
     """The downloaded Sanders text prints a page number as a folio at the foot
-    of its page and again in the contents, the notes and the index, and prints
-    no folio after page 248, whose number stands alone only in an index entry
+    of its page and again in the contents, the notes and the index, but prints
+    no folio for page 248, whose number stands alone only in an index entry
     that wraps onto a line of its own. Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
     [61] sit in other anecdotes. Each case sets the line the cited page or
