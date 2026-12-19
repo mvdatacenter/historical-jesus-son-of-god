@@ -748,6 +748,26 @@ SOURCES = {
         },
     },
 
+    "phaedrus:fables": {
+        "title": "Fables",
+        "author": "Phaedrus",
+        "category": ANCIENT,
+        "translation": "Henry Thomas Riley (London: George Bell & Sons, 1887)",
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/25512/pg25512.txt",
+        },
+        "note": "Project Gutenberg eBook 25512: Riley's prose translation, "
+                "followed by Christopher Smart's verse translation. Fable 1.2, "
+                "The Frogs asking for a King, has Aesop answer the Athenians' "
+                "complaint of servitude under Pisistratus with a fable. Riley's "
+                "note to Fable 1.2 dates the first two books to the time of "
+                "Augustus and Tiberius.",
+        "section_pattern": r"(?:BOOK\s+[IVXLC]+|FABLE\s+[IVXLC]+)",
+        "passage_hints": {
+            "1.2": [r"Athenians\s+were\s+lamenting"],
+        },
+    },
+
     "aristotle:poetics": {
         "title": "Poetics",
         "author": "Aristotle",
@@ -2347,6 +2367,51 @@ SOURCES = {
         "passage_hints": {
             "272": [r"Claromontanus\W+contains\s+a\s+catalogue",
                     r"dates\s+from\s+the\s+period\s+under\s+examination"],
+        },
+    },
+
+    "jewish:esdras": {
+        "title": "Esdras, Books of (The Jewish Encyclopedia, Vol. 5)",
+        "author": "Richard Gottheil, Enno Littmann and Kaufmann Kohler",
+        "category": MODERN,
+        "year": 1903,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/5852-esdras-books-of",
+        },
+        "note": "Public-domain reference article, printed on pages 219-222 of "
+                "volume 5. Page 221 summarizes the fifth vision of II Esdras "
+                "(4 Ezra): the eagle is the fourth kingdom seen by Daniel and "
+                "the lion is the Messiah. Under 'Date and Value' the same page "
+                "says the eagle 'undoubtedly represents the Roman empire', with "
+                "most critics taking its three heads as Vespasian, Titus and "
+                "Domitian. The page was read in the scan the site links for it "
+                "(pages/HM5M221P.jpg).",
+        "passage_hints": {
+            "221": [r"undoubtedly\s+represents\s+the\s+Roman\s+empire",
+                    r"fourth\s+kingdom\s+seen\s+by\s+Daniel"],
+        },
+    },
+
+    "jewish:sibyl": {
+        "title": "Sibyl (The Jewish Encyclopedia, Vol. 11)",
+        "author": "Richard Gottheil and Samuel Krauss",
+        "category": MODERN,
+        "year": 1905,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/13629-sibyl",
+        },
+        "note": "Public-domain reference article, printed on pages 319-323 of "
+                "volume 11. Page 322 says the poet of the fourth Sibylline book "
+                "alludes to the destruction of Jerusalem by the Romans "
+                "(Greek lines 115-127) and declares the eruption of Vesuvius a "
+                "punishment for it (130-136); the page prints the eruption's "
+                "year as 79 B.C., an error for AD 79. The page was read in the "
+                "scan the site links for it (pages/D11L322Q.jpg).",
+        "passage_hints": {
+            "322": [r"eruption\s+of\s+Vesuvius",
+                    r"destruction\s+of\s+Jerusalem\s+by\s+the\s+Romans"],
         },
     },
 
