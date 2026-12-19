@@ -355,8 +355,12 @@ SOURCES = {
         "translation": "Richard M. Gummere (Loeb, 1917-1925)",
         "urls": {
             "full": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_101",
+            "letter90": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_90",
         },
-        "note": "Downloading Epistle 101 (the cited one). Gummere translation on Wikisource.",
+        "note": "Downloading Epistles 101 and 90 (the cited ones). Gummere translation on Wikisource.",
+        "passage_hints": {
+            "90.14": [r"drink water from the hollow of his hand"],
+        },
         "section_pattern": r"(?:Letter\s+\d+|Epistle\s+\d+|\b(\d+)\.\s)",
     },
 
@@ -915,6 +919,7 @@ SOURCES = {
         },
         "note": "Project Gutenberg. All 10 books. Citation [7.134-147] = Book VII (Zeno/Stoics).",
         "passage_hints": {
+            "6.37": [r"child drinking out of its hands"],
             "6.38": [r"Houseless and citiless"],
             "6.58": [r"reproached for eating in"],
             "6.61": [r"eating his dinner in the market-place"],

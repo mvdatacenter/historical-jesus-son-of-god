@@ -471,6 +471,13 @@ def test_a_hint_registered_under_the_cited_passage_beats_a_bare_number(monkeypat
     assert "eleventh" not in snippet
 
 
+SENECA_LETTERS = {
+    "full.txt": "14.\nCan anyone be found who would prefer wasting away in pain, dying limb by limb,\n",
+    "letter90.txt": "14.\nHow, I ask, can you consistently admire both Diogenes and Daedalus? Which of these two "
+    "seems to you a wise man—the one who devised the saw, or the one who, on seeing a boy drink water from "
+    "the hollow of his hand, forthwith took his cup from his wallet and\n",
+}
+
 REGISTERED_PAGES = [
     (
         "tacitus:annals",
@@ -481,6 +488,7 @@ REGISTERED_PAGES = [
             "their vices, whom the crowd styled Christians.\n",
         },
         "book15b.txt",
+        "Christians",
     ),
     (
         "suetonius:caesars",
@@ -491,7 +499,10 @@ REGISTERED_PAGES = [
             "inflicted on the Christians, a class of men given to a new superstition.\n",
         },
         "nero.txt",
+        "Christians",
     ),
+    ("seneca:epistles", "90.14", SENECA_LETTERS, "letter90.txt", "hollow of his hand"),
+    ("seneca:epistles", "101.14", SENECA_LETTERS, "full.txt", "wasting away"),
 ]
 
 
@@ -503,12 +514,16 @@ def write_pages(tmp_path, monkeypatch, key, pages, category="ancient"):
     monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
 
 
-@pytest.mark.parametrize("key, passage, pages, expected", REGISTERED_PAGES)
-def test_the_registry_places_annals_15_44_and_nero_16_on_their_pages(
-    tmp_path, monkeypatch, key, passage, pages, expected
+@pytest.mark.parametrize("key, passage, pages, expected, cited", REGISTERED_PAGES)
+def test_the_registry_places_each_registered_passage_on_its_page(
+    tmp_path, monkeypatch, key, passage, pages, expected, cited
 ):
-    """Annals Book XV is two pages, and the Lives of the Caesars are one page
-    per Life; each citation's text sits on the page named here."""
+    """Annals Book XV is two pages, the Lives of the Caesars are one page per
+    Life, and Seneca's letters are one page per letter. Each letter numbers its
+    sections from 1, so Letters 90 and 101 both carry a line reading "14.".
+    Each page a case writes is one the registry downloads, and each citation's
+    text sits on the page named here."""
+    assert {name.removesuffix(".txt") for name in pages} <= set(verify_citations.SOURCES[key]["urls"])
     write_pages(tmp_path, monkeypatch, key, pages)
     citation = verify_citations.Citation(
         file="chapter6.tex", line_num=1, key=key, passage=passage, context=""
@@ -518,7 +533,7 @@ def test_the_registry_places_annals_15_44_and_nero_16_on_their_pages(
 
     assert citation.status == "LOCATED"
     assert citation.snippet.startswith(f"[{expected}]")
-    assert "Christians" in citation.snippet
+    assert cited in citation.snippet
 
 
 HINTED_PASSAGES = [
@@ -543,6 +558,8 @@ HINTED_PASSAGES = [
     ("sanders:jesus", "modern", "261", "",
      "the twelve tribes of Israel were again assembled, there would be a ",
      "261 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("diogenes:lives", "ancient", "6.37", "",
+     "On one occasion he saw a child drinking out of its hands,", ""),
     ("diogenes:lives", "ancient", "6.38", "",
      "Houseless and citiless, a piteous exile", ""),
     ("diogenes:lives", "ancient", "6.58",
@@ -576,9 +593,9 @@ def test_the_registry_hints_place_each_sanders_page_and_diogenes_section_on_its_
     assert cited in citation.snippet
 
 
-@pytest.mark.parametrize("key, passage, pages, expected", REGISTERED_PAGES)
-def test_the_review_report_shows_annals_15_44_and_nero_16_from_their_pages(
-    tmp_path, monkeypatch, key, passage, pages, expected
+@pytest.mark.parametrize("key, passage, pages, expected, cited", REGISTERED_PAGES)
+def test_the_review_report_shows_each_registered_passage_from_its_page(
+    tmp_path, monkeypatch, key, passage, pages, expected, cited
 ):
     """The DD-0001 review report pairs each claim with its source snippet from
     the same page verify_citation locates, using LOCATED (never retired FOUND)."""
@@ -587,7 +604,7 @@ def test_the_review_report_shows_annals_15_44_and_nero_16_from_their_pages(
     book.mkdir()
     chapter = book / "chapter6.tex"
     chapter.write_text(
-        f"Nero blamed the Christians for the fire.\\cite[{passage}]{{{key}}}\n", encoding="utf-8"
+        f"The claim rests on this passage.\\cite[{passage}]{{{key}}}\n", encoding="utf-8"
     )
     monkeypatch.setattr(verify_citations, "PROJECT_ROOT", book)
 
@@ -599,7 +616,7 @@ def test_the_review_report_shows_annals_15_44_and_nero_16_from_their_pages(
     report = verify_citations.generate_review_report(citations, tmp_path / "citation_review.html")
 
     assert f"[{expected}]" in report
-    assert "Christians" in report
+    assert cited in report
     assert "LOCATED" in report
     assert ">FOUND<" not in report
 
