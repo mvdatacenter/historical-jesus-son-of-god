@@ -2704,6 +2704,7 @@ SOURCES = {
             "182": [r"this tradition passes with flying colours"],
             "205": [r"Disputes over the law were part and parcel of Jewish life"],
             "215": [r"obvious or serious transgression"],
+            "248": [r"He thought therefore that he was in"],
             "261": [r"tribes of Israel were again assembled"],
         },
     },
