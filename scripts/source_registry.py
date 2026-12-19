@@ -2631,6 +2631,7 @@ SOURCES = {
             "57": [r"made use of, and thus preserved, individual units"],
             "59": [r"these small units were written down and collected"],
             "120": [r"restoration of the people of Israel"],
+            "182": [r"this tradition passes with flying colours"],
             "205": [r"Disputes over the law were part and parcel of Jewish life"],
             "215": [r"obvious or serious transgression"],
             "261": [r"tribes of Israel were again assembled"],
