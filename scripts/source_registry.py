@@ -1822,6 +1822,10 @@ SOURCES = {
         },
         "note": "Jewish apocalypse, late 1st century AD. Pseudepigrapha.com.",
         "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            "11:40--42": [r"held\s+sway\s+over\s+the\s+world\s+with\s+much\s+terror"],
+            "12:11": [r"eagle\s+which\s+you\s+saw\s+coming\s+up\s+from\s+the\s+sea"],
+        },
     },
 
     "sibyllineoracles": {
@@ -1834,6 +1838,9 @@ SOURCES = {
         },
         "note": "Archive.org DjVu text. Terry verse translation. All 14 books.",
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|\b(\d+)\b)",
+        "passage_hints": {
+            "Book 4, 158--172": [r"Rome.s\s+great\s+chief\s+shall\s+come"],
+        },
     },
 
     "ezekieldramatist:exagoge": {
@@ -2256,6 +2263,51 @@ SOURCES = {
         "passage_hints": {
             "269": [r"made\s+younger\s+through\s+penance",
                     r"Church\s+of\s+the\s+forgiven"],
+        },
+    },
+
+    "jewish:esdras": {
+        "title": "Esdras, Books of (The Jewish Encyclopedia, Vol. 5)",
+        "author": "Richard Gottheil, Enno Littmann and Kaufmann Kohler",
+        "category": MODERN,
+        "year": 1903,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/5852-esdras-books-of",
+        },
+        "note": "Public-domain reference article, printed on pages 219-222 of "
+                "volume 5. Page 221 summarizes the fifth vision of II Esdras "
+                "(4 Ezra): the eagle is the fourth kingdom seen by Daniel and "
+                "the lion is the Messiah. Under 'Date and Value' the same page "
+                "says the eagle 'undoubtedly represents the Roman empire', with "
+                "most critics taking its three heads as Vespasian, Titus and "
+                "Domitian. The page was read in the scan the site links for it "
+                "(pages/HM5M221P.jpg).",
+        "passage_hints": {
+            "221": [r"undoubtedly\s+represents\s+the\s+Roman\s+empire",
+                    r"fourth\s+kingdom\s+seen\s+by\s+Daniel"],
+        },
+    },
+
+    "jewish:sibyl": {
+        "title": "Sibyl (The Jewish Encyclopedia, Vol. 11)",
+        "author": "Richard Gottheil and Samuel Krauss",
+        "category": MODERN,
+        "year": 1905,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/13629-sibyl",
+        },
+        "note": "Public-domain reference article, printed on pages 319-323 of "
+                "volume 11. Page 322 says the poet of the fourth Sibylline book "
+                "alludes to the destruction of Jerusalem by the Romans "
+                "(Greek lines 115-127) and declares the eruption of Vesuvius a "
+                "punishment for it (130-136); the page prints the eruption's "
+                "year as 79 B.C., an error for AD 79. The page was read in the "
+                "scan the site links for it (pages/D11L322Q.jpg).",
+        "passage_hints": {
+            "322": [r"eruption\s+of\s+Vesuvius",
+                    r"destruction\s+of\s+Jerusalem\s+by\s+the\s+Romans"],
         },
     },
 
