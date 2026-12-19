@@ -540,6 +540,9 @@ HINTED_PASSAGES = [
     ("sanders:jesus", "modern", "215", "",
      "obvious or serious transgression. In comparison with other legal ",
      "215 \n\nTHE HISTORICAL FIGURE OF JESUS \n\n26. War 2.184—205; Philo, Embassy 159, 192-215. "),
+    ("sanders:jesus", "modern", "248", "",
+     "Jesus, was God’s last emissary. He thought therefore that he was in ",
+     "mission, Jesus’ view of own, 232-7, 238, \n248 \n\n\nINDEX OF NAMES AND SUBJECTS "),
     ("sanders:jesus", "modern", "261", "",
      "the twelve tribes of Israel were again assembled, there would be a ",
      "261 \n\nTHE HISTORICAL FIGURE OF JESUS "),
@@ -558,8 +561,10 @@ HINTED_PASSAGES = [
 def test_the_registry_hints_place_each_sanders_page_and_diogenes_section_on_its_passage(
     tmp_path, monkeypatch, key, category, passage, before, cited, after
 ):
-    """The downloaded Sanders text prints each page number as a folio at the
-    foot of its page and again in the contents and the notes, and Yonge's
+    """The downloaded Sanders text prints a page number as a folio at the foot
+    of its page and again in the contents, the notes and the index, and prints
+    no folio after page 248, whose number stands alone only in an index entry
+    that wraps onto a line of its own. Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
     [61] sit in other anecdotes. Each case sets the line the cited page or
     section carries in the downloaded text among the lines a bare number
