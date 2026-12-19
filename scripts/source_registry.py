@@ -2214,6 +2214,43 @@ SOURCES = {
         },
     },
 
+    "catholic:hermas": {
+        "title": "Hermas (The Catholic Encyclopedia, Vol. 7)",
+        "author": "John Chapman",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/07268b.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 268-271 of "
+                "volume 7. Page 268 says the Shepherd had great authority in "
+                "ancient times and was ranked with Holy Scripture, and that it "
+                "stands with the Epistle of Barnabas at the end of the New "
+                "Testament in the Sinaitic Bible and between the Acts of the "
+                "Apostles and the Acts of Paul in the stichometrical list of the "
+                "Codex Claromontanus. Page 269 summarizes the visions: the Church "
+                "appears as an aged woman, weak and helpless from the sins of the "
+                "faithful, then made younger through penance, yet wrinkled and "
+                "with white hair, then quite young but still with white hair "
+                "('the Church of the forgiven'), and lastly as a Bride ('the "
+                "Church of the end of the days'). The same page has the fifth "
+                "vision introduce the Angel of repentance in the guise of a "
+                "shepherd, and calls the book an ethical, not a theological, "
+                "work whose intention is above all to preach repentance. Page "
+                "270 finds its matter rather dull to us moderns. The page breaks "
+                "were read in the archive.org scan catholicencyclop07herbuoft "
+                "(1910), leaves 310-312.",
+        "passage_hints": {
+            "268": [r"great\s+authority\s+in\s+ancient\s+times",
+                    r"stichometrical\s+list"],
+            "269": [r"made\s+younger\s+through\s+penance",
+                    r"Church\s+of\s+the\s+forgiven",
+                    r"intention\s+is\s+above\s+all\s+to\s+preach\s+repentance"],
+            "270": [r"rather\s+dull\s+to\s+us\s+moderns"],
+        },
+    },
+
     "gardner:poland": {
         "title": "Poland: A Study in National Idealism",
         "author": "Monica M. Gardner",
