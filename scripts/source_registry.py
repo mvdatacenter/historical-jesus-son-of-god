@@ -2310,18 +2310,58 @@ SOURCES = {
             "full": "https://www.newadvent.org/cathen/07268b.htm",
         },
         "note": "Public-domain reference article, printed on pages 268-271 of "
-                "volume 7. Page 269 summarizes the visions: the Church appears "
-                "as an aged woman, weak and helpless from the sins of the "
+                "volume 7. Page 268 says the Shepherd had great authority in "
+                "ancient times and was ranked with Holy Scripture, and that it "
+                "stands with the Epistle of Barnabas at the end of the New "
+                "Testament in the Sinaitic Bible and between the Acts of the "
+                "Apostles and the Acts of Paul in the stichometrical list of the "
+                "Codex Claromontanus. Page 269 summarizes the visions: the Church "
+                "appears as an aged woman, weak and helpless from the sins of the "
                 "faithful, then made younger through penance, yet wrinkled and "
                 "with white hair, then quite young but still with white hair "
                 "('the Church of the forgiven'), and lastly as a Bride ('the "
                 "Church of the end of the days'). The same page has the fifth "
                 "vision introduce the Angel of repentance in the guise of a "
-                "shepherd. The page break was read in the archive.org scan "
-                "catholicencyclop07herbuoft (1910).",
+                "shepherd, and calls the book an ethical, not a theological, "
+                "work whose intention is above all to preach repentance. Page "
+                "270 finds its matter rather dull to us moderns. The page breaks "
+                "were read in the archive.org scan catholicencyclop07herbuoft "
+                "(1910), leaves 310-312.",
         "passage_hints": {
+            "268": [r"great\s+authority\s+in\s+ancient\s+times",
+                    r"stichometrical\s+list"],
             "269": [r"made\s+younger\s+through\s+penance",
-                    r"Church\s+of\s+the\s+forgiven"],
+                    r"Church\s+of\s+the\s+forgiven",
+                    r"intention\s+is\s+above\s+all\s+to\s+preach\s+repentance"],
+            "270": [r"rather\s+dull\s+to\s+us\s+moderns"],
+        },
+    },
+
+    "catholic:otcanon": {
+        "title": "Canon of the Holy Scriptures (The Catholic Encyclopedia, Vol. 3)",
+        "author": "George J. Reid",
+        "category": MODERN,
+        "year": 1908,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/03267a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 267-279 of "
+                "volume 3, whose Old Testament part New Advent prints as 'Canon "
+                "of the Old Testament'. Under the heading on the Old Testament "
+                "canon in the Church of the first three centuries, page 272 says "
+                "that the sixth-century Biblical manuscript known as the Codex "
+                "Claromontanus contains a catalogue that dates from that period, "
+                "and it attributes the narrower dating, an Alexandrian origin "
+                "about contemporary with Origen, to two modern scholars. The page "
+                "was read in the archive.org scan catholicencyclop03herbuoft "
+                "(1908), leaf 321, whose running header prints page 272; the "
+                "scan's page-number file labels that leaf 273. The printed text "
+                "reads 'Biblical MS.' where New Advent reads 'Biblical "
+                "manuscript'.",
+        "passage_hints": {
+            "272": [r"Claromontanus\W+contains\s+a\s+catalogue",
+                    r"dates\s+from\s+the\s+period\s+under\s+examination"],
         },
     },
 
