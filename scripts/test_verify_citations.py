@@ -540,6 +540,8 @@ HINTED_PASSAGES = [
     ("sanders:jesus", "modern", "261", "",
      "the twelve tribes of Israel were again assembled, there would be a ",
      "261 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("diogenes:lives", "ancient", "6.37", "",
+     "On one occasion he saw a child drinking out of its hands,", ""),
     ("diogenes:lives", "ancient", "6.38", "",
      "Houseless and citiless, a piteous exile", ""),
     ("diogenes:lives", "ancient", "6.58",
@@ -571,6 +573,33 @@ def test_the_registry_hints_place_each_sanders_page_and_diogenes_section_on_its_
 
     assert citation.status == "LOCATED"
     assert cited in citation.snippet
+
+
+def test_the_registry_places_seneca_90_14_in_letter_90_and_101_14_in_letter_101(tmp_path, monkeypatch):
+    """Wikisource prints each of Seneca's letters on a page of its own, and
+    each letter numbers its sections from 1, so the downloaded Letters 101 and
+    90 both carry a line reading "14.". The registry downloads Letter 90 beside
+    Letter 101, and its hint places 90.14 on the story of Diogenes and the cup,
+    while 101.14, which has no hint, stays in Letter 101."""
+    letter_101 = "14.\nCan anyone be found who would prefer wasting away in pain, dying limb by limb,"
+    letter_90 = (
+        "14.\nHow, I ask, can you consistently admire both Diogenes and Daedalus? Which of these two seems to"
+        " you a wise man—the one who devised the saw, or the one who, on seeing a boy drink water from the"
+        " hollow of his hand, forthwith took his cup from his wallet and"
+    )
+    assert set(verify_citations.SOURCES["seneca:epistles"]["urls"]) == {"full", "letter90"}
+    write_pages(tmp_path, monkeypatch, "seneca:epistles", {"full.txt": letter_101, "letter90.txt": letter_90})
+    snippets = {}
+    for passage in ("90.14", "101.14"):
+        citation = verify_citations.Citation(
+            file="chapter1.tex", line_num=1, key="seneca:epistles", passage=passage, context=""
+        )
+        verify_citations.verify_citation(citation)
+        assert citation.status == "LOCATED", passage
+        snippets[passage] = citation.snippet
+
+    assert "hollow of his hand" in snippets["90.14"] and "wasting away" not in snippets["90.14"]
+    assert "wasting away" in snippets["101.14"] and "hollow of his hand" not in snippets["101.14"]
 
 
 @pytest.mark.parametrize("key, passage, pages, expected", REGISTERED_PAGES)
