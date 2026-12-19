@@ -556,10 +556,10 @@ def test_the_registry_hints_place_each_sanders_page_and_diogenes_section_on_its_
     tmp_path, monkeypatch, key, category, passage, before, cited, after
 ):
     """The downloaded Sanders text prints each page number as a folio at the
-    foot of its page and again in the contents, notes and index, and Yonge's
+    foot of its page and again in the contents and the notes, and Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
-    [61] sit in other anecdotes. Each case holds the line the cited page or
-    section carries in the downloaded text, between the lines a bare number
+    [61] sit in other anecdotes. Each case sets the line the cited page or
+    section carries in the downloaded text among the lines a bare number
     matches there, and the registry's hint must locate that line."""
     text = "\n".join([before, SNIPPET_GAP, cited, SNIPPET_GAP, after])
     write_pages(tmp_path, monkeypatch, key, {"full.txt": text}, category=category)
