@@ -2632,6 +2632,16 @@ SOURCES = {
         "obtain": "Libraries. ISBN 978-0-334-02826-7.",
     },
 
+    "burridge:gospels": {
+        "title": "What Are the Gospels? A Comparison with Graeco-Roman Biography",
+        "author": "Richard A. Burridge",
+        "category": MODERN,
+        "year": 2004,
+        "publisher": "Eerdmans",
+        "obtain": "Libraries. ISBN 978-0-8028-0971-1.",
+        "note": "Second edition; first published by Cambridge University Press in 1992.",
+    },
+
     "raglan:hero": {
         "title": "The Hero: A Study in Tradition, Myth, and Drama",
         "author": "Lord Raglan",
