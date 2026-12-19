@@ -899,6 +899,7 @@ SOURCES = {
         },
         "note": "Project Gutenberg. All 10 books. Citation [7.134-147] = Book VII (Zeno/Stoics).",
         "passage_hints": {
+            "6.37": [r"child drinking out of its hands"],
             "6.38": [r"Houseless and citiless"],
             "6.58": [r"reproached for eating in"],
             "6.61": [r"eating his dinner in the market-place"],
