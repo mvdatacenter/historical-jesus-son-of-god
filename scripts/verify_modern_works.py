@@ -7,6 +7,9 @@ searches for reviews/summaries/descriptions online, and downloads evidence
 confirming the work says what we claim it says.
 
 Uses Google Books API (descriptions), Open Library, and web search results.
+The catalogues list books, not the chapters inside them, so an @incollection
+entry in references.bib is looked up there by its booktitle and first editor;
+the Wikipedia searches keep the chapter's own title and author.
 
 Usage:
     uv run python scripts/verify_modern_works.py              # Verify all
@@ -45,6 +48,49 @@ HEADERS = {
                   "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 }
 
+BIB_ENTRY_START = re.compile(r"(?m)^@(\w+)\s*\{\s*([^,\s]+)\s*,")
+BIB_FIELD_START = re.compile(r"(?m)^\s*(\w+)\s*=\s*\{")
+
+
+def bib_entries(text):
+    """Map each references.bib key to its entry type and its braced fields."""
+    entries = {}
+    starts = list(BIB_ENTRY_START.finditer(text))
+    for match, following in zip(starts, starts[1:] + [None]):
+        key = match.group(2)
+        body = text[match.end():following.start() if following else len(text)]
+        entry = {"type": match.group(1).lower()}
+        pos = 0
+        while field := BIB_FIELD_START.search(body, pos):
+            depth, end = 1, field.end()
+            while depth and end < len(body):
+                depth += {"{": 1, "}": -1}.get(body[end], 0)
+                end += 1
+            if depth:
+                raise ValueError(f"references.bib: unbalanced braces in {key} field {field.group(1)}")
+            entry[field.group(1).lower()] = body[field.end():end - 1]
+            pos = end
+        entries[key] = entry
+    return entries
+
+
+def plain_bib_text(value):
+    """Drop BibTeX grouping braces and collapse whitespace."""
+    return " ".join(value.replace("{", "").replace("}", "").split())
+
+
+def containing_book(entry):
+    """Return the book an @incollection entry sits in as a catalogue lists it,
+    {"title": booktitle, "editor": first editor as "First Last" or ""}, or None
+    for any other entry type."""
+    if entry.get("type") != "incollection" or not entry.get("booktitle"):
+        return None
+    editor = plain_bib_text(entry.get("editor", "")).split(" and ")[0]
+    if "," in editor:
+        last, first = editor.split(",", 1)
+        editor = f"{first.strip()} {last.strip()}"
+    return {"title": plain_bib_text(entry["booktitle"]), "editor": editor}
+
 
 def get_manuscript_claims():
     """Extract all modern citations with their manuscript claims."""
@@ -55,6 +101,7 @@ def get_manuscript_claims():
     all_citations = []
     for tf in tex_files:
         all_citations.extend(extract_citations(tf))
+    entries = bib_entries((PROJECT_ROOT / "references.bib").read_text(encoding="utf-8"))
 
     claims = {}
     for c in all_citations:
@@ -67,6 +114,7 @@ def get_manuscript_claims():
                 "title": info.get("title", ""),
                 "author": info.get("author", ""),
                 "year": info.get("year", ""),
+                "book": containing_book(entries.get(c.key, {})),
                 "citations": [],
             }
         claims[c.key]["citations"].append({
@@ -126,15 +174,19 @@ def search_open_library(title, author):
     """Search Open Library for metadata and description."""
     author_last = author.split()[-1] if author.split() else author
     try:
-        resp = requests.get(
-            "https://openlibrary.org/search.json",
-            params={"title": title, "author": author_last, "limit": 3},
-            timeout=REQUEST_TIMEOUT,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-
-        if data.get("numFound", 0) == 0:
+        # Open Library keeps a subtitle in a field of its own, so "One God: Pagan
+        # Monotheism in the Roman Empire" matches no title and "One God" does.
+        for query_title in dict.fromkeys([title, title.split(":", 1)[0].strip()]):
+            resp = requests.get(
+                "https://openlibrary.org/search.json",
+                params={"title": query_title, "author": author_last, "limit": 3},
+                timeout=REQUEST_TIMEOUT,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            if data.get("numFound", 0):
+                break
+        else:
             return None
 
         doc = data["docs"][0]
@@ -285,9 +337,14 @@ def verify_work(key, claim_info):
     title = claim_info["title"]
     author = claim_info["author"]
     year = claim_info["year"]
+    book = claim_info["book"]
+    catalogue_title = book["title"] if book else title
+    catalogue_author = (book["editor"] or author) if book else author
 
     print(f"\n{'=' * 60}")
     print(f"[{key}] {author} — {title} ({year})")
+    if book:
+        print(f"  In: {catalogue_title}; catalogues are searched for this book by {catalogue_author}")
 
     # Show what manuscript claims
     for cit in claim_info["citations"]:
@@ -301,6 +358,7 @@ def verify_work(key, claim_info):
         "title": title,
         "author": author,
         "year": year,
+        "book": book,
         "manuscript_claims": claim_info["citations"],
         "verified": False,
         "evidence": [],
@@ -308,7 +366,7 @@ def verify_work(key, claim_info):
 
     # 1. Google Books (basic existence + description)
     print("  [1/5] Google Books metadata...", end=" ")
-    gb = search_google_books(title, author)
+    gb = search_google_books(catalogue_title, catalogue_author)
     if gb:
         print(f"EXISTS — {gb['title']}")
         verification["evidence"].append({
@@ -328,7 +386,7 @@ def verify_work(key, claim_info):
 
     # 2. Open Library (metadata)
     print("  [2/5] Open Library metadata...", end=" ")
-    ol = search_open_library(title, author)
+    ol = search_open_library(catalogue_title, catalogue_author)
     if ol:
         print(f"EXISTS — {ol['title']}")
         verification["evidence"].append({
@@ -442,6 +500,9 @@ def generate_report(verifications, output_path):
         status = "VERIFIED" if v["verified"] else "NOT VERIFIED"
         lines.append(f"## `{v['key']}` — {status}")
         lines.append(f"**{v['author']}** — *{v['title']}* ({v['year']})")
+        # Checks saved before chapters were looked up by their book carry no "book".
+        if v.get("book"):
+            lines.append(f"In *{v['book']['title']}*")
         lines.append("")
 
         # Manuscript claim
