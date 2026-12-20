@@ -2025,6 +2025,10 @@ SOURCES = {
         "category": MODERN,
         "year": 2014,
         "publisher": "Informationsdienst Wissenschaft (idw), press release of 21 November 2014",
+        "obtain": (
+            "Press release of 21 November 2014, in German, free to read at "
+            "https://idw-online.de/de/news614672 ."
+        ),
         "urls": {
             "full": "https://idw-online.de/de/news614672",
         },
