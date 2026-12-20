@@ -3054,18 +3054,6 @@ SOURCES = {
         "note": "Online catalogue of the Roman Imperial Coinage, open access. RDF records for RIC VIII Arelate 109 (Constans) and Arelate 110 (Constantius II), AE coins struck at Arles in 348-350 with the reverse legend FEL TEMP REPARATIO and a radiate phoenix standing on a rocky mound, read on 2026-12-20.",
     },
 
-    "sussex:mosaics": {
-        "title": "Mosaic Database: Old St. Peters",
-        "author": "Sussex Centre for Byzantine Cultural History, University of Sussex",
-        "category": MODERN,
-        "year": 2026,
-        "publisher": "University of Sussex, https://www.sussex.ac.uk/byzantine/mosaic/",
-        "urls": {
-            "full": "https://www.sussex.ac.uk/byzantine/mosaic/view/structure/id/32",
-        },
-        "note": "Online database, open access. The entry for Old St Peter's lists a phoenix among the basilica's surviving mosaic fragments in the Vatican Grottoes, beside the head of Pope Innocent III, read on 2026-12-20.",
-    },
-
     "buckler:mama6": {
         "title": "Monumenta Asiae Minoris Antiqua, Volume VI: Monuments and Documents from Phrygia and Caria",
         "author": "W. H. Buckler and W. M. Calder (eds.)",
