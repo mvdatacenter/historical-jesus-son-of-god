@@ -2460,6 +2460,25 @@ SOURCES = {
                 "Pauline, their date may be as late as the early second century.",
     },
 
+    "nabre:revelation": {
+        "title": "Introduction to the Book of Revelation and Notes on Revelation 17 "
+                 "(New American Bible, Revised Edition)",
+        "author": "Confraternity of Christian Doctrine",
+        "category": MODERN,
+        "year": 2011,
+        "publisher": "Confraternity of Christian Doctrine",
+        "urls": {
+            "revelation_intro": "https://bible.usccb.org/bible/revelation/0",
+            "revelation_17": "https://bible.usccb.org/bible/revelation/17",
+        },
+        "note": "The introduction describes Revelation as an account of visions "
+                "in symbolic and allegorical language borrowed extensively from "
+                "the Old Testament and says the book itself suggests the crisis "
+                "was ruthless persecution of the early church by the Roman "
+                "authorities; the note on 17:1-6 calls Babylon the symbolic name "
+                "of Rome, and the note on 17:9 places the seven hills in Rome.",
+    },
+
     "machiela:aramaic-scrolls": {
         "title": "A Handbook of the Aramaic Scrolls from the Qumran Caves: "
                  "Manuscripts, Language, and Scribal Practices",
