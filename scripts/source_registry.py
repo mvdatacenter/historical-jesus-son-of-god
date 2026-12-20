@@ -2925,19 +2925,6 @@ SOURCES = {
         },
     },
 
-    "mitchell:hypsistos": {
-        "title": "Further Thoughts on the Cult of Theos Hypsistos",
-        "author": "Stephen Mitchell",
-        "category": MODERN,
-        "year": 2010,
-        "publisher": "One God: Pagan Monotheism in the Roman Empire, pp. 167-208, Cambridge University Press",
-        "doi": "10.1017/CBO9780511730115.010",
-        "obtain": "Cambridge Core.",
-        "urls": {
-            "abstract": "https://doi.org/10.1017/CBO9780511730115.010",
-        },
-    },
-
     "engelmann:kyme": {
         "title": "Die Inschriften von Kyme",
         "author": "Helmut Engelmann (ed.)",
