@@ -2709,6 +2709,39 @@ SOURCES = {
         },
     },
 
+    "ehrman:apocalyptic": {
+        "title": "Jesus: Apocalyptic Prophet of the New Millennium",
+        "author": "Bart D. Ehrman",
+        "category": MODERN,
+        "year": 1999,
+        "publisher": "Oxford University Press",
+        "urls": {
+            "full": "https://archive.org/download/"
+                    "bart-d.-ehrman-jesus-apocalyptic-prophet-of-the-new-millennium-oxford-university-press-1999-2/"
+                    "Bart%20D.%20Ehrman%20-%20Jesus_%20Apocalyptic%20Prophet%20of%20the%20New%20Millennium-"
+                    "Oxford%20University%20Press%20%281999%29%20%282%29_djvu.txt",
+        },
+        "passage_hints": {
+            "12--13": [r"revised terminus ante quem"],
+            "130": [r"in fact the end had not come"],
+        },
+    },
+
+    "ehrman:newtestament": {
+        "title": "The New Testament: A Historical Introduction to the Early Christian Writings",
+        "author": "Bart D. Ehrman",
+        "category": MODERN,
+        "year": 2020,
+        "publisher": "Oxford University Press",
+        "urls": {
+            "full": "https://archive.org/download/new-testament-historical-intro-bart-ehrman_202304/"
+                    "New%20Testament%20-%20Historical%20Intro%20%28Bart%20Ehrman%29_djvu.txt",
+        },
+        "passage_hints": {
+            "97": [r"It is frequently noted that the earliest Gospels"],
+        },
+    },
+
     "vermes:jesus": {
         "title": "Jesus the Jew: A Historian's Reading of the Gospels",
         "author": "Geza Vermes",
