@@ -2350,6 +2350,51 @@ SOURCES = {
         },
     },
 
+    "catholic:africanus": {
+        "title": "Julius Africanus (The Catholic Encyclopedia, Vol. 8)",
+        "author": "Adrian Fortescue",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/08565a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 565-566 of "
+                "volume 8. Page 565 gives Julius Africanus' dates as c. 160 to "
+                "c. 240, calls him the father of Christian chronography, and "
+                "says he is important chiefly because of his influence on "
+                "Eusebius. The same page says his Chronicle in five books runs "
+                "from the Creation to the third year of Elagabalus, AD 221. The "
+                "page breaks were read in the archive.org scan "
+                "catholicencyclop08herbuoft (1910).",
+        "passage_hints": {
+            "565": [r"c\.\s*160\s*-\s*c\.\s*240",
+                    r"father\s+of\s+Christian\s+chronography"],
+        },
+    },
+
+    "catholic:hegesippus": {
+        "title": "St. Hegesippus (The Catholic Encyclopedia, Vol. 7)",
+        "author": "John Chapman",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/07194a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 194-195 of "
+                "volume 7. Page 194 calls Hegesippus a writer of the second "
+                "century, known to us almost exclusively from Eusebius, who "
+                "wrote five books of Memoirs against the Gnostics and Marcion. "
+                "Page 195 says Eusebius has him come to Rome under Anicetus and "
+                "stay until Eleutherus. The page breaks were read in the "
+                "archive.org scan catholicencyclop07herbuoft (1910).",
+        "passage_hints": {
+            "194": [r"writer\s+of\s+the\s+second\s+century",
+                    r"known\s+to\s+us\s+almost\s+exclusively\s+from\s+Eusebius"],
+        },
+    },
+
     "catholic:otcanon": {
         "title": "Canon of the Holy Scriptures (The Catholic Encyclopedia, Vol. 3)",
         "author": "George J. Reid",
