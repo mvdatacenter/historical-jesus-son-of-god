@@ -2029,6 +2029,27 @@ SOURCES = {
         ),
     },
 
+    "dai:baalbek-quarry-2014": {
+        "title": "Libanesisch-deutsches Forscherteam entdeckt weltweit größten antiken Steinblock in Baalbek",
+        "author": "Deutsches Archäologisches Institut",
+        "category": MODERN,
+        "year": 2014,
+        "publisher": "Informationsdienst Wissenschaft (idw), press release of 21 November 2014",
+        "obtain": (
+            "Press release of 21 November 2014, in German, free to read at "
+            "https://idw-online.de/de/news614672 ."
+        ),
+        "urls": {
+            "full": "https://idw-online.de/de/news614672",
+        },
+        "note": (
+            "The institute's report, in German, of its summer 2014 excavation in the Baalbek quarry: "
+            "the Hajjar al-Hibla (Stone of the Pregnant Woman) calculated at just under 1,000 tonnes, "
+            "and the block found beside and beneath it at about 1,650 tonnes, the largest stone block "
+            "known from antiquity. It does not name the Trilithon."
+        ),
+    },
+
     "lichtheim:ael3": {
         "title": "Ancient Egyptian Literature, Volume III: The Late Period",
         "author": "Miriam Lichtheim",
