@@ -318,6 +318,12 @@ def _split_comma_passages(chunk):
     return [chunk]
 
 
+def _ties_as_spaces(passage):
+    """Read each LaTeX tie (~) as the space it prints, so "Syrian~Wars~56"
+    names the same part as "Syrian Wars 56"."""
+    return passage.replace("~", " ")
+
+
 def split_passages(passage):
     """Split a semicolon- or comma-separated multi-passage reference into individual passages."""
     if not passage:
@@ -377,7 +383,7 @@ def normalize_ref(passage):
         "Syrian Wars 56" -> keyword="Syrian Wars", number=56
         "13.27"       -> book=13, section=27
     """
-    passage = passage.strip()
+    passage = _ties_as_spaces(passage).strip()
     if not passage:
         return {}
 
@@ -476,7 +482,7 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     # pagination used by the citation.
     source_info = SOURCES.get(key, {})
     passage_hints = source_info.get("passage_hints", {})
-    hint_patterns = passage_hints.get(passage.strip()) or (
+    hint_patterns = passage_hints.get(_ties_as_spaces(passage).strip()) or (
         passage_hints.get(section, []) if section else []
     )
     hint_line = _find_pattern_line(lines, hint_patterns)

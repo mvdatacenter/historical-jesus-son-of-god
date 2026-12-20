@@ -911,7 +911,9 @@ SOURCES = {
         "note": "LacusCurtius for Civil Wars books 1-5, Livius for Syrian Wars 56-60. White translation.",
         "section_pattern": r"\b(\d+)\.\s",
         # A bare "56" lands on the list of section numbers above the Livius
-        # text. The text itself marks the section "[11.56]".
+        # text. The text itself marks the section "[11.56]", a marker the
+        # section search does not read, so each cited section of this page
+        # needs a hint of its own.
         "passage_hints": {
             "Syrian Wars 56": [r"ruler of a larger part of his dominions"],
         },

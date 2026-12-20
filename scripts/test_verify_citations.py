@@ -460,12 +460,14 @@ def test_a_keyword_naming_no_part_keeps_the_general_file_order(tmp_path, monkeyp
     [
         ("Syrian Wars 56", {"keyword": "Syrian Wars", "number": 56}),
         ("Syrian Wars 56--57", {"keyword": "Syrian Wars", "number": 56}),
+        ("Syrian~Wars~56", {"keyword": "Syrian Wars", "number": 56}),
         ("Civil Wars 1.56", {"book": 1, "section": 56}),
     ],
 )
 def test_a_part_named_in_several_words_is_read_as_that_part(passage, expected):
     """Read as the bare section 56, Syrian Wars 56 located Civil Wars 1.56. A
-    name followed by a book and section keeps both numbers."""
+    name followed by a book and section keeps both numbers, and a LaTeX tie
+    reads as the space it prints."""
     assert normalize_ref(passage) == expected
 
 
@@ -504,6 +506,13 @@ SENECA_LETTERS = {
     "the hollow of his hand, forthwith took his cup from his wallet and\n",
 }
 
+APPIAN_PAGES = {
+    "civilwars1.txt": "56. Sulla marched on Rome.\n",
+    "syrianwars_12.txt": "Section\n56\n57\n58\n59\n60\n" + SNIPPET_GAP + "[11.56] Alexander departed "
+    "from life in Babylon and Seleucus became the ruler of a larger part of his dominions than any "
+    "other of Alexander's successors.\n[11.57] Such are the prophecies\n",
+}
+
 REGISTERED_PAGES = [
     (
         "tacitus:annals",
@@ -540,18 +549,8 @@ REGISTERED_PAGES = [
         "sulla.txt",
         "Cinna and Carbo",
     ),
-    (
-        "appian:romanhistory",
-        "Syrian Wars 56",
-        {
-            "civilwars1.txt": "56. Sulla marched on Rome.\n",
-            "syrianwars_12.txt": "Section\n56\n57\n58\n59\n60\n" + SNIPPET_GAP + "[11.56] Alexander departed "
-            "from life in Babylon and Seleucus became the ruler of a larger part of his dominions than any "
-            "other of Alexander's successors.\n[11.57] Such are the prophecies\n",
-        },
-        "syrianwars_12.txt",
-        "ruler of a larger part",
-    ),
+    ("appian:romanhistory", "Syrian Wars 56", APPIAN_PAGES, "syrianwars_12.txt", "ruler of a larger part"),
+    ("appian:romanhistory", "Syrian~Wars~56", APPIAN_PAGES, "syrianwars_12.txt", "ruler of a larger part"),
 ]
 
 
@@ -571,7 +570,8 @@ def test_the_registry_places_each_registered_passage_on_its_page(
     Lives are one page per Life, and Seneca's letters are one page per letter.
     Each letter numbers its sections from 1, so Letters 90 and 101 both carry a
     line reading "14.". Appian's Syrian Wars 56 sits on a Livius page that lists
-    its sections 56 to 60 on lines of their own above the text. Each page a case
+    its sections 56 to 60 on lines of their own above the text, and written with
+    LaTeX ties it reaches the same page and hint. Each page a case
     writes is one the registry downloads, and each citation's text sits on the
     page named here."""
     assert {name.removesuffix(".txt") for name in pages} <= set(verify_citations.SOURCES[key]["urls"])
