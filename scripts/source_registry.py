@@ -3234,6 +3234,20 @@ SOURCES = {
             "in this period'."
         ),
     },
+
+    "bakhos:hellenisticperiod": {
+        "title": "The Hellenistic Period in History and Memory (The Posen Library of Jewish Culture and Civilization, Vol. 2)",
+        "author": "Carol Bakhos",
+        "category": MODERN,
+        "year": 2025,
+        "publisher": "Yale University Press",
+        "obtain": (
+            "Guide text at https://www.posenlibrary.com/guide/hellenistic-period-history-and-memory , readable "
+            "without an account. It says the battle of Ipsus in 301 BCE 'established Ptolemy's control over Syria, "
+            "including Judea', that the dynasty 'controlled the region for another century', and that between 202 "
+            "and 195 BCE 'Antiochus III established Seleucid control over Syria, including Judea'."
+        ),
+    },
 }
 
 
