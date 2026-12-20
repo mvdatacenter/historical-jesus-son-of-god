@@ -204,6 +204,7 @@ SOURCES = {
             "alexander_5": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Alexander*/8.html",
             "pompey": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Pompey*.html",
             "lysander": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Lysander*.html",
+            "sulla": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Sulla*.html",
         },
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0002",
@@ -894,7 +895,7 @@ SOURCES = {
     # --- More Greco-Roman ---
 
     "appian:romanhistory": {
-        "title": "Roman History (Civil Wars)",
+        "title": "Roman History (Civil Wars, Syrian Wars)",
         "author": "Appian of Alexandria",
         "category": ANCIENT,
         "translation": "Horace White (Loeb, 1912-1913)",
@@ -904,9 +905,16 @@ SOURCES = {
             "civilwars3": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/3*.html",
             "civilwars4": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/4*.html",
             "civilwars5": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/5*.html",
+            # LacusCurtius has no Syrian Wars.
+            "syrianwars_12": "https://www.livius.org/sources/content/appian/appians-histories?level=12.12",
         },
-        "note": "LacusCurtius. White translation. Civil Wars books 1-5.",
+        "note": "LacusCurtius for Civil Wars books 1-5, Livius for Syrian Wars 56-60. White translation.",
         "section_pattern": r"\b(\d+)\.\s",
+        # A bare "56" lands on the list of section numbers above the Livius
+        # text. The text itself marks the section "[11.56]".
+        "passage_hints": {
+            "Syrian Wars 56": [r"ruler of a larger part of his dominions"],
+        },
     },
 
     "diogenes:lives": {
