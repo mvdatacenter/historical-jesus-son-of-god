@@ -3337,6 +3337,35 @@ SOURCES = {
         "section_pattern": r"^(\d+)\.\s",
         "note": "Public domain NPNF Ser. 2, Vol. 3 on New Advent. Chapter 11 places Philo of Alexandria among ecclesiastical writers, notes his naming the Therapeutae's dwellings monasteries, and repeats the tradition that he met Peter at Rome under Claudius.",
     },
+
+    "bakhos:risetorah": {
+        "title": "The Rise of Torah in Jewish Antiquity (The Posen Library of Jewish Culture and Civilization, Vol. 2)",
+        "author": "Carol Bakhos",
+        "category": MODERN,
+        "year": 2025,
+        "publisher": "Yale University Press",
+        "obtain": (
+            "Guide text at https://www.posenlibrary.com/guide/rise-torah-jewish-antiquity , readable without an "
+            "account. It dates the Septuagint, 'the first written translation of the Torah', to the first half of "
+            "the third century BCE, calls the Dead Sea Scrolls of the second and first centuries BCE 'the oldest "
+            "extant manuscripts of the biblical text', and says the text of the Torah 'was still not totally fixed "
+            "in this period'."
+        ),
+    },
+
+    "bakhos:hellenisticperiod": {
+        "title": "The Hellenistic Period in History and Memory (The Posen Library of Jewish Culture and Civilization, Vol. 2)",
+        "author": "Carol Bakhos",
+        "category": MODERN,
+        "year": 2025,
+        "publisher": "Yale University Press",
+        "obtain": (
+            "Guide text at https://www.posenlibrary.com/guide/hellenistic-period-history-and-memory , readable "
+            "without an account. It says the battle of Ipsus in 301 BCE 'established Ptolemy's control over Syria, "
+            "including Judea', that the dynasty 'controlled the region for another century', and that between 202 "
+            "and 195 BCE 'Antiochus III established Seleucid control over Syria, including Judea'."
+        ),
+    },
 }
 
 
