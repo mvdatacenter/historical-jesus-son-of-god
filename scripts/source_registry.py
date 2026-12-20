@@ -2373,6 +2373,30 @@ SOURCES = {
         },
     },
 
+    "catholic:eusebius": {
+        "title": "Eusebius of Caesarea (The Catholic Encyclopedia, Vol. 5)",
+        "author": "Francis Joseph Bacchus",
+        "category": MODERN,
+        "year": 1909,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/05617b.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 617-622 of "
+                "volume 5. Page 617 dates Eusebius from about 260 to before "
+                "341. Page 620 says the ninth book of the Church History was "
+                "completed between the defeat of Maxentius in 312 and "
+                "Constantine's first rupture with Licinius in 314, and that the "
+                "tenth book records the defeat of Licinius in 323 and was "
+                "completed before the death of Crispus in 326. The page breaks "
+                "were read in the archive.org scan catholicencyclop05herbuoft "
+                "(1909).",
+        "passage_hints": {
+            "620": [r"History\s+records\s+the\s+defeat\s+of\s+Licinius\s+in\s+323",
+                    r"first\s+rupture\s+with\s+Licinius\s+in\s+314"],
+        },
+    },
+
     "catholic:hegesippus": {
         "title": "St. Hegesippus (The Catholic Encyclopedia, Vol. 7)",
         "author": "John Chapman",
