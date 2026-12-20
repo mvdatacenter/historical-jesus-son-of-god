@@ -1351,6 +1351,9 @@ SOURCES = {
             "book10": "https://www.newadvent.org/fathers/250110.htm",
         },
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "3.11": [r"Chapter 11\. Symeon rules the Church of Jerusalem"],
+        },
     },
 
     "eusebius:vita": {
@@ -2457,6 +2460,25 @@ SOURCES = {
                 "Pauline, their date may be as late as the early second century.",
     },
 
+    "nabre:revelation": {
+        "title": "Introduction to the Book of Revelation and Notes on Revelation 17 "
+                 "(New American Bible, Revised Edition)",
+        "author": "Confraternity of Christian Doctrine",
+        "category": MODERN,
+        "year": 2011,
+        "publisher": "Confraternity of Christian Doctrine",
+        "urls": {
+            "revelation_intro": "https://bible.usccb.org/bible/revelation/0",
+            "revelation_17": "https://bible.usccb.org/bible/revelation/17",
+        },
+        "note": "The introduction describes Revelation as an account of visions "
+                "in symbolic and allegorical language borrowed extensively from "
+                "the Old Testament and says the book itself suggests the crisis "
+                "was ruthless persecution of the early church by the Roman "
+                "authorities; the note on 17:1-6 calls Babylon the symbolic name "
+                "of Rome, and the note on 17:9 places the seven hills in Rome.",
+    },
+
     "machiela:aramaic-scrolls": {
         "title": "A Handbook of the Aramaic Scrolls from the Qumran Caves: "
                  "Manuscripts, Language, and Scribal Practices",
@@ -2486,6 +2508,17 @@ SOURCES = {
         "urls": {
             "full": "https://archive.org/download/the-jesus-dynasty-james-d.-tabor_202301/"
                     "The%20Jesus%20Dynasty%20%28James%20D.%20Tabor%29_djvu.txt",
+        },
+        "passage_hints": {
+            "4": [r"twelve regional officials"],
+            "23--26": [r"of names associated with the Jesus family"],
+            "25": [r"Several pointed out that the name Mary"],
+            "25--26": [r"although the names were interesting"],
+            "49": [r"Luke and Matthew give Jesus no human father"],
+            "49--52": [r"LEGAL LINEAGE AND"],
+            "79": [r"an aged man known as"],
+            "162--163": [r"inner cabinet or Council of Twelve"],
+            "309": [r"expectations of the coming of Two Messiahs"],
         },
     },
 
@@ -2533,6 +2566,9 @@ SOURCES = {
         "urls": {
             "full": "https://archive.org/download/revolution-in-judaea-jesus-hyam-maccoby/"
                     "Revolution%20in%20Judaea%20-%20Jesus%20%28Hyam%20Maccoby%29_djvu.txt",
+        },
+        "passage_hints": {
+            "132": [r"making a bid for power as a literal"],
         },
     },
 
@@ -2933,6 +2969,15 @@ SOURCES = {
         "urls": {
             "full": "https://dare.uva.nl/search?identifier=72eab9e8-576a-4cfb-9299-5b632caf3029",
         },
+    },
+
+    "mitchell:hypsistos": {
+        "title": "Further Thoughts on the Cult of Theos Hypsistos",
+        "author": "Stephen Mitchell",
+        "category": MODERN,
+        "year": 2010,
+        "publisher": "One God: Pagan Monotheism in the Roman Empire, pp. 167-208, Cambridge University Press",
+        "obtain": "Cambridge Core, chapter DOI 10.1017/CBO9780511730115.010; academic libraries.",
     },
 
     "engelmann:kyme": {
