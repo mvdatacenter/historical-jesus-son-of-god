@@ -2499,6 +2499,23 @@ SOURCES = {
                 "lists 4Q246 at 33-1 BCE with the alternate date ca. 25 BCE.",
     },
 
+    "garciamartinez:study-edition": {
+        "title": "The Dead Sea Scrolls Study Edition",
+        "author": "Florentino García Martínez and Eibert J. C. Tigchelaar (eds.)",
+        "category": MODERN,
+        "year": 1999,
+        "publisher": "Brill",
+        "urls": {
+            "full": "https://archive.org/download/TheDeadSeaScrollsStudyEditionMartinezTigchelaar1999/"
+                    "_The%20Dead%20Sea%20Scrolls%20Study%20Edition%2C%20Mart%C3%ADnez-Tigchelaar%201999_djvu.txt",
+        },
+        "passage_hints": {
+            "1045": [r"will make the dead live, he will proclaim good news"],
+        },
+        "note": "Both volumes are paginated as one; 4Q521 (4QMessianic Apocalypse) frags. 2 col. ii, "
+                "with lines 8 and 12 on the blind, the dead and the poor, is translated on page 1045.",
+    },
+
     "tabor:dynasty": {
         "title": "The Jesus Dynasty: The Hidden History of Jesus, His Royal Family, and the Birth of Christianity",
         "author": "James D. Tabor",
@@ -2760,6 +2777,7 @@ SOURCES = {
         "passage_hints": {
             "12--13": [r"revised terminus ante quem"],
             "130": [r"in fact the end had not come"],
+            "200": [r"the poor are hearing the good news"],
         },
     },
 
