@@ -2395,6 +2395,29 @@ SOURCES = {
         },
     },
 
+    "catholic:jerusalem": {
+        "title": "Jerusalem (A.D. 71-1099) (The Catholic Encyclopedia, Vol. 8)",
+        "author": "Adrian Fortescue",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/08355a.htm",
+        },
+        "note": "Public-domain reference article, part II of the article "
+                "Jerusalem, printed on pages 355-361 of volume 8. Page 356 says "
+                "that after the death of James the surviving Apostles and other "
+                "disciples at Jerusalem chose Simeon, son of Cleophas, to "
+                "succeed him, that he was bishop at the destruction of 70, and "
+                "that he was crucified under Trajan about 106 or 107. The page "
+                "breaks were read in the archive.org scan "
+                "catholicencyclop08herbuoft (1910).",
+        "passage_hints": {
+            "356": [r"chose\s+Simeon,\s+son\s+of\s+Cleophas",
+                    r"crucified\s+under\s+Trajan"],
+        },
+    },
+
     "catholic:otcanon": {
         "title": "Canon of the Holy Scriptures (The Catholic Encyclopedia, Vol. 3)",
         "author": "George J. Reid",
