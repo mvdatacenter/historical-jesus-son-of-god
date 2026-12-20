@@ -2350,6 +2350,98 @@ SOURCES = {
         },
     },
 
+    "catholic:africanus": {
+        "title": "Julius Africanus (The Catholic Encyclopedia, Vol. 8)",
+        "author": "Adrian Fortescue",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/08565a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 565-566 of "
+                "volume 8. Page 565 gives Julius Africanus' dates as c. 160 to "
+                "c. 240, calls him the father of Christian chronography, and "
+                "says he is important chiefly because of his influence on "
+                "Eusebius. The same page says his Chronicle in five books runs "
+                "from the Creation to the third year of Elagabalus, AD 221. The "
+                "page breaks were read in the archive.org scan "
+                "catholicencyclop08herbuoft (1910).",
+        "passage_hints": {
+            "565": [r"c\.\s*160\s*-\s*c\.\s*240",
+                    r"father\s+of\s+Christian\s+chronography"],
+        },
+    },
+
+    "catholic:eusebius": {
+        "title": "Eusebius of Caesarea (The Catholic Encyclopedia, Vol. 5)",
+        "author": "Francis Joseph Bacchus",
+        "category": MODERN,
+        "year": 1909,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/05617b.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 617-622 of "
+                "volume 5. Page 617 dates Eusebius from about 260 to before "
+                "341. Page 620 says the ninth book of the Church History was "
+                "completed between the defeat of Maxentius in 312 and "
+                "Constantine's first rupture with Licinius in 314, and that the "
+                "tenth book records the defeat of Licinius in 323 and was "
+                "completed before the death of Crispus in 326. The page breaks "
+                "were read in the archive.org scan catholicencyclop05herbuoft "
+                "(1909).",
+        "passage_hints": {
+            "620": [r"History\s+records\s+the\s+defeat\s+of\s+Licinius\s+in\s+323",
+                    r"first\s+rupture\s+with\s+Licinius\s+in\s+314"],
+        },
+    },
+
+    "catholic:hegesippus": {
+        "title": "St. Hegesippus (The Catholic Encyclopedia, Vol. 7)",
+        "author": "John Chapman",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/07194a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 194-195 of "
+                "volume 7. Page 194 calls Hegesippus a writer of the second "
+                "century, known to us almost exclusively from Eusebius, who "
+                "wrote five books of Memoirs against the Gnostics and Marcion. "
+                "Page 195 says Eusebius has him come to Rome under Anicetus and "
+                "stay until Eleutherus. The page breaks were read in the "
+                "archive.org scan catholicencyclop07herbuoft (1910).",
+        "passage_hints": {
+            "194": [r"writer\s+of\s+the\s+second\s+century",
+                    r"known\s+to\s+us\s+almost\s+exclusively\s+from\s+Eusebius"],
+        },
+    },
+
+    "catholic:jerusalem": {
+        "title": "Jerusalem (A.D. 71-1099) (The Catholic Encyclopedia, Vol. 8)",
+        "author": "Adrian Fortescue",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/08355a.htm",
+        },
+        "note": "Public-domain reference article, part II of the article "
+                "Jerusalem, printed on pages 355-361 of volume 8. Page 356 says "
+                "that after the death of James the surviving Apostles and other "
+                "disciples at Jerusalem chose Simeon, son of Cleophas, to "
+                "succeed him, that he was bishop at the destruction of 70, and "
+                "that he was crucified under Trajan about 106 or 107. The page "
+                "breaks were read in the archive.org scan "
+                "catholicencyclop08herbuoft (1910).",
+        "passage_hints": {
+            "356": [r"chose\s+Simeon,\s+son\s+of\s+Cleophas",
+                    r"crucified\s+under\s+Trajan"],
+        },
+    },
+
     "catholic:otcanon": {
         "title": "Canon of the Holy Scriptures (The Catholic Encyclopedia, Vol. 3)",
         "author": "George J. Reid",
