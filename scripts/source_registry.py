@@ -2734,8 +2734,18 @@ SOURCES = {
                     "Historical%20Figure%20of%20Jesus%20%28E.P.%20Sanders%29_djvu.txt",
         },
         "passage_hints": {
+            "10": [r"Jesus was born c\. 4 BCE, near the time of the death of"],
+            "10--11": [r"Jesus was born c\. 4 BCE, near the time of the death of"],
+            "11": [r"the decisive fact is that Matthew dates Jesus"],
+            "12": [r"Nazareth itself was quite a small village"],
             "57": [r"made use of, and thus preserved, individual units"],
             "59": [r"these small units were written down and collected"],
+            "81": [r"Israel would be born in Bethlehem, the city of David"],
+            "85": [r"clearest cases of invention are in the birth narratives"],
+            "85--86": [r"clearest cases of invention are in the birth narratives"],
+            "86": [r"not possible for both these stories to be accurate"],
+            "88": [r"Matthew cites a statement in Hosea"],
+            "104": [r"minor village, since it is not mentioned in the Hebrew Bible"],
             "120": [r"restoration of the people of Israel"],
             "182": [r"this tradition passes with flying colours"],
             "205": [r"Disputes over the law were part and parcel of Jewish life"],
@@ -2754,6 +2764,12 @@ SOURCES = {
         "urls": {
             "full": "https://archive.org/download/jesus-the-jew-geza-vermes_202209/"
                     "Jesus%20the%20Jew%20%28Geza%20Vermes%29_djvu.txt",
+        },
+        "passage_hints": {
+            "20": [r"The main Gospel, as opposed to the birth stories in Matthew"],
+            "20--21": [r"The main Gospel, as opposed to the birth stories in Matthew"],
+            "21": [r"implies that his birthplace was Nazareth"],
+            "220": [r"One last source must be examined, the work of Philo"],
         },
     },
 
