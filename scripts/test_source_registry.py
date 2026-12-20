@@ -133,11 +133,11 @@ def test_book_numbered_cites_extracts_every_book_from_multipassage_citations(tmp
 
 
 def unpaged_part_cites(tex_files=None):
-    """Each (key, passage, file:line) naming a part of a work that the registry
-    keeps one page per part ("Nero 16" and the nero page) without a page for
-    the part it names. Such a reference matches no registered part, so the
-    verifier searches every page of the work and can present the same-numbered
-    chapter of another part."""
+    """Each (key, passage, file:line) whose passage names a part of a work with
+    no registry page of its own, while another cited part of that work has one,
+    as Nero 16 has the nero page. The verifier searches every page of the work
+    for such a passage and can present the same-numbered chapter of another
+    part."""
     cites = {}
     for key, passage, where in cite_passages(tex_files):
         keyword = normalize_ref(passage).get("keyword")

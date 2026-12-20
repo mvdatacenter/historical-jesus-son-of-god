@@ -144,10 +144,10 @@ def extract_claim(tex_path, line_num):
 
 
 def part_page(keyword):
-    """The pattern of a registry page name holding the part of a work that a
+    """The pattern of the registry page names that hold the part of a work a
     reference names: "nero" for Nero 16, alexander_1 to alexander_5 for
-    Alexander 1.2, and, for a part named in several words, those words run
-    together, "syrianwars_12" for Syrian Wars 56."""
+    Alexander 1.2, and, with the spaces removed, "syrianwars_12" for Syrian
+    Wars 56."""
     name = re.sub(r"\s+", "", keyword.lower())
     return re.compile(rf"{re.escape(name)}(?:_\d+)?")
 
