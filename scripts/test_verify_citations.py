@@ -603,6 +603,38 @@ HINTED_PASSAGES = [
     ("vermes:jesus", "modern", "220", "",
      "One last source must be examined, the work of Philo of Alexandria, ",
      "See above, p. 220. "),
+    ("tabor:dynasty", "modern", "4",
+     "1, Jesus Christ—Royal office. 2. Jesus Christ—Genealogy. 3. Jews—Kings and rulers. 4. Christianity—Origin. ",
+     "twelve regional officials, one over each of the twelve tribes or districts of ", ""),
+    ("tabor:dynasty", "modern", "23--26", "",
+     "of names associated with the Jesus family, including a Mary, a Joseph, ",
+     ". Palestinian Tosephta t. Hullin 2.22-23. A version is also found in Babylon- "),
+    ("tabor:dynasty", "modern", "25", "",
+     "Several pointed out that the name Mary was the most common female ",
+     "work Antiquities 18,11-25. "),
+    ("tabor:dynasty", "modern", "25--26", "",
+     "that although the names were interesting, they were so common in this ",
+     "work Antiquities 18,11-25. "),
+    ("tabor:dynasty", "modern", "49", "",
+     "Luke and Matthew give Jesus no human father yet they give different ",
+     "Baptizer (John 1:35-49). We are subsequently told: "),
+    ("tabor:dynasty", "modern", "49--52", "",
+     "JESUS’ LEGAL LINEAGE AND ",
+     "Baptizer (John 1:35-49). We are subsequently told: "),
+    ("tabor:dynasty", "modern", "79", "IN THE BEGINNING WAS THE FAMILY 79 ",
+     "records tell us that an aged man known as “Simon son of Clophas” suc- ", ""),
+    ("tabor:dynasty", "modern", "162--163", "",
+     "made up of an inner cabinet or Council of Twelve. From among his fol- ",
+     "preaching campaign of Jesus in, 160, 162 "),
+    ("tabor:dynasty", "modern", "309", "",
+     "expectations of the coming of Two Messiahs current in their time—one ",
+     "Pharisees, 117-20, 148, 152, 162, 197, 209, 285, \n309 "),
+    ("maccoby:revolution", "modern", "132",
+     "Kochba revolt of 132-135 A.D. The first of these is sometimes called the Zealot ",
+     "one: that Jesus was making a bid for power as a literal, not metaphorical or \"spiritual,\" ",
+     "The most obvious feature that points to the autumn as the {132} date of the "),
+    ("eusebius:he", "patristic", "3.11", "11. Besides these, that Areopagite, named",
+     "Chapter 11. Symeon rules the Church of Jerusalem after James.", ""),
     ("diogenes:lives", "ancient", "6.37", "",
      "On one occasion he saw a child drinking out of its hands,", ""),
     ("diogenes:lives", "ancient", "6.38", "",
@@ -617,13 +649,25 @@ HINTED_PASSAGES = [
 
 
 @pytest.mark.parametrize("key, category, passage, before, cited, after", HINTED_PASSAGES)
-def test_the_registry_hints_place_each_cited_page_and_section_on_its_passage(
+def test_the_registry_hints_place_each_hinted_page_and_section_on_its_passage(
     tmp_path, monkeypatch, key, category, passage, before, cited, after
 ):
     """The downloaded Sanders text prints a page number as a folio at the foot
     of its page and again in the contents, the notes and the index, but prints
     no folio for page 248, whose number stands alone only in an index entry
-    that wraps onto a line of its own. The downloaded Vermes text prints its
+    that wraps onto a line of its own. The downloaded Tabor text prints each
+    page's number in its running head ("IN THE BEGINNING WAS THE FAMILY 79"),
+    a form none of the section-numbering patterns matches. A page under 100,
+    which only those patterns look for, is therefore either not located (79)
+    or located on a verse reference or endnote where the number is followed by
+    ")" or ". " (49, 23, 25), and page 4 lands on the catalog entry
+    "4. Christianity—Origin." of the copyright page. Pages 162 and 309 land on
+    index entries. The downloaded Maccoby text closes each page with a
+    {n} marker, but the date "132-135 A.D." in another chapter comes earlier in
+    the text, so a bare 132 matches the date first. McGiffert's Eusebius
+    numbers the sections of each chapter from 1, so the book.chapter reference
+    3.11 matches section 11 of chapter 4 ("11. Besides these, that Areopagite")
+    before the heading of chapter 11. The downloaded Vermes text prints its
     page numbers in running heads, while a bare number matches its endnotes,
     which number notes in runs and cite pages as "p. 20". Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
