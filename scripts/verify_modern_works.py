@@ -50,6 +50,7 @@ HEADERS = {
 
 BIB_ENTRY_START = re.compile(r"(?m)^@(\w+)\s*\{\s*([^,\s]+)\s*,")
 BIB_FIELD_START = re.compile(r"(?m)^\s*(\w+)\s*=\s*\{")
+BIB_FIELD_END = re.compile(r"\s*[,}]")
 
 
 def bib_entries(text):
@@ -66,8 +67,13 @@ def bib_entries(text):
             while depth and end < len(body):
                 depth += {"{": 1, "}": -1}.get(body[end], 0)
                 end += 1
-            if depth:
-                raise ValueError(f"references.bib: unbalanced braces in {key} field {field.group(1)}")
+            # A field missing a "}" closes on a later field's brace or on the
+            # entry's own, and is then followed by neither "," nor "}".
+            if depth or not BIB_FIELD_END.match(body, end):
+                raise ValueError(
+                    f"references.bib: unbalanced braces in {key} field {field.group(1)}: "
+                    "give every { in the field a matching }"
+                )
             entry[field.group(1).lower()] = body[field.end():end - 1]
             pos = end
         entries[key] = entry

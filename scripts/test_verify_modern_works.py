@@ -90,9 +90,26 @@ def test_bib_entries_reads_types_and_multiline_nested_braced_fields():
     assert entries["example:modern"]["year"] == "2020"
 
 
-def test_bib_entries_refuses_an_unbalanced_field_and_names_it():
+@pytest.mark.parametrize(
+    "bib",
+    [
+        pytest.param("@book{example:broken,\n  title = {Open {Brace},\n}\n", id="closed-by-the-entry-brace"),
+        pytest.param(
+            "@book{example:broken,\n  title = {Open {Brace},\n  year = {2020},\n}\n",
+            id="closed-by-the-next-field-brace",
+        ),
+        pytest.param("@book{example:broken,\n  title = {Open {Brace}\n", id="never-closed"),
+    ],
+)
+def test_bib_entries_refuses_an_unbalanced_field_and_names_it(bib):
     with pytest.raises(ValueError, match="example:broken field title"):
-        verify_modern_works.bib_entries("@book{example:broken,\n  title = {Open {Brace},\n}\n")
+        verify_modern_works.bib_entries(bib)
+
+
+def test_bib_entries_reads_a_last_field_with_no_trailing_comma():
+    entries = verify_modern_works.bib_entries("@book{example:last,\n  title = {Closed {Brace}}\n}\n")
+
+    assert entries["example:last"]["title"] == "Closed {Brace}"
 
 
 def test_containing_book_reads_booktitle_and_first_editor_of_a_chapter_only():
