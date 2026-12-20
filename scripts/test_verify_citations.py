@@ -602,13 +602,15 @@ def test_the_registry_hints_place_each_hinted_page_and_section_on_its_passage(
     """The downloaded Sanders text prints a page number as a folio at the foot
     of its page and again in the contents, the notes and the index, but prints
     no folio for page 248, whose number stands alone only in an index entry
-    that wraps onto a line of its own. The downloaded Tabor text prints an odd
-    page's number at the end of its running head ("IN THE BEGINNING WAS THE
-    FAMILY 79"), where no page-number pattern looks, so a page under 100 is
-    either not located (79) or located on a verse reference or endnote that
-    carries the number (49, 23, 25), and page 309 lands on an index line. The
-    downloaded Maccoby text closes each page with a {n} marker, but the date
-    "132-135 A.D." comes earlier and draws page 132 away from its marker. Yonge's
+    that wraps onto a line of its own. The downloaded Tabor text prints each
+    page's number in its running head ("IN THE BEGINNING WAS THE FAMILY 79"),
+    a form none of the section-numbering patterns matches. A page under 100,
+    which only those patterns look for, is therefore either not located (79)
+    or located on a verse reference or endnote where the number is followed by
+    ")" or ". " (49, 23, 25), and page 309 lands on an index line where the
+    number stands alone. The downloaded Maccoby text closes each page with a
+    {n} marker, but the date "132-135 A.D." in another chapter comes earlier in
+    the text, so a bare 132 matches the date first. Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
     [61] sit in other anecdotes. Each case sets the line the cited page or
     section carries in the downloaded text among the lines a bare number
