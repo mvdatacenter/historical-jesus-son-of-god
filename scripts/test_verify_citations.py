@@ -617,7 +617,7 @@ HINTED_PASSAGES = [
 
 
 @pytest.mark.parametrize("key, category, passage, before, cited, after", HINTED_PASSAGES)
-def test_the_registry_hints_place_each_sanders_page_and_diogenes_section_on_its_passage(
+def test_the_registry_hints_place_each_cited_page_and_section_on_its_passage(
     tmp_path, monkeypatch, key, category, passage, before, cited, after
 ):
     """The downloaded Sanders text prints a page number as a folio at the foot
