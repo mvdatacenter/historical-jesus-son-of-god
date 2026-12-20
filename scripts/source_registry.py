@@ -204,6 +204,7 @@ SOURCES = {
             "alexander_5": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Alexander*/8.html",
             "pompey": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Pompey*.html",
             "lysander": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Lysander*.html",
+            "sulla": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Sulla*.html",
         },
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0002",
@@ -215,6 +216,7 @@ SOURCES = {
         "passage_hints": {
             27: [r"salutation from the god as from a father"],
             "Lysander 28.4": [r"spring called Cissusa"],
+            "Sulla 22": [r"since Cinna and Carbo"],
         },
     },
 
