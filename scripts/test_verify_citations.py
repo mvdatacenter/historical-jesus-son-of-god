@@ -561,6 +561,48 @@ HINTED_PASSAGES = [
     ("sanders:jesus", "modern", "261", "",
      "the twelve tribes of Israel were again assembled, there would be a ",
      "261 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("sanders:jesus", "modern", "10", "",
+     "Jesus was born c. 4 BCE, near the time of the death of ", ""),
+    ("sanders:jesus", "modern", "10--11", "",
+     "Jesus was born c. 4 BCE, near the time of the death of ", ""),
+    ("sanders:jesus", "modern", "11", "",
+     "the decisive fact is that Matthew dates Jesus’ birth at about the time ", ""),
+    ("sanders:jesus", "modern", "12",
+     "11. Aretas’ invasion, 18.114 \n12. the death of John the Baptist, 18.116—-119 ",
+     "towns of Galilee. Nazareth itself was quite a small village. It was in ",
+     "12 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("sanders:jesus", "modern", "81", "",
+     "Israel would be born in Bethlehem, the city of David (2.6). In the ",
+     "81 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("sanders:jesus", "modern", "85", "",
+     "clearest cases of invention are in the birth narratives. Matthew and ",
+     "85 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("sanders:jesus", "modern", "85--86", "",
+     "clearest cases of invention are in the birth narratives. Matthew and ",
+     "85 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("sanders:jesus", "modern", "86", "",
+     "Itis not possible for both these stories to be accurate. It is improbable ",
+     "86 \n\nTWO CONTEXTS "),
+    ("sanders:jesus", "modern", "88", "",
+     "Egypt. Matthew cites a statement in Hosea: ‘Out of Egypt I have ",
+     "88 \n\nTWO CONTEXTS "),
+    ("sanders:jesus", "modern", "104", "",
+     "minor village, since it is not mentioned in the Hebrew Bible, ",
+     "104 \n\nTHE SETTING AND METHOD OF JESUS’ MINISTRY "),
+    ("vermes:jesus", "modern", "20", "",
+     "The main Gospel, as opposed to the birth stories in Matthew ",
+     "10. Mark 6: 3. 11. Matt. 13: 55; Mark 6: 3 var. \n12. Mark 6: 2-3. \n"
+     "13. D. Flusser, Jesus (Herder & Herder, New York, 1969), p. 20. "),
+    ("vermes:jesus", "modern", "20--21", "",
+     "The main Gospel, as opposed to the birth stories in Matthew ",
+     "10. Mark 6: 3. 11. Matt. 13: 55; Mark 6: 3 var. \n12. Mark 6: 2-3. \n"
+     "13. D. Flusser, Jesus (Herder & Herder, New York, 1969), p. 20. "),
+    ("vermes:jesus", "modern", "21", "",
+     "implies that his birthplace was Nazareth, the unimportant little ",
+     "105. Mark 5: 24; Luke 8: 42. 106. Luke 7: 11. \n107. Mark 2: 1, 133 3: 20; 4: 13 §: 21. "),
+    ("vermes:jesus", "modern", "220", "",
+     "One last source must be examined, the work of Philo of Alexandria, ",
+     "See above, p. 220. "),
     ("tabor:dynasty", "modern", "4",
      "1, Jesus Christ—Royal office. 2. Jesus Christ—Genealogy. 3. Jews—Kings and rulers. 4. Christianity—Origin. ",
      "twelve regional officials, one over each of the twelve tribes or districts of ", ""),
@@ -625,7 +667,9 @@ def test_the_registry_hints_place_each_hinted_page_and_section_on_its_passage(
     the text, so a bare 132 matches the date first. McGiffert's Eusebius
     numbers the sections of each chapter from 1, so the book.chapter reference
     3.11 matches section 11 of chapter 4 ("11. Besides these, that Areopagite")
-    before the heading of chapter 11. Yonge's
+    before the heading of chapter 11. The downloaded Vermes text prints its
+    page numbers in running heads, while a bare number matches its endnotes,
+    which number notes in runs and cite pages as "p. 20". Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
     [61] sit in other anecdotes. Each case sets the line the cited page or
     section carries in the downloaded text among the lines a bare number
