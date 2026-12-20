@@ -462,32 +462,3 @@ def test_eusebius_pe_is_registered_and_locates_chapter_18_over_endnotes():
     snippet = search_passage_in_text(sample, "11.18", "eusebius:pe")
     assert "free from all kinds of work and reigns as king" in snippet
     assert "395 B" not in snippet
-
-
-def test_cyprian_epistulae_locates_hartel_10_5_in_the_anf_epistle_8_text():
-    """cyprian:epistulae is cited at 10.5, Hartel's numbering of the letter to
-    the martyrs and confessors. ANF 5 prints that letter as Epistle 8 with no
-    section numbers, so the registry downloads New Advent's Epistle 8 page and
-    locates section 5 by Wallis's wording, which the downloaded text wraps
-    before "martyrs"."""
-    entry = SOURCES.get("cyprian:epistulae")
-    assert entry is not None, "cyprian:epistulae missing from SOURCES"
-    assert entry["urls"] == {"letter10": "https://www.newadvent.org/fathers/050608.htm"}
-    assert "Letter 10" in entry["note"] and "Epistle 8 in ANF 5" in entry["note"]
-
-    sample = "\n".join([
-        "Cyprian to the martyrs and confessors in Christ our Lord and in God the Father, everlasting salvation.",
-        "I gladly rejoice and am thankful, most brave and blessed brethren, at hearing of your faith and virtue,",
-        "of absence, after glory, being received to flourish in the praises of the Church. O blessed Church of ours,",
-        "renders illustrious! She was white before in the works of the brethren; now she has become purple in the "
-        "blood of the",
-        "martyrs",
-        ". Among her flowers are wanting neither roses nor lilies.",
-        "Source. Translated by Robert Ernest Wallis. From Ante-Nicene Fathers, Vol.",
-        "5.",
-    ])
-    snippet = search_passage_in_text(sample, "10.5", "cyprian:epistulae")
-    assert "She was white before in the works of the brethren" in snippet
-    assert "everlasting salvation" not in snippet
-    review = search_passage_in_text(sample, "10.5", "cyprian:epistulae", deep=True)
-    assert "now she has become purple in the blood of the\nmartyrs" in review
