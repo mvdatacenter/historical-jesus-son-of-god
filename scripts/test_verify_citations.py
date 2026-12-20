@@ -561,6 +561,27 @@ HINTED_PASSAGES = [
     ("sanders:jesus", "modern", "261", "",
      "the twelve tribes of Israel were again assembled, there would be a ",
      "261 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("tabor:dynasty", "modern", "23--26", "",
+     "of names associated with the Jesus family, including a Mary, a Joseph, ",
+     ". Palestinian Tosephta t. Hullin 2.22-23. A version is also found in Babylon- "),
+    ("tabor:dynasty", "modern", "25--26", "",
+     "that although the names were interesting, they were so common in this ",
+     "work Antiquities 18,11-25. "),
+    ("tabor:dynasty", "modern", "49", "",
+     "Luke and Matthew give Jesus no human father yet they give different ",
+     "Baptizer (John 1:35-49). We are subsequently told: "),
+    ("tabor:dynasty", "modern", "49--52", "",
+     "JESUS’ LEGAL LINEAGE AND ",
+     "Baptizer (John 1:35-49). We are subsequently told: "),
+    ("tabor:dynasty", "modern", "79", "IN THE BEGINNING WAS THE FAMILY 79 ",
+     "records tell us that an aged man known as “Simon son of Clophas” suc- ", ""),
+    ("tabor:dynasty", "modern", "309", "",
+     "expectations of the coming of Two Messiahs current in their time—one ",
+     "Pharisees, 117-20, 148, 152, 162, 197, 209, 285, \n309 "),
+    ("maccoby:revolution", "modern", "132",
+     "Kochba revolt of 132-135 A.D. The first of these is sometimes called the Zealot ",
+     "one: that Jesus was making a bid for power as a literal, not metaphorical or \"spiritual,\" ",
+     "The most obvious feature that points to the autumn as the {132} date of the "),
     ("diogenes:lives", "ancient", "6.37", "",
      "On one occasion he saw a child drinking out of its hands,", ""),
     ("diogenes:lives", "ancient", "6.38", "",
@@ -575,13 +596,19 @@ HINTED_PASSAGES = [
 
 
 @pytest.mark.parametrize("key, category, passage, before, cited, after", HINTED_PASSAGES)
-def test_the_registry_hints_place_each_sanders_page_and_diogenes_section_on_its_passage(
+def test_the_registry_hints_place_each_hinted_page_and_section_on_its_passage(
     tmp_path, monkeypatch, key, category, passage, before, cited, after
 ):
     """The downloaded Sanders text prints a page number as a folio at the foot
     of its page and again in the contents, the notes and the index, but prints
     no folio for page 248, whose number stands alone only in an index entry
-    that wraps onto a line of its own. Yonge's
+    that wraps onto a line of its own. The downloaded Tabor text prints an odd
+    page's number at the end of its running head ("IN THE BEGINNING WAS THE
+    FAMILY 79"), where no page-number pattern looks, so a page under 100 is
+    either not located (79) or located on a verse reference or endnote that
+    carries the number (49, 23, 25), and page 309 lands on an index line. The
+    downloaded Maccoby text closes each page with a {n} marker, but the date
+    "132-135 A.D." comes earlier and draws page 132 away from its marker. Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
     [61] sit in other anecdotes. Each case sets the line the cited page or
     section carries in the downloaded text among the lines a bare number

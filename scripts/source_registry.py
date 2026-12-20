@@ -2487,6 +2487,14 @@ SOURCES = {
             "full": "https://archive.org/download/the-jesus-dynasty-james-d.-tabor_202301/"
                     "The%20Jesus%20Dynasty%20%28James%20D.%20Tabor%29_djvu.txt",
         },
+        "passage_hints": {
+            "23--26": [r"of names associated with the Jesus family"],
+            "25--26": [r"although the names were interesting"],
+            "49": [r"Luke and Matthew give Jesus no human father"],
+            "49--52": [r"LEGAL LINEAGE AND"],
+            "79": [r"an aged man known as"],
+            "309": [r"expectations of the coming of Two Messiahs"],
+        },
     },
 
     "tabor:patio2012": {
@@ -2533,6 +2541,9 @@ SOURCES = {
         "urls": {
             "full": "https://archive.org/download/revolution-in-judaea-jesus-hyam-maccoby/"
                     "Revolution%20in%20Judaea%20-%20Jesus%20%28Hyam%20Maccoby%29_djvu.txt",
+        },
+        "passage_hints": {
+            "132": [r"making a bid for power as a literal"],
         },
     },
 
