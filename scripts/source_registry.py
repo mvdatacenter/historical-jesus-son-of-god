@@ -1706,6 +1706,23 @@ SOURCES = {
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "cyprian:epistulae": {
+        "title": "Epistulae (Letters)",
+        "author": "Cyprian of Carthage",
+        "category": PATRISTIC,
+        "translation": "Robert Ernest Wallis (ANF Vol. 5, 1886)",
+        "urls": {
+            "letter10": "https://www.newadvent.org/fathers/050608.htm",
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+        # ANF prints the letter without section numbers, so Hartel's
+        # section 5 is located by Wallis's wording.
+        "passage_hints": {
+            "10.5": [r"become purple in the blood"],
+        },
+        "note": "Letter 10 to the martyrs and confessors (250 AD) in Hartel's CSEL 3.2 and the Oxford numbering, printed as Epistle 8 in ANF 5, whose note on the heading reads 'Oxford ed.: Ep. x. A.D. 250.' Chapter 6 cites 10.5 for the Church become purple in the martyrs' blood (nunc facta est in martyrum cruore purpurea).",
+    },
+
     "basil:holyspirit": {
         "title": "De Spiritu Sancto (On the Holy Spirit)",
         "author": "Basil of Caesarea",
