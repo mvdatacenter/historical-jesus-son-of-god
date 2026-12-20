@@ -1351,6 +1351,9 @@ SOURCES = {
             "book10": "https://www.newadvent.org/fathers/250110.htm",
         },
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "3.11": [r"Chapter 11\. Symeon rules the Church of Jerusalem"],
+        },
     },
 
     "eusebius:vita": {
@@ -2488,11 +2491,14 @@ SOURCES = {
                     "The%20Jesus%20Dynasty%20%28James%20D.%20Tabor%29_djvu.txt",
         },
         "passage_hints": {
+            "4": [r"twelve regional officials"],
             "23--26": [r"of names associated with the Jesus family"],
+            "25": [r"Several pointed out that the name Mary"],
             "25--26": [r"although the names were interesting"],
             "49": [r"Luke and Matthew give Jesus no human father"],
             "49--52": [r"LEGAL LINEAGE AND"],
             "79": [r"an aged man known as"],
+            "162--163": [r"inner cabinet or Council of Twelve"],
             "309": [r"expectations of the coming of Two Messiahs"],
         },
     },

@@ -561,9 +561,15 @@ HINTED_PASSAGES = [
     ("sanders:jesus", "modern", "261", "",
      "the twelve tribes of Israel were again assembled, there would be a ",
      "261 \n\nTHE HISTORICAL FIGURE OF JESUS "),
+    ("tabor:dynasty", "modern", "4",
+     "1, Jesus Christ—Royal office. 2. Jesus Christ—Genealogy. 3. Jews—Kings and rulers. 4. Christianity—Origin. ",
+     "twelve regional officials, one over each of the twelve tribes or districts of ", ""),
     ("tabor:dynasty", "modern", "23--26", "",
      "of names associated with the Jesus family, including a Mary, a Joseph, ",
      ". Palestinian Tosephta t. Hullin 2.22-23. A version is also found in Babylon- "),
+    ("tabor:dynasty", "modern", "25", "",
+     "Several pointed out that the name Mary was the most common female ",
+     "work Antiquities 18,11-25. "),
     ("tabor:dynasty", "modern", "25--26", "",
      "that although the names were interesting, they were so common in this ",
      "work Antiquities 18,11-25. "),
@@ -575,6 +581,9 @@ HINTED_PASSAGES = [
      "Baptizer (John 1:35-49). We are subsequently told: "),
     ("tabor:dynasty", "modern", "79", "IN THE BEGINNING WAS THE FAMILY 79 ",
      "records tell us that an aged man known as “Simon son of Clophas” suc- ", ""),
+    ("tabor:dynasty", "modern", "162--163", "",
+     "made up of an inner cabinet or Council of Twelve. From among his fol- ",
+     "preaching campaign of Jesus in, 160, 162 "),
     ("tabor:dynasty", "modern", "309", "",
      "expectations of the coming of Two Messiahs current in their time—one ",
      "Pharisees, 117-20, 148, 152, 162, 197, 209, 285, \n309 "),
@@ -582,6 +591,8 @@ HINTED_PASSAGES = [
      "Kochba revolt of 132-135 A.D. The first of these is sometimes called the Zealot ",
      "one: that Jesus was making a bid for power as a literal, not metaphorical or \"spiritual,\" ",
      "The most obvious feature that points to the autumn as the {132} date of the "),
+    ("eusebius:he", "patristic", "3.11", "11. Besides these, that Areopagite, named",
+     "Chapter 11. Symeon rules the Church of Jerusalem after James.", ""),
     ("diogenes:lives", "ancient", "6.37", "",
      "On one occasion he saw a child drinking out of its hands,", ""),
     ("diogenes:lives", "ancient", "6.38", "",
@@ -607,10 +618,14 @@ def test_the_registry_hints_place_each_hinted_page_and_section_on_its_passage(
     a form none of the section-numbering patterns matches. A page under 100,
     which only those patterns look for, is therefore either not located (79)
     or located on a verse reference or endnote where the number is followed by
-    ")" or ". " (49, 23, 25), and page 309 lands on an index line where the
-    number stands alone. The downloaded Maccoby text closes each page with a
+    ")" or ". " (49, 23, 25), and page 4 lands on the catalog entry
+    "4. Christianity—Origin." of the copyright page. Pages 162 and 309 land on
+    index entries. The downloaded Maccoby text closes each page with a
     {n} marker, but the date "132-135 A.D." in another chapter comes earlier in
-    the text, so a bare 132 matches the date first. Yonge's
+    the text, so a bare 132 matches the date first. McGiffert's Eusebius
+    numbers the sections of each chapter from 1, so the book.chapter reference
+    3.11 matches section 11 of chapter 4 ("11. Besides these, that Areopagite")
+    before the heading of chapter 11. Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
     [61] sit in other anecdotes. Each case sets the line the cited page or
     section carries in the downloaded text among the lines a bare number
