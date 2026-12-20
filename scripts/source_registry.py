@@ -3109,22 +3109,6 @@ SOURCES = {
         "obtain": "Online database, open access. Chapter 4 cites it for the dates of the Oxyrhynchus papyri P1-P142, read from the manuscript records on 2026-09-08.",
     },
 
-    "ans:ocre": {
-        "title": "Online Coins of the Roman Empire (OCRE)",
-        "author": "American Numismatic Society",
-        "category": MODERN,
-        "year": 2026,
-        "publisher": "American Numismatic Society, https://numismatics.org/ocre/",
-        "urls": {
-            "arelate_109": "https://numismatics.org/ocre/id/ric.8.ar.109.rdf",
-            "arelate_110": "https://numismatics.org/ocre/id/ric.8.ar.110.rdf",
-        },
-        "passage_hints": {
-            "RIC VIII Arelate 109--110": [r"RIC VIII Arelate 109\b"],
-        },
-        "note": "Online catalogue of the Roman Imperial Coinage, open access. RDF records for RIC VIII Arelate 109 (Constans) and Arelate 110 (Constantius II), AE coins struck at Arles in 348-350 with the reverse legend FEL TEMP REPARATIO and a radiate phoenix standing on a rocky mound, read on 2026-12-20.",
-    },
-
     "buckler:mama6": {
         "title": "Monumenta Asiae Minoris Antiqua, Volume VI: Monuments and Documents from Phrygia and Caria",
         "author": "W. H. Buckler and W. M. Calder (eds.)",
