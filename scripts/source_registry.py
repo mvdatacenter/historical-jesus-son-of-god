@@ -2546,6 +2546,28 @@ SOURCES = {
         },
     },
 
+    "jewish:nazarenes": {
+        "title": "Nazarenes (The Jewish Encyclopedia, Vol. 9)",
+        "author": "Samuel Krauss",
+        "category": MODERN,
+        "year": 1905,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/11393-nazarenes",
+        },
+        "note": "Public-domain reference article, printed on pages 194-195 of "
+                "volume 9 and signed S. Kr. The foot of page 194 says the rabbis "
+                "applied the name 'Nozri' to all Christians, the term remaining "
+                "the designation for Christians in Jewish literature; the head "
+                "of page 195 says the Koran also calls the Christians "
+                "'Al-Nasara' and that the name may be traced back to Nazareth. "
+                "The pages were read in the scans the site links for them "
+                "(pages/SN9N194O.jpg and pages/SC9C195Z.jpg).",
+        "passage_hints": {
+            "194--195": [r"applied\s+the\s+name", r"In\s+the\s+Koran\s+also"],
+        },
+    },
+
     "gardner:poland": {
         "title": "Poland: A Study in National Idealism",
         "author": "Monica M. Gardner",
@@ -2600,6 +2622,22 @@ SOURCES = {
                 "was ruthless persecution of the early church by the Roman "
                 "authorities; the note on 17:1-6 calls Babylon the symbolic name "
                 "of Rome, and the note on 17:9 places the seven hills in Rome.",
+    },
+
+    "nabre:matthew": {
+        "title": "Notes on Matthew 5 (New American Bible, Revised Edition)",
+        "author": "Confraternity of Christian Doctrine",
+        "category": MODERN,
+        "year": 2011,
+        "publisher": "Confraternity of Christian Doctrine",
+        "urls": {
+            "matthew_5": "https://bible.usccb.org/bible/matthew/5",
+        },
+        "note": "The note on 5:22 gives Gehenna as in Hebrew ge-hinnom, 'Valley "
+                "of Hinnom', or ge ben-hinnom, 'Valley of the son of Hinnom', "
+                "southwest of Jerusalem, and says that in Joshua 18:16 "
+                "(Septuagint, Codex Vaticanus) the Hebrew is transliterated into "
+                "Greek as gaienna, which appears in the New Testament as geenna.",
     },
 
     "machiela:aramaic-scrolls": {
@@ -3230,6 +3268,17 @@ SOURCES = {
         "year": 2026,
         "publisher": "New Testament Virtual Manuscript Room, https://ntvmr.uni-muenster.de/liste",
         "obtain": "Online database, open access. Chapter 4 cites it for the dates of the Oxyrhynchus papyri P1-P142, read from the manuscript records on 2026-09-08.",
+    },
+
+    "iip:caes0684": {
+        "title": "CAES0684: Caesarea, 3rd to 5th century CE. Slab. Priestly courses",
+        "author": "Inscriptions of Israel/Palestine, Brown University",
+        "category": MODERN,
+        "year": 2023,
+        "publisher": "Inscriptions of Israel/Palestine, https://search.inscriptionsisraelpalestine.org/inscriptions/caes0684",
+        "obtain": "Online database, open access (CC BY-NC 4.0), version 3.0 of December 2023. Chapter 2 cites it for "
+                  "the Caesarea list of the priestly courses and its line 'The 18th course Hapizzez Nazareth', read "
+                  "with its Hebrew text on 2026-12-21.",
     },
 
     "buckler:mama6": {
