@@ -455,6 +455,34 @@ def test_a_keyword_naming_no_part_keeps_the_general_file_order(tmp_path, monkeyp
     assert names == ["full.txt", "book2.txt"]
 
 
+@pytest.mark.parametrize(
+    "passage, expected",
+    [
+        ("Syrian Wars 56", {"keyword": "Syrian Wars", "number": 56}),
+        ("Syrian Wars 56--57", {"keyword": "Syrian Wars", "number": 56}),
+        ("Syrian~Wars~56", {"keyword": "Syrian Wars", "number": 56}),
+        ("Civil Wars 1.56", {"book": 1, "section": 56}),
+    ],
+)
+def test_a_part_named_in_several_words_is_read_as_that_part(passage, expected):
+    """Read as the bare section 56, Syrian Wars 56 located Civil Wars 1.56. A
+    name followed by a book and section keeps both numbers, and a LaTeX tie
+    reads as the space it prints."""
+    assert normalize_ref(passage) == expected
+
+
+@pytest.mark.parametrize(
+    "downloaded, expected",
+    [(["civilwars1", "syrianwars_12"], ["syrianwars_12.txt"]), (["civilwars1"], [])],
+)
+def test_a_part_named_in_several_words_searches_only_its_page(tmp_path, monkeypatch, downloaded, expected):
+    names = part_file_names(
+        tmp_path, monkeypatch, "Syrian Wars 56", ["civilwars1", "syrianwars_12"], downloaded
+    )
+
+    assert names == expected
+
+
 def test_a_hint_registered_under_the_cited_passage_beats_a_bare_number(monkeypatch):
     """A keyword reference such as Nero 16 has no section number, so a hint
     keyed by section number could never reach it."""
@@ -476,6 +504,13 @@ SENECA_LETTERS = {
     "letter90.txt": "14.\nHow, I ask, can you consistently admire both Diogenes and Daedalus? Which of these two "
     "seems to you a wise man—the one who devised the saw, or the one who, on seeing a boy drink water from "
     "the hollow of his hand, forthwith took his cup from his wallet and\n",
+}
+
+APPIAN_PAGES = {
+    "civilwars1.txt": "56. Sulla marched on Rome.\n",
+    "syrianwars_12.txt": "Section\n56\n57\n58\n59\n60\n" + SNIPPET_GAP + "[11.56] Alexander departed "
+    "from life in Babylon and Seleucus became the ruler of a larger part of his dominions than any "
+    "other of Alexander's successors.\n[11.57] Such are the prophecies\n",
 }
 
 REGISTERED_PAGES = [
@@ -503,6 +538,19 @@ REGISTERED_PAGES = [
     ),
     ("seneca:epistles", "90.14", SENECA_LETTERS, "letter90.txt", "hollow of his hand"),
     ("seneca:epistles", "101.14", SENECA_LETTERS, "full.txt", "wasting away"),
+    (
+        "plutarch:lives",
+        "Sulla 22",
+        {
+            "lysander.txt": "22\n1\nLysander was a Spartan.\n",
+            "sulla.txt": "the actions at Chaeroneia and Orchomenus.\n22\n1\nNow since Cinna and Carbo at Rome "
+            "were treating the most eminent men with injustice and violence\n",
+        },
+        "sulla.txt",
+        "Cinna and Carbo",
+    ),
+    ("appian:romanhistory", "Syrian Wars 56", APPIAN_PAGES, "syrianwars_12.txt", "ruler of a larger part"),
+    ("appian:romanhistory", "Syrian~Wars~56", APPIAN_PAGES, "syrianwars_12.txt", "ruler of a larger part"),
 ]
 
 
@@ -518,11 +566,14 @@ def write_pages(tmp_path, monkeypatch, key, pages, category="ancient"):
 def test_the_registry_places_each_registered_passage_on_its_page(
     tmp_path, monkeypatch, key, passage, pages, expected, cited
 ):
-    """Annals Book XV is two pages, the Lives of the Caesars are one page per
-    Life, and Seneca's letters are one page per letter. Each letter numbers its
-    sections from 1, so Letters 90 and 101 both carry a line reading "14.".
-    Each page a case writes is one the registry downloads, and each citation's
-    text sits on the page named here."""
+    """Annals Book XV is two pages, the Lives of the Caesars and Plutarch's
+    Lives are one page per Life, and Seneca's letters are one page per letter.
+    Each letter numbers its sections from 1, so Letters 90 and 101 both carry a
+    line reading "14.". Appian's Syrian Wars 56 sits on a Livius page that lists
+    its sections 56 to 60 on lines of their own above the text, and written with
+    LaTeX ties it reaches the same page and hint. Each page a case
+    writes is one the registry downloads, and each citation's text sits on the
+    page named here."""
     assert {name.removesuffix(".txt") for name in pages} <= set(verify_citations.SOURCES[key]["urls"])
     write_pages(tmp_path, monkeypatch, key, pages)
     citation = verify_citations.Citation(

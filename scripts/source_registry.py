@@ -204,6 +204,7 @@ SOURCES = {
             "alexander_5": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Alexander*/8.html",
             "pompey": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Pompey*.html",
             "lysander": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Lysander*.html",
+            "sulla": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Sulla*.html",
         },
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0002",
@@ -894,7 +895,7 @@ SOURCES = {
     # --- More Greco-Roman ---
 
     "appian:romanhistory": {
-        "title": "Roman History (Civil Wars)",
+        "title": "Roman History (Civil Wars, Syrian Wars)",
         "author": "Appian of Alexandria",
         "category": ANCIENT,
         "translation": "Horace White (Loeb, 1912-1913)",
@@ -904,9 +905,18 @@ SOURCES = {
             "civilwars3": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/3*.html",
             "civilwars4": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/4*.html",
             "civilwars5": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/5*.html",
+            # LacusCurtius has no Syrian Wars.
+            "syrianwars_12": "https://www.livius.org/sources/content/appian/appians-histories?level=12.12",
         },
-        "note": "LacusCurtius. White translation. Civil Wars books 1-5.",
+        "note": "LacusCurtius for Civil Wars books 1-5, Livius for Syrian Wars 56-60. White translation.",
         "section_pattern": r"\b(\d+)\.\s",
+        # A bare "56" lands on the list of section numbers above the Livius
+        # text. The text itself marks the section "[11.56]", a marker the
+        # section search does not read, so each cited section of this page
+        # needs a hint of its own.
+        "passage_hints": {
+            "Syrian Wars 56": [r"ruler of a larger part of his dominions"],
+        },
     },
 
     "diogenes:lives": {
@@ -2019,6 +2029,27 @@ SOURCES = {
         ),
     },
 
+    "dai:baalbek-quarry-2014": {
+        "title": "Libanesisch-deutsches Forscherteam entdeckt weltweit größten antiken Steinblock in Baalbek",
+        "author": "Deutsches Archäologisches Institut",
+        "category": MODERN,
+        "year": 2014,
+        "publisher": "Informationsdienst Wissenschaft (idw), press release of 21 November 2014",
+        "obtain": (
+            "Press release of 21 November 2014, in German, free to read at "
+            "https://idw-online.de/de/news614672 ."
+        ),
+        "urls": {
+            "full": "https://idw-online.de/de/news614672",
+        },
+        "note": (
+            "The institute's report, in German, of its summer 2014 excavation in the Baalbek quarry: "
+            "the Hajjar al-Hibla (Stone of the Pregnant Woman) calculated at just under 1,000 tonnes, "
+            "and the block found beside and beneath it at about 1,650 tonnes, the largest stone block "
+            "known from antiquity. It does not name the Trilithon."
+        ),
+    },
+
     "lichtheim:ael3": {
         "title": "Ancient Egyptian Literature, Volume III: The Late Period",
         "author": "Miriam Lichtheim",
@@ -2347,6 +2378,98 @@ SOURCES = {
                     r"Church\s+of\s+the\s+forgiven",
                     r"intention\s+is\s+above\s+all\s+to\s+preach\s+repentance"],
             "270": [r"rather\s+dull\s+to\s+us\s+moderns"],
+        },
+    },
+
+    "catholic:africanus": {
+        "title": "Julius Africanus (The Catholic Encyclopedia, Vol. 8)",
+        "author": "Adrian Fortescue",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/08565a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 565-566 of "
+                "volume 8. Page 565 gives Julius Africanus' dates as c. 160 to "
+                "c. 240, calls him the father of Christian chronography, and "
+                "says he is important chiefly because of his influence on "
+                "Eusebius. The same page says his Chronicle in five books runs "
+                "from the Creation to the third year of Elagabalus, AD 221. The "
+                "page breaks were read in the archive.org scan "
+                "catholicencyclop08herbuoft (1910).",
+        "passage_hints": {
+            "565": [r"c\.\s*160\s*-\s*c\.\s*240",
+                    r"father\s+of\s+Christian\s+chronography"],
+        },
+    },
+
+    "catholic:eusebius": {
+        "title": "Eusebius of Caesarea (The Catholic Encyclopedia, Vol. 5)",
+        "author": "Francis Joseph Bacchus",
+        "category": MODERN,
+        "year": 1909,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/05617b.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 617-622 of "
+                "volume 5. Page 617 dates Eusebius from about 260 to before "
+                "341. Page 620 says the ninth book of the Church History was "
+                "completed between the defeat of Maxentius in 312 and "
+                "Constantine's first rupture with Licinius in 314, and that the "
+                "tenth book records the defeat of Licinius in 323 and was "
+                "completed before the death of Crispus in 326. The page breaks "
+                "were read in the archive.org scan catholicencyclop05herbuoft "
+                "(1909).",
+        "passage_hints": {
+            "620": [r"History\s+records\s+the\s+defeat\s+of\s+Licinius\s+in\s+323",
+                    r"first\s+rupture\s+with\s+Licinius\s+in\s+314"],
+        },
+    },
+
+    "catholic:hegesippus": {
+        "title": "St. Hegesippus (The Catholic Encyclopedia, Vol. 7)",
+        "author": "John Chapman",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/07194a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 194-195 of "
+                "volume 7. Page 194 calls Hegesippus a writer of the second "
+                "century, known to us almost exclusively from Eusebius, who "
+                "wrote five books of Memoirs against the Gnostics and Marcion. "
+                "Page 195 says Eusebius has him come to Rome under Anicetus and "
+                "stay until Eleutherus. The page breaks were read in the "
+                "archive.org scan catholicencyclop07herbuoft (1910).",
+        "passage_hints": {
+            "194": [r"writer\s+of\s+the\s+second\s+century",
+                    r"known\s+to\s+us\s+almost\s+exclusively\s+from\s+Eusebius"],
+        },
+    },
+
+    "catholic:jerusalem": {
+        "title": "Jerusalem (A.D. 71-1099) (The Catholic Encyclopedia, Vol. 8)",
+        "author": "Adrian Fortescue",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/08355a.htm",
+        },
+        "note": "Public-domain reference article, part II of the article "
+                "Jerusalem, printed on pages 355-361 of volume 8. Page 356 says "
+                "that after the death of James the surviving Apostles and other "
+                "disciples at Jerusalem chose Simeon, son of Cleophas, to "
+                "succeed him, that he was bishop at the destruction of 70, and "
+                "that he was crucified under Trajan about 106 or 107. The page "
+                "breaks were read in the archive.org scan "
+                "catholicencyclop08herbuoft (1910).",
+        "passage_hints": {
+            "356": [r"chose\s+Simeon,\s+son\s+of\s+Cleophas",
+                    r"crucified\s+under\s+Trajan"],
         },
     },
 
@@ -3244,6 +3367,35 @@ SOURCES = {
         },
         "section_pattern": r"^(\d+)\.\s",
         "note": "Public domain NPNF Ser. 2, Vol. 3 on New Advent. Chapter 11 places Philo of Alexandria among ecclesiastical writers, notes his naming the Therapeutae's dwellings monasteries, and repeats the tradition that he met Peter at Rome under Claudius.",
+    },
+
+    "bakhos:risetorah": {
+        "title": "The Rise of Torah in Jewish Antiquity (The Posen Library of Jewish Culture and Civilization, Vol. 2)",
+        "author": "Carol Bakhos",
+        "category": MODERN,
+        "year": 2025,
+        "publisher": "Yale University Press",
+        "obtain": (
+            "Guide text at https://www.posenlibrary.com/guide/rise-torah-jewish-antiquity , readable without an "
+            "account. It dates the Septuagint, 'the first written translation of the Torah', to the first half of "
+            "the third century BCE, calls the Dead Sea Scrolls of the second and first centuries BCE 'the oldest "
+            "extant manuscripts of the biblical text', and says the text of the Torah 'was still not totally fixed "
+            "in this period'."
+        ),
+    },
+
+    "bakhos:hellenisticperiod": {
+        "title": "The Hellenistic Period in History and Memory (The Posen Library of Jewish Culture and Civilization, Vol. 2)",
+        "author": "Carol Bakhos",
+        "category": MODERN,
+        "year": 2025,
+        "publisher": "Yale University Press",
+        "obtain": (
+            "Guide text at https://www.posenlibrary.com/guide/hellenistic-period-history-and-memory , readable "
+            "without an account. It says the battle of Ipsus in 301 BCE 'established Ptolemy's control over Syria, "
+            "including Judea', that the dynasty 'controlled the region for another century', and that between 202 "
+            "and 195 BCE 'Antiochus III established Seleucid control over Syria, including Judea'."
+        ),
     },
 }
 
