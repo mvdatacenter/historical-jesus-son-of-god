@@ -34,9 +34,11 @@ SOURCES = {
             "book7": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0148%3Abook%3D7",
         },
         # book6.txt carries only sparse section markers; the world-ruler
-        # oracle (6.312--313) is located by its Whiston wording.
+        # oracle (6.312--313) and Jesus son of Ananus (6.300--309) are
+        # located by their Whiston wording.
         "passage_hints": {
             312: [r"governor of the habitable earth"],
+            "6.300--309": [r"one\s+Jesus,\s+the\s+son\s+of\s+Ananus"],
         },
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
     },
@@ -2573,6 +2575,10 @@ SOURCES = {
         "publisher": "Confraternity of Christian Doctrine",
         "urls": {
             "1timothy_intro": "https://bible.usccb.org/bible/1timothy/0",
+            "mark13": "https://bible.usccb.org/bible/mark/13",
+        },
+        "passage_hints": {
+            "note on Mark 13:3--37": [r"The response to their questions was Jesus"],
         },
         "note": "The introduction to 1 Timothy, which covers all three Pastoral "
                 "Epistles, says Pauline authorship went unchallenged from the late "
@@ -2580,7 +2586,11 @@ SOURCES = {
                 "most scholars are convinced Paul could not have been responsible "
                 "for their vocabulary and style, while a second group holds on "
                 "statistical evidence that they are Pauline; if only remotely "
-                "Pauline, their date may be as late as the early second century.",
+                "Pauline, their date may be as late as the early second century. "
+                "The note on Mark 13:3-37 says intervention will occur only after "
+                "destruction (Mk 13:24-27), which will happen before the end of "
+                "the first Christian generation (Mk 13:28-31), while Luke sets the "
+                "parousia at a later date, after the time of the Gentiles (Lk 21:24).",
     },
 
     "nabre:revelation": {
@@ -2903,6 +2913,39 @@ SOURCES = {
             "20--21": [r"The main Gospel, as opposed to the birth stories in Matthew"],
             "21": [r"implies that his birthplace was Nazareth"],
             "220": [r"One last source must be examined, the work of Philo"],
+        },
+    },
+
+    "ehrman:newtestament": {
+        "title": "The New Testament: A Historical Introduction to the Early Christian Writings",
+        "author": "Bart D. Ehrman",
+        "category": MODERN,
+        "year": 2020,
+        "publisher": "Oxford University Press",
+        "urls": {
+            "full": "https://archive.org/download/new-testament-historical-intro-bart-ehrman_202304/"
+                    "New%20Testament%20-%20Historical%20Intro%20%28Bart%20Ehrman%29_djvu.txt",
+        },
+        "passage_hints": {
+            "97": [r"It is frequently noted that the earliest Gospels"],
+        },
+    },
+
+    "festinger:prophecy": {
+        "title": "When Prophecy Fails",
+        "author": "Leon Festinger, Henry W. Riecken and Stanley Schachter",
+        "category": MODERN,
+        "year": 1956,
+        "publisher": "University of Minnesota Press",
+        "urls": {
+            "full": "https://archive.org/download/when.prophecy.fails/When.Prophecy.Fails_djvu.txt",
+        },
+        # The scan's text prints each page number below the page: Sabbatai
+        # Zevi's 1648 proclamation stands above the "9", and Miller's
+        # 1843--1844 window above the "*5" (15).
+        "passage_hints": {
+            "8--9": [r"Sometime in 1648 Sabbatai Zevi proclaimed himself"],
+            "15--19": [r"between March 21st, 1843, and March 21st, 1844"],
         },
     },
 
