@@ -2568,6 +2568,56 @@ SOURCES = {
         },
     },
 
+    "jewish:baalbek": {
+        "title": "Baalbek (The Jewish Encyclopedia, Vol. 2)",
+        "author": "Morris Jastrow Jr. and Frants Buhl",
+        "category": MODERN,
+        "year": 1902,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/2261-baalbek",
+        },
+        "note": "Public-domain reference article, printed on page 387 of volume 2. "
+                "It says Baalbek is the Heliopolis of the Greek and Roman writers, "
+                "and that its origin belongs to an earlier period, when it was the "
+                "principal center of Syrian sun worship. Read in the article text "
+                "the site prints, on 2026-12-21.",
+    },
+
+    "judaica:chinnereth": {
+        "title": "Chinnereth, Chinneroth (Encyclopaedia Judaica, 2nd ed.)",
+        "author": "Yohanan Aharoni",
+        "category": MODERN,
+        "year": 2007,
+        "publisher": "Macmillan Reference USA",
+        "obtain": "Online at https://www.encyclopedia.com/religion/encyclopedias-almanacs-transcripts-and-maps/"
+                  "chinnereth-chinneroth, open access. Chapter 2 cites it for the city's first appearance in the list "
+                  "of cities conquered by Thutmose III (c. 1469 BCE), the papyrus of about the same time listing "
+                  "rations supplied from Chinnereth, and the identification of its site with Khirbet el-Oreimeh, today "
+                  "Tell Kinrot, read on 2026-12-21.",
+    },
+
+    "schurer:jewish-people": {
+        "title": "A History of the Jewish People in the Time of Jesus Christ, Second Division, Volume I",
+        "author": "Emil Schürer",
+        "category": MODERN,
+        "translation": "Sophia Taylor and Peter Christie (1885)",
+        "year": 1885,
+        "publisher": "T. & T. Clark",
+        "urls": {
+            "full": "https://archive.org/download/p2historyofjewishp01schuoft/"
+                    "p2historyofjewishp01schuoft_djvu.txt",
+        },
+        "note": "Public-domain translation, read in the 1910 impression archive.org "
+                "scans. Section 23.I, the Hellenistic towns, gives Straton's Tower as "
+                "the town afterwards called Caesarea (page 84), Akko as the original "
+                "name of Ptolemais, kept beside the Greek one (pages 90-92), "
+                "Beth-shean as the ancient name of Scythopolis (page 110), Rabbah of "
+                "the Ammonites as the town that received the name Philadelphia from "
+                "Ptolemy II (page 119), and the Semitic form of the name Sepphoris "
+                "(page 136).",
+    },
+
     "gardner:poland": {
         "title": "Poland: A Study in National Idealism",
         "author": "Monica M. Gardner",
