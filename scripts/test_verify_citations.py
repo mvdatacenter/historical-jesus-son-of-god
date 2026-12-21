@@ -551,6 +551,17 @@ REGISTERED_PAGES = [
     ),
     ("appian:romanhistory", "Syrian Wars 56", APPIAN_PAGES, "syrianwars_12.txt", "ruler of a larger part"),
     ("appian:romanhistory", "Syrian~Wars~56", APPIAN_PAGES, "syrianwars_12.txt", "ruler of a larger part"),
+    (
+        "nabre",
+        "note on Mark 13:3--37",
+        {
+            "1timothy_intro.txt": "1 Timothy\nIntroduction\n1\n2\n3\n4\n5\n6\nTHE FIRST LETTER TO TIMOTHY\n",
+            "mark13.txt": "Mark\nIntroduction\n1\n2\n3\nCHAPTER 13\n" + SNIPPET_GAP + "). The response to "
+            "their questions was Jesus’ eschatological discourse prior to his imminent death.\n",
+        },
+        "mark13.txt",
+        "eschatological discourse",
+    ),
 ]
 
 
@@ -571,11 +582,14 @@ def test_the_registry_places_each_registered_passage_on_its_page(
     Each letter numbers its sections from 1, so Letters 90 and 101 both carry a
     line reading "14.". Appian's Syrian Wars 56 sits on a Livius page that lists
     its sections 56 to 60 on lines of their own above the text, and written with
-    LaTeX ties it reaches the same page and hint. Each page a case
-    writes is one the registry downloads, and each citation's text sits on the
-    page named here."""
+    LaTeX ties it reaches the same page and hint. Each New American Bible page
+    lists its book's chapters near its top, one number to a line. The note on
+    Mark 13:3--37 reads as book 13, section 3, so without its hint it lands on
+    the "3" of the 1 Timothy page, which sorts first, instead of on the note on
+    the Mark 13 page. Each page a case writes is one the registry downloads,
+    and each citation's text sits on the page named here."""
     assert {name.removesuffix(".txt") for name in pages} <= set(verify_citations.SOURCES[key]["urls"])
-    write_pages(tmp_path, monkeypatch, key, pages)
+    write_pages(tmp_path, monkeypatch, key, pages, category=verify_citations.SOURCES[key]["category"])
     citation = verify_citations.Citation(
         file="chapter6.tex", line_num=1, key=key, passage=passage, context=""
     )
@@ -696,6 +710,14 @@ HINTED_PASSAGES = [
     ("diogenes:lives", "ancient", "6.61",
      "the hieromnemones\n[61]\nleading off one of the stewards who had",
      "On one occasion he was eating his dinner in the market-place,", ""),
+    ("josephus:war", "ancient", "6.300--309",
+     "[\n281\n]\nAnd now the Romans, judging that it was in vain to spare what was\n[\n288\n]\n"
+     "Thus were the miserable people persuaded by these deceivers, and\n"
+     "such as belied God himself; while they did not attend nor give credit to\n"
+     "the signs that were so evident, and did so plainly foretell their future\n"
+     "desolation, but, like men infatuated, without either eyes to see or minds",
+     "But, what is still more terrible, there was one Jesus, the son of Ananus,",
+     "[\n310\n]"),
 ]
 
 
@@ -722,9 +744,13 @@ def test_the_registry_hints_place_each_hinted_page_and_section_on_its_passage(
     page numbers in running heads, while a bare number matches its endnotes,
     which number notes in runs and cite pages as "p. 20". Yonge's
     Diogenes Laertius numbers no sections while its footnote markers [58] and
-    [61] sit in other anecdotes. Each case sets the line the cited page or
-    section carries in the downloaded text among the lines a bare number
-    matches there, and the registry's hint must locate that line."""
+    [61] sit in other anecdotes. The Perseus text of Whiston's Jewish War
+    prints a section number only at the head of each chunk, so book 6 carries
+    [288] and next [310]: 6.300--309 matches no number and reads from the
+    nearest marker before it, [288], 46 lines above Jesus son of Ananus. Each
+    case sets the line the cited page or section carries in the downloaded
+    text among the lines a bare number or a section marker matches there, and
+    the registry's hint must locate that line."""
     text = "\n".join([before, SNIPPET_GAP, cited, SNIPPET_GAP, after])
     write_pages(tmp_path, monkeypatch, key, {"full.txt": text}, category=category)
     citation = verify_citations.Citation(
@@ -743,7 +769,7 @@ def test_the_review_report_shows_each_registered_passage_from_its_page(
 ):
     """The DD-0001 review report pairs each claim with its source snippet from
     the same page verify_citation locates, using LOCATED (never retired FOUND)."""
-    write_pages(tmp_path, monkeypatch, key, pages)
+    write_pages(tmp_path, monkeypatch, key, pages, category=verify_citations.SOURCES[key]["category"])
     book = tmp_path / "book"
     book.mkdir()
     chapter = book / "chapter6.tex"
