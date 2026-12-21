@@ -143,6 +143,15 @@ def extract_claim(tex_path, line_num):
     return claim_text.strip()
 
 
+def part_page(keyword):
+    """The pattern of the registry page names that hold the part of a work a
+    reference names: "nero" for Nero 16, alexander_1 to alexander_5 for
+    Alexander 1.2, and, with the spaces removed, "syrianwars_12" for Syrian
+    Wars 56."""
+    name = re.sub(r"\s+", "", keyword.lower())
+    return re.compile(rf"{re.escape(name)}(?:_\d+)?")
+
+
 def find_source_files(key, ref=None):
     """Find all downloaded text files for a given bib key.
 
@@ -174,7 +183,7 @@ def find_source_files(key, ref=None):
     # downloaded leaves only the general files to search.
     keyword = ref.get("keyword") if ref else None
     if keyword:
-        part = re.compile(rf"{re.escape(keyword.lower())}(?:_\d+)?")
+        part = part_page(keyword)
         parts = source_info.get("urls", {})
         if any(part.fullmatch(name.lower()) for name in parts):
             named = [f for f in files if part.fullmatch(f.stem.lower())]
@@ -309,6 +318,12 @@ def _split_comma_passages(chunk):
     return [chunk]
 
 
+def _ties_as_spaces(passage):
+    """Read each LaTeX tie (~) as the space it prints, so "Syrian~Wars~56"
+    names the same part as "Syrian Wars 56"."""
+    return passage.replace("~", " ")
+
+
 def split_passages(passage):
     """Split a semicolon- or comma-separated multi-passage reference into individual passages."""
     if not passage:
@@ -365,9 +380,10 @@ def normalize_ref(passage):
         "Vision 1--4" -> keyword="Vision", number=1
         "Book 1"      -> keyword="Book", number=1
         "Life of Sertorius 26" -> keyword="Sertorius", number=26
+        "Syrian Wars 56" -> keyword="Syrian Wars", number=56
         "13.27"       -> book=13, section=27
     """
-    passage = passage.strip()
+    passage = _ties_as_spaces(passage).strip()
     if not passage:
         return {}
 
@@ -398,6 +414,14 @@ def normalize_ref(passage):
             sub = normalize_ref(part)
             if sub.get("keyword") and sub.get("number"):
                 result["extra_keywords"].append(sub)
+        return result
+
+    # The numeric reading below skips the name and takes the bare section 56,
+    # which located Appian's Syrian Wars 56 at Civil Wars 1.56.
+    part_in_words_match = re.match(r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\s+(\d+)(?:--?\d+)?$", passage)
+    if part_in_words_match:
+        result["keyword"] = part_in_words_match.group(1)
+        result["number"] = int(part_in_words_match.group(2))
         return result
 
     # Handle "Vision 1--4", "Book 1", "Similitude 9" style
@@ -458,7 +482,7 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     # pagination used by the citation.
     source_info = SOURCES.get(key, {})
     passage_hints = source_info.get("passage_hints", {})
-    hint_patterns = passage_hints.get(passage.strip()) or (
+    hint_patterns = passage_hints.get(_ties_as_spaces(passage).strip()) or (
         passage_hints.get(section, []) if section else []
     )
     hint_line = _find_pattern_line(lines, hint_patterns)
