@@ -13,6 +13,7 @@
 \setmainlanguage{polish}
 \setotherlanguage{greek}
 \setotherlanguage{hebrew}
+\setotherlanguage{arabic}
 
 % Build a stable absolute path to the fonts dir (works even when latexmk runs in out/)
 \newcommand*\RepoFontPath{\currfileabsdir ../../fonts/}
@@ -22,6 +23,7 @@
 \setmainfont{EB Garamond}
 \newfontfamily\greekfont{EB Garamond}
 \newfontfamily\hebrewfont{SBL_Hbrw.ttf}[Path={\RepoFontPath}, Script=Hebrew]
+\newfontfamily\arabicfont{Amiri-Regular.ttf}[Path={\RepoFontPath}, Script=Arabic]
 \usepackage{unicode-math}
 \setmathfont{Garamond-Math} % install this font once, same everywhere
 
