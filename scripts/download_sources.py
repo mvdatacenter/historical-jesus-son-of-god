@@ -6,10 +6,10 @@ Downloads ancient and patristic texts from public domain web sources,
 strips HTML to plain text, and saves to sources/{category}/{bib_key}/.
 
 Usage:
-    poetry run python scripts/download_sources.py                    # Download all
-    poetry run python scripts/download_sources.py --category ancient  # Ancient only
-    poetry run python scripts/download_sources.py --key josephus:war  # Single source
-    poetry run python scripts/download_sources.py --dry-run           # Show what would download
+    uv run python scripts/download_sources.py                    # Download all
+    uv run python scripts/download_sources.py --category ancient  # Ancient only
+    uv run python scripts/download_sources.py --key josephus:war  # Single source
+    uv run python scripts/download_sources.py --dry-run           # Show what would download
 """
 
 import argparse
@@ -24,7 +24,7 @@ try:
     import requests
     from bs4 import BeautifulSoup
 except ImportError:
-    print("Missing dependencies. Run: poetry add requests beautifulsoup4")
+    print("Missing dependencies. Run: uv sync")
     sys.exit(1)
 
 try:
@@ -50,10 +50,13 @@ REQUEST_DELAY = 3  # Seconds between requests (polite crawling)
 MAX_RETRIES = 3    # Number of retry attempts per URL
 REQUEST_TIMEOUT = 60  # Seconds
 
-# Common headers to avoid being blocked
+# Honest client identifier; Perseus's Varnish rejects spoofed Chrome/ strings
+# with "403 Outdated browser" while serving 200 OK to non-browser clients.
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-                  "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    "User-Agent": (
+        "historical-jesus-son-of-god-citation-verifier/1.0 "
+        "(+https://github.com/mvdatacenter/historical-jesus-son-of-god)"
+    ),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "en-US,en;q=0.5",
 }
@@ -338,7 +341,7 @@ def download_url(url, dest_path, dry_run=False):
     is_pdf = url.lower().endswith(".pdf")
 
     if is_pdf and not HAS_PYMUPDF:
-        print("  SKIP (PDF): pymupdf not installed. Run: poetry add pymupdf")
+        print("  SKIP (PDF): pymupdf not installed. Run: uv sync")
         return False
 
     for attempt in range(1, MAX_RETRIES + 1):
@@ -361,12 +364,13 @@ def download_url(url, dest_path, dry_run=False):
                     f"redirected to site root ({resp.url}); the requested page is gone"
                 )
 
+            content_type = (getattr(resp, "headers", None) or {}).get("Content-Type", "").lower()
             if is_pdf:
                 doc = pymupdf.open(stream=resp.content, filetype="pdf")
                 pages = [page.get_text() for page in doc]
                 doc.close()
                 text = "\n\n".join(pages).strip()
-            elif is_plain_text:
+            elif is_plain_text and "html" not in content_type:
                 text = resp.text.strip()
             else:
                 text = clean_html_to_text(resp.text, url)
@@ -475,12 +479,12 @@ def main():
         if info["category"] == MODERN and not info.get("urls"):
             print(f"\n'{args.key}' is a modern (copyrighted) work with no download URL.")
             print(f"  Obtain: {info.get('obtain', 'See sources/modern/README.md')}")
-            return
+            return 0
 
         print(f"\nDownloading: {args.key} — {info['title']}")
         success, total = download_source(args.key, info, args.dry_run)
         print(f"\nResult: {success}/{total} files downloaded")
-        return
+        return 0 if args.dry_run or success == total else 1
 
     # Category-based download
     total_success = 0
@@ -515,7 +519,8 @@ def main():
     if args.dry_run:
         print("(dry run — nothing was actually downloaded)")
     print("=" * 70)
+    return 0 if args.dry_run or total_success == total_count else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

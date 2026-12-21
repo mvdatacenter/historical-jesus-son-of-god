@@ -8,6 +8,7 @@ import subprocess
 
 from source_registry import SOURCES
 from translate_book import get_all_chapters
+from verify_citations import normalize_ref, part_page, search_passage_in_text, split_passages
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TEX_FILES = sorted(PROJECT_ROOT.glob("preface.tex")) + \
@@ -44,18 +45,31 @@ def test_every_cited_key_has_a_registry_entry():
     assert missing == [], f"Cited keys missing from source_registry.py: {missing}"
 
 
-BOOK_CITE_PATTERN = re.compile(r"\\cite\[(\d+)\.[^\]]*\]\{([^}]+)\}")
+CITE_PASSAGE_PATTERN = re.compile(r"\\cite\[([^\]]+)\]\{([^}]+)\}")
+BOOK_PREFIX_PATTERN = re.compile(r"^(\d+)\.")
 
 
-def book_numbered_cites():
-    cites = set()
-    for tex_path in ALL_TEX_FILES:
-        for line in tex_path.read_text(encoding="utf-8").split("\n"):
+def cite_passages(tex_files=None):
+    """Each (key, passage, file:line) of a \\cite[passage]{key} outside a
+    commented-out line, one per key and per passage of a multi-passage cite."""
+    for tex_path in ALL_TEX_FILES if tex_files is None else tex_files:
+        lines = tex_path.read_text(encoding="utf-8").split("\n")
+        for number, line in enumerate(lines, 1):
             if line.lstrip().startswith("%"):
                 continue
-            for match in BOOK_CITE_PATTERN.finditer(line):
-                for key in match.group(2).split(","):
-                    cites.add((key.strip(), int(match.group(1))))
+            for match in CITE_PASSAGE_PATTERN.finditer(line):
+                keys = [key.strip() for key in match.group(2).split(",")]
+                for passage in split_passages(match.group(1)):
+                    for key in keys:
+                        yield key, passage, f"{tex_path.name}:{number}"
+
+
+def book_numbered_cites(tex_files=None):
+    cites = set()
+    for key, passage, _ in cite_passages(tex_files):
+        book_match = BOOK_PREFIX_PATTERN.match(passage)
+        if book_match:
+            cites.add((key, int(book_match.group(1))))
     return cites
 
 
@@ -78,6 +92,236 @@ def test_every_book_numbered_cite_has_a_covering_book_url():
     assert uncovered == [], (
         f"Book-numbered cites without a covering registry URL: {uncovered}"
     )
+
+
+def test_book_numbered_cites_extracts_every_book_from_multipassage_citations(tmp_path):
+    """Both semicolon- and comma-separated multi-passage citations carry book
+    numbers past the first entry ('2.231; 31.16', '4.12, 6.6'); every book must
+    reach the URL coverage check rather than only the first book."""
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        "\n".join([
+            r"% \cite[99.1; 100.2]{pliny:nh}",
+            r"Water springs \cite[2.231; 31.16]{pliny:nh}.",
+            r"Flavian signs \cite[4.616--618; 5.45--46; 6.237]{josephus:war}.",
+            r"Clement \cite[4.12, 6.6]{clement:stromata}.",
+            r"Apollonius \cite[4.10, 6.43, 8.30--31]{philostratus:apollonius}.",
+            r"Mixed \cite[1.81; 4.123--125, 5.10]{philo:specleg}.",
+            r"Shorthand \cite[7.20, 22]{hippolytus:refutatio} and \cite[5.30.1, 31.2]{irenaeus:advhaer}.",
+            r"Qualified \cite[Book 1, on Timaeus 21e]{proclus:intimaeum} and \cite[Matt.~6:13, note]{nrsv:ue}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+
+    assert book_numbered_cites([sample]) == {
+        ("pliny:nh", 2),
+        ("pliny:nh", 31),
+        ("josephus:war", 4),
+        ("josephus:war", 5),
+        ("josephus:war", 6),
+        ("clement:stromata", 4),
+        ("clement:stromata", 6),
+        ("philostratus:apollonius", 4),
+        ("philostratus:apollonius", 6),
+        ("philostratus:apollonius", 8),
+        ("philo:specleg", 1),
+        ("philo:specleg", 4),
+        ("philo:specleg", 5),
+        ("hippolytus:refutatio", 7),
+        ("irenaeus:advhaer", 5),
+    }
+
+
+def unpaged_part_cites(tex_files=None, sources=SOURCES):
+    """Each (key, passage, file:line) whose passage names a part of a work with
+    no registry page of its own, while another cited part of that work has one,
+    as Nero 16 has the nero page. The verifier searches every page of the work
+    for such a passage and can present the same-numbered chapter of another
+    part."""
+    cites = {}
+    for key, passage, where in cite_passages(tex_files):
+        keyword = normalize_ref(passage).get("keyword")
+        if keyword and key in sources:
+            pages = sources[key].get("urls", {})
+            paged = any(part_page(keyword).fullmatch(name.lower()) for name in pages)
+            cites.setdefault(key, []).append((paged, passage, where))
+    return sorted(
+        (key, passage, where)
+        for key, named in cites.items() if any(paged for paged, _, _ in named)
+        for paged, passage, where in named if not paged
+    )
+
+
+def test_every_cited_part_of_a_work_kept_by_part_has_its_page():
+    assert unpaged_part_cites() == []
+
+
+def test_a_cited_part_without_its_page_is_reported(tmp_path):
+    """Galba 5 is reported because it has no page while Nero 16 has one. Sulla
+    22 and Syrian Wars 56 have their pages, and Chapter 14 is not reported
+    because no cited part of its work has a page."""
+    sources = {
+        "suetonius:caesars": {"urls": {"augustus": "", "nero": ""}},
+        "plutarch:lives": {"urls": {"lysander": "", "sulla": ""}},
+        "appian:romanhistory": {"urls": {"civilwars1": "", "syrianwars_12": ""}},
+        "eusebius:he": {"urls": {"book2": "", "full": ""}},
+    }
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        r"Nero \cite[Nero 16]{suetonius:caesars}, Galba \cite[Galba 5]{suetonius:caesars}, "
+        r"Sulla \cite[Sulla 22]{plutarch:lives}, Seleucus \cite[Syrian~Wars 56]{appian:romanhistory} "
+        r"and \cite[Chapter 14]{eusebius:he}." + "\n",
+        encoding="utf-8",
+    )
+
+    assert unpaged_part_cites([sample], sources) == [("suetonius:caesars", "Galba 5", "sample.tex:1")]
+
+
+PARAGRAPH_PATTERN = re.compile(r"^(\d+)(?:\s*-{1,2}\s*(\d+))?$")
+
+
+def paragraph_cites(tex_files=None, sources=SOURCES):
+    """Each (key, passage, file:line) citing a source whose registry entry
+    lists the paragraphs printed on each downloaded page."""
+    return [
+        cite for cite in cite_passages(tex_files)
+        if "first_and_last_paragraph_by_page" in sources.get(cite[0], {})
+    ]
+
+
+def uncovered_paragraph_cites(cites, sources=SOURCES):
+    """The cites naming a paragraph that no listed page prints, and those
+    whose passage is not a paragraph number or a range running upward."""
+    uncovered = []
+    for key, passage, where in cites:
+        pages = sources[key]["first_and_last_paragraph_by_page"].values()
+        match = PARAGRAPH_PATTERN.match(passage.strip())
+        if match:
+            first = int(match.group(1))
+            last = int(match.group(2) or first)
+            if first <= last and all(any(low <= n <= high for low, high in pages)
+                                     for n in range(first, last + 1)):
+                continue
+        uncovered.append((key, passage, where))
+    return uncovered
+
+
+def test_every_paragraph_cite_lies_on_a_downloaded_page():
+    """A cite like [679] into a source split into pages of a few paragraphs
+    each, such as the Catechism, needs the page printing that paragraph in
+    the entry's urls. Without it verify_citations reports the citation
+    NOT_FOUND, and the passage never reaches review against its text."""
+    uncovered = uncovered_paragraph_cites(paragraph_cites())
+    assert uncovered == [], (
+        "Paragraph cites on no downloaded page, or not a paragraph number or "
+        f"upward range: {uncovered}"
+    )
+
+
+def mismatched_paragraph_pages(sources=SOURCES):
+    """The pages listed in only one of an entry's urls and its paragraph
+    ranges, labelled "unlisted", and the pages whose first paragraph comes
+    after their last, labelled "reversed"."""
+    mismatched = []
+    for key, source in sources.items():
+        paragraphs = source.get("first_and_last_paragraph_by_page")
+        if paragraphs is None:
+            continue
+        unlisted = sorted(set(paragraphs) ^ set(source.get("urls", {})))
+        if unlisted:
+            mismatched.append((key, "unlisted", unlisted))
+        mismatched.extend(
+            (key, "reversed", page)
+            for page, (low, high) in paragraphs.items() if low > high
+        )
+    return mismatched
+
+
+def test_every_paragraph_listed_page_is_downloaded_and_every_page_listed():
+    mismatched = mismatched_paragraph_pages()
+    assert mismatched == [], (
+        f"Paragraph ranges not matching the downloaded pages: {mismatched}"
+    )
+
+
+def test_mismatched_paragraph_pages_reports_unlisted_and_reversed_pages():
+    sources = {
+        "ccc": {
+            "urls": {"sonofgod": "", "judgment": ""},
+            "first_and_last_paragraph_by_page": {"judgment": (679, 678), "creed": (185, 197)},
+        },
+        "unpaged": {"urls": {"text": ""}},
+    }
+    assert mismatched_paragraph_pages(sources) == [
+        ("ccc", "unlisted", ["creed", "sonofgod"]),
+        ("ccc", "reversed", "judgment"),
+    ]
+
+
+def test_uncovered_paragraph_cites_reports_what_no_page_prints(tmp_path):
+    """With only the Lord's Prayer page listed, the cites of 441 and 679 lie
+    on no page; with the three Catechism pages listed, they do. A range is
+    covered only when each of its paragraphs lies on a listed page, so a
+    range running downward, such as "700--679", which names none, never is,
+    and neither is a passage that is not a paragraph number, such as "679,
+    note"."""
+    sample = tmp_path / "chapter9.tex"
+    sample.write_text(
+        "\n".join([
+            r"Kings were called God's son \cite[441]{ccc}.",
+            r"% \cite[9999]{ccc} in a comment is no citation.",
+            r"The doxology \cite[2760]{ccc} and judgment \cite[679]{ccc}.",
+            r"Across pages \cite[445--446; 2759-2760]{ccc} and \cite[443, 680]{ccc}.",
+            r"Not a paragraph \cite[679, note]{ccc} or another key \cite[441]{nrsv:ue}.",
+            r"Downward \cite[700--679]{ccc} and \cite[679--679]{ccc}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+
+    def ccc(pages):
+        return {"ccc": {"urls": dict.fromkeys(pages, ""), "first_and_last_paragraph_by_page": pages}}
+
+    before = ccc({"lordsprayer": (2759, 2760)})
+    assert uncovered_paragraph_cites(paragraph_cites([sample], before), before) == [
+        ("ccc", "441", "chapter9.tex:1"),
+        ("ccc", "679", "chapter9.tex:3"),
+        ("ccc", "445--446", "chapter9.tex:4"),
+        ("ccc", "443", "chapter9.tex:4"),
+        ("ccc", "680", "chapter9.tex:4"),
+        ("ccc", "679, note", "chapter9.tex:5"),
+        ("ccc", "700--679", "chapter9.tex:6"),
+        ("ccc", "679--679", "chapter9.tex:6"),
+    ]
+
+    after = ccc({"sonofgod": (441, 445), "judgment": (678, 679), "lordsprayer": (2759, 2760)})
+    assert uncovered_paragraph_cites(paragraph_cites([sample], after), after) == [
+        ("ccc", "445--446", "chapter9.tex:4"),
+        ("ccc", "680", "chapter9.tex:4"),
+        ("ccc", "679, note", "chapter9.tex:5"),
+        ("ccc", "700--679", "chapter9.tex:6"),
+    ]
+
+    across = ccc({"sonofgod": (441, 445), "next": (446, 450)})
+    assert ("ccc", "445--446", "chapter9.tex:4") not in uncovered_paragraph_cites(
+        paragraph_cites([sample], across), across)
+
+
+def test_justinmartyr_trypho_covers_opening_schooling_and_mary_eve_pages(tmp_path):
+    """Dialogue with Trypho is split across New Advent pages: chapters 1-9
+    (01281.htm, Justin's philosophical education) and chapters 89-108
+    (01287.htm, chapter 100 Mary-Eve typology)."""
+    sample = tmp_path / "chapter6.tex"
+    sample.write_text(
+        "\n".join([
+            r"Justin studied under Greek teachers \cite[2--8]{justinmartyr:trypho}.",
+            r"Mary and Eve are contrasted \cite[100]{justinmartyr:trypho}.",
+            r"Uncovered chapter \cite[40]{justinmartyr:trypho}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    assert uncovered_paragraph_cites(paragraph_cites([sample])) == [
+        ("justinmartyr:trypho", "40", "chapter6.tex:3"),
+    ]
 
 
 def test_van_kooten_ekklesia_uses_correct_cambridge_doi():
@@ -242,3 +486,24 @@ def test_generated_marks_exactly_what_the_translation_pipeline_writes():
             if not written and declared[path] not in GIT_VALUES_MEANING_NOT_GENERATED:
                 wrong.append(f"{path}: marked generated, but no pipeline run writes it")
     assert wrong == [], "Generated marking does not match the pipeline:\n" + "\n".join(wrong)
+
+
+def test_eusebius_pe_is_registered_and_locates_chapter_18_over_endnotes():
+    """eusebius:pe is in references.bib and cited at 11.18; its registry entry
+    must cover book11 and locate Chapter XVIII's Numenius text rather than a
+    numeric endnote line starting with '18.'."""
+    entry = SOURCES.get("eusebius:pe")
+    assert entry is not None, "eusebius:pe missing from SOURCES"
+    assert "book11" in entry.get("urls", {})
+
+    sample = "\n".join([
+        "17. a 4 394 E",
+        "18. a 6 395 B",
+        "19. a 8 395 C",
+        "CHAPTER XVIII",
+        "[NUMENIUS] 88 'Before capturing our argument, that the First God is free "
+        "from all kinds of work and reigns as king, but the Creative God governs.'",
+    ])
+    snippet = search_passage_in_text(sample, "11.18", "eusebius:pe")
+    assert "free from all kinds of work and reigns as king" in snippet
+    assert "395 B" not in snippet

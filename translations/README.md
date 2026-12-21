@@ -4,13 +4,13 @@
 
 1. **Run translation script**
    ```bash
-   poetry run python scripts/translate_book.py chapter1.tex --lang polish --output-dir translations/polish
+   uv run python scripts/translate_book.py chapter1.tex --lang polish --output-dir translations/polish
    ```
    This uses the ChatGPT Desktop app via macOS Accessibility API.
 
 2. **Run grammar checker**
    ```bash
-   poetry run python -c "
+   uv run python -c "
    import requests
    with open('translations/polish/chapter1_po.tex') as f:
        text = f.read()

@@ -7,11 +7,11 @@ checks whether the referenced source text has been downloaded,
 and attempts to locate the cited passage within the downloaded text.
 
 Usage:
-    poetry run python scripts/verify_citations.py                    # All chapters
-    poetry run python scripts/verify_citations.py --chapter 4        # Chapter 4 only
-    poetry run python scripts/verify_citations.py --key josephus:war # Single source
-    poetry run python scripts/verify_citations.py --summary          # Summary only
-    poetry run python scripts/verify_citations.py --review           # Human review report
+    uv run python scripts/verify_citations.py                    # All chapters
+    uv run python scripts/verify_citations.py --chapter 4        # Chapter 4 only
+    uv run python scripts/verify_citations.py --key josephus:war # Single source
+    uv run python scripts/verify_citations.py --summary          # Summary only
+    uv run python scripts/verify_citations.py --review           # Human review report
 """
 
 import argparse
@@ -143,11 +143,23 @@ def extract_claim(tex_path, line_num):
     return claim_text.strip()
 
 
+def part_page(keyword):
+    """The pattern of the registry page names that hold the part of a work a
+    reference names: "nero" for Nero 16, alexander_1 to alexander_5 for
+    Alexander 1.2, and, with the spaces removed, "syrianwars_12" for Syrian
+    Wars 56."""
+    name = re.sub(r"\s+", "", keyword.lower())
+    return re.compile(rf"{re.escape(name)}(?:_\d+)?")
+
+
 def find_source_files(key, ref=None):
     """Find all downloaded text files for a given bib key.
 
-    When ref includes a book number, prioritize the matching book file
-    (e.g., book5.txt first when ref has book=5) to avoid wrong-file matches.
+    When ref names a registered part of the work (keyword "Nero" and the
+    registry's "nero" page), only that part's files and general files are
+    returned. When ref includes a book number, prioritize the matching book
+    file (e.g., book5.txt first when ref has book=5) to avoid wrong-file
+    matches.
     """
     source_info = SOURCES.get(key)
     if not source_info:
@@ -161,6 +173,22 @@ def find_source_files(key, ref=None):
         return []
 
     files = sorted(source_dir.glob("*.txt"))
+
+    # Restrict a reference that names a registered part of the work ("Nero 16"
+    # and the "nero" page, "Alexander 1.2" and alexander_1 to alexander_5) to
+    # that part's files plus general files. Another part's file can only
+    # present the wrong passage: the chapter 16 marker of the Life of Augustus
+    # in augustus.txt, which sorts first, located a suetonius:caesars Nero 16
+    # citation although nero.txt was downloaded. A named part that was not
+    # downloaded leaves only the general files to search.
+    keyword = ref.get("keyword") if ref else None
+    if keyword:
+        part = part_page(keyword)
+        parts = source_info.get("urls", {})
+        if any(part.fullmatch(name.lower()) for name in parts):
+            named = [f for f in files if part.fullmatch(f.stem.lower())]
+            general = [f for f in files if f.stem not in parts]
+            return named + general
 
     # Restrict to the book file matching the reference, plus general files.
     # A file for a different book can only present the wrong passage: a
@@ -183,6 +211,161 @@ def find_source_files(key, ref=None):
     return files
 
 
+_NUMERIC_PASSAGE_RE = re.compile(
+    r"^(?:§\s*)?\d+(?:[.:]\d+)*[a-z]?(?:--?\d+(?:[.:]\d+)*[a-z]?|--?[a-z])?$"
+)
+_NAMED_PASSAGE_RE = re.compile(
+    r"^(?:Life\s+of\s+)?([A-Z][A-Za-z]+)\s+\d+(?:[.:]\d+)*(?:--?\d+(?:[.:]\d+)*)?$"
+)
+_THOUSANDS_GROUP_RE = re.compile(r"(?<![\d.:])\d{1,3}(?:,\d{3})+(?![\d.:])")
+_CONTAINER_KEYWORDS = frozenset({"book", "part", "tome", "volume"})
+_SUB_LOCATOR_KEYWORDS = frozenset({
+    "appendix",
+    "chapter",
+    "epilogue",
+    "intro",
+    "introduction",
+    "line",
+    "note",
+    "paragraph",
+    "preface",
+    "prologue",
+    "section",
+    "verse",
+})
+
+
+def _strip_thousands_commas(text):
+    """Remove thousands-grouping commas from numerals such as '1,234'."""
+    return _THOUSANDS_GROUP_RE.sub(lambda m: m.group(0).replace(",", ""), text)
+
+
+def _split_on_list_commas(chunk):
+    """Split chunk on commas outside thousands-grouped numerals."""
+    protected = [m.span() for m in _THOUSANDS_GROUP_RE.finditer(chunk)]
+    parts = []
+    start = 0
+    for idx, ch in enumerate(chunk):
+        if ch == "," and not any(lo < idx < hi for lo, hi in protected):
+            parts.append(chunk[start:idx].strip())
+            start = idx + 1
+    parts.append(chunk[start:].strip())
+    return parts
+
+
+def _expand_numeric_shorthand(parts):
+    """Carry leading book/chapter prefixes forward onto shorter trailing parts
+    ('7.20, 22' -> ['7.20', '7.22'], '5.30.1, 31.2, 4' -> ['5.30.1', '5.31.2', '5.31.4'])."""
+    expanded = []
+    active_tokens = None
+    for part in parts:
+        match = re.match(r"^(§\s*)?([^-]+)(--?.*)?$", part)
+        sec_sign, lhs, suffix = match.group(1) or "", match.group(2), match.group(3) or ""
+        tokens = re.split(r"([.:])", lhs)
+        depth = (len(tokens) + 1) // 2
+        active_depth = (len(active_tokens) + 1) // 2 if active_tokens else 0
+        prefixed = False
+        if active_tokens is not None and depth < active_depth:
+            if sec_sign:
+                return None
+            lhs = _strip_thousands_commas(lhs)
+            suffix = _strip_thousands_commas(suffix)
+            tokens = re.split(r"([.:])", lhs)
+            prefix_tokens = active_tokens[: 2 * (active_depth - depth)]
+            lhs = f"{''.join(prefix_tokens)}{lhs}"
+            tokens = prefix_tokens + tokens
+            prefixed = True
+        full_depth = (len(tokens) + 1) // 2
+        next_tokens = tokens
+        if suffix and re.search(r"[.:]", suffix):
+            dash_match = re.match(r"^(--?)(.*)$", suffix)
+            rhs = dash_match.group(2)
+            rhs_tokens = re.split(r"([.:])", rhs)
+            rhs_depth = (len(rhs_tokens) + 1) // 2
+            if rhs_depth < full_depth:
+                rhs_prefix_tokens = tokens[: 2 * (full_depth - rhs_depth)]
+                if prefixed:
+                    suffix = f"{dash_match.group(1)}{''.join(rhs_prefix_tokens)}{rhs}"
+                rhs_tokens = rhs_prefix_tokens + rhs_tokens
+            next_tokens = rhs_tokens
+        expanded.append(f"{sec_sign}{lhs}{suffix}" if prefixed else part)
+        active_tokens = next_tokens
+    return expanded
+
+
+def _split_comma_passages(chunk):
+    """Split a comma-separated list of standalone passages while keeping
+    qualified references ('Matt.~6:13, note', 'Book 1, on Timaeus 21e',
+    'Book 5, Introduction 1', 'Book 1, Homily 3') and thousands-grouped
+    numerals intact."""
+    if "," not in chunk:
+        return [chunk]
+    parts = _split_on_list_commas(chunk)
+    if len(parts) < 2 or any(not part for part in parts):
+        return [chunk]
+    if all(_NUMERIC_PASSAGE_RE.match(_strip_thousands_commas(part)) for part in parts):
+        expanded = _expand_numeric_shorthand(parts)
+        return expanded if expanded is not None else [chunk]
+    named_matches = [_NAMED_PASSAGE_RE.match(_strip_thousands_commas(part)) for part in parts]
+    if all(named_matches):
+        first_kw = named_matches[0].group(1).lower()
+        later_kws = [m.group(1).lower() for m in named_matches[1:]]
+        if first_kw in _CONTAINER_KEYWORDS and any(kw != first_kw for kw in later_kws):
+            return [chunk]
+        if any(kw in _SUB_LOCATOR_KEYWORDS and kw != first_kw for kw in later_kws):
+            return [chunk]
+        return parts
+    return [chunk]
+
+
+def _ties_as_spaces(passage):
+    """Read each LaTeX tie (~) as the space it prints, so "Syrian~Wars~56"
+    names the same part as "Syrian Wars 56"."""
+    return passage.replace("~", " ")
+
+
+def split_passages(passage):
+    """Split a semicolon- or comma-separated multi-passage reference into individual passages."""
+    if not passage:
+        return []
+    result = []
+    for chunk in passage.split(";"):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        result.extend(_split_comma_passages(chunk))
+    return result
+
+
+def manuscript_sort_key(name):
+    """Sort manuscript files in book order: preface, chapter1..N, epilogue."""
+    if name == "preface.tex":
+        return (0, 0, name)
+    chapter_match = re.fullmatch(r"chapter(\d+)\.tex", name)
+    if chapter_match:
+        return (1, int(chapter_match.group(1)), name)
+    if name == "epilogue.tex":
+        return (2, 0, name)
+    return (3, 0, name)
+
+
+def collect_manuscript_files(project_root=None):
+    """Return manuscript .tex files in book order: preface, chapters, epilogue."""
+    root = Path(project_root) if project_root is not None else PROJECT_ROOT
+    candidates = []
+    preface = root / "preface.tex"
+    if preface.is_file():
+        candidates.append(preface)
+    chapters = sorted(
+        root.glob("chapter*.tex"), key=lambda p: manuscript_sort_key(p.name)
+    )
+    candidates.extend(chapters)
+    epilogue = root / "epilogue.tex"
+    if epilogue.is_file():
+        candidates.append(epilogue)
+    return candidates
+
+
 def normalize_ref(passage):
     """Parse a passage reference into searchable components.
 
@@ -197,11 +380,20 @@ def normalize_ref(passage):
         "Vision 1--4" -> keyword="Vision", number=1
         "Book 1"      -> keyword="Book", number=1
         "Life of Sertorius 26" -> keyword="Sertorius", number=26
+        "Syrian Wars 56" -> keyword="Syrian Wars", number=56
         "13.27"       -> book=13, section=27
     """
-    passage = passage.strip()
+    passage = _ties_as_spaces(passage).strip()
     if not passage:
         return {}
+
+    # Isolate the first sub-reference before range parsing so a later passage's
+    # range end ("18.159; 19.276--277" or "4.10, 8.30--31") cannot leak into
+    # the first reference.
+    sub_passages = split_passages(passage)
+    if not sub_passages:
+        return {}
+    passage = _strip_thousands_commas(sub_passages[0])
 
     result = {}
 
@@ -212,7 +404,7 @@ def normalize_ref(passage):
         result["number"] = int(life_match.group(2))
         return result
 
-    # Handle comma-separated refs: "Vision 3, Similitude 9"
+    # Handle qualified comma refs: "Book 5, Introduction 1", "Matt.~6:13, note"
     if "," in passage:
         parts = [p.strip() for p in passage.split(",")]
         # Parse first part as primary, store all parts for search
@@ -222,6 +414,14 @@ def normalize_ref(passage):
             sub = normalize_ref(part)
             if sub.get("keyword") and sub.get("number"):
                 result["extra_keywords"].append(sub)
+        return result
+
+    # The numeric reading below skips the name and takes the bare section 56,
+    # which located Appian's Syrian Wars 56 at Civil Wars 1.56.
+    part_in_words_match = re.match(r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\s+(\d+)(?:--?\d+)?$", passage)
+    if part_in_words_match:
+        result["keyword"] = part_in_words_match.group(1)
+        result["number"] = int(part_in_words_match.group(2))
         return result
 
     # Handle "Vision 1--4", "Book 1", "Similitude 9" style
@@ -246,9 +446,6 @@ def normalize_ref(passage):
         result["section_end"] = int(range_match.group(2))
     # Remove range suffixes: "1--10" -> "1"
     clean = re.sub(r"--?\d+", "", passage)
-    # Remove semicolons (multiple refs): "1.81; 4.123--125" -> take first
-    if ";" in clean:
-        clean = clean.split(";")[0].strip()
 
     parts = re.findall(r"\d+", clean)
     if len(parts) >= 3:
@@ -285,14 +482,46 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     # pagination used by the citation.
     source_info = SOURCES.get(key, {})
     passage_hints = source_info.get("passage_hints", {})
-    hint_patterns = passage_hints.get(section, []) if section else []
+    hint_patterns = passage_hints.get(_ties_as_spaces(passage).strip()) or (
+        passage_hints.get(section, []) if section else []
+    )
     hint_line = _find_pattern_line(lines, hint_patterns)
     if hint_line is not None:
         return _extract_snippet(lines, hint_line, max_snippet, deep)
     if hints_only:
         return ""
 
-    # Strategy 2: Search for section numbers in common patterns
+    # Strategy 2: Narrow multi-book files to the cited book and three-part
+    # Book.Chapter.Section citations to the cited chapter before searching for
+    # section numbers, so 2.73 in a full.txt does not land on Book 1 section 73
+    # and 5.30.3 does not land on Chapter 1 section 3.
+    search_start, search_end = _narrow_to_book(lines, book) if book else (0, len(lines))
+    scoped_lines = lines[search_start:search_end]
+
+    if chapter:
+        ch_span = _narrow_to_chapter(lines, search_start, search_end, chapter)
+        if ch_span is not None:
+            ch_start, ch_end = ch_span
+            ch_lines = lines[ch_start:ch_end]
+            if section:
+                sec_patterns = _section_patterns(section, ref.get("section_end", section))
+                rel = _find_pattern_line(ch_lines, sec_patterns)
+                if rel is not None:
+                    return _extract_snippet(lines, ch_start + rel, max_snippet, deep)
+            return _extract_snippet(lines, ch_start, max_snippet, deep)
+    elif book and section and (search_start, search_end) == (0, len(lines)):
+        # Single-book texts like suetonius:claudius (full.txt) use bare chapter
+        # headings ("25" followed by "1"); when citing "25.4" (parsed as book=25,
+        # section=4), narrow to chapter 25 if section 4 appears inside it.
+        bare_span = _narrow_to_bare_chapter(lines, search_start, search_end, book)
+        if bare_span is not None:
+            bare_start, bare_end = bare_span
+            body_lines = lines[bare_start + 1 : bare_end]
+            sec_patterns = _section_patterns(section, ref.get("section_end", section))
+            rel = _find_pattern_line(body_lines, sec_patterns)
+            if rel is not None:
+                return _extract_snippet(lines, bare_start + 1 + rel, max_snippet, deep)
+
     search_patterns = []
 
     if keyword and number:
@@ -309,7 +538,7 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
         search_patterns.append(rf"^\s*{number}\s*$")
         search_patterns.append(rf"Chapter\s+{number}\b")
 
-    # Also search for extra_keywords from comma-separated refs
+    # Also search for extra_keywords from qualified comma refs
     for extra in ref.get("extra_keywords", []):
         ek, en = extra.get("keyword"), extra.get("number")
         if ek and en:
@@ -319,23 +548,19 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
             if ord_word:
                 search_patterns.append(rf"{ord_word}\s+{ek}")
 
+    if book and section and not chapter and (search_start, search_end) == (0, len(lines)):
+        registered_pattern = source_info.get("section_pattern", "")
+        has_colon_section = r"(\d+:\d+)" in registered_pattern
+        for candidate in range(section, min(ref.get("section_end", section), section + 50) + 1):
+            if has_colon_section:
+                search_patterns.append(
+                    rf"^\s*{registered_pattern.replace(r'(\d+:\d+)', rf'{book}:{candidate}\b')}"
+                )
+            search_patterns.append(rf"^\s*{book}:{candidate}\b")
+            search_patterns.append(rf"^\s*{book}\.{candidate}\b")
+
     if section:
-        # Common section numbering patterns, tried for the range start first
-        # and then for each later section in the cited range: a chunked text
-        # may only mark a later section of the range.
-        section_end = ref.get("section_end", section)
-        candidates = range(section, min(section_end, section + 50) + 1)
-        for number in candidates:
-            search_patterns.extend([
-                rf"\b{number}\.\s",           # "618. " (Whiston-style numbering)
-                rf"\b{number}\.$",            # "14." at end of line
-                rf"^\s*{number}\s*$",         # "14" on its own line
-                rf"\b{number}\)",             # "618)" numbered paragraphs
-                rf"\[{number}\]",             # "[27]" bracket style
-                rf"§\s*{number}\b",           # "§14"
-                rf"Chapter\s+{number}\b",     # "Chapter 39"
-                rf"Section\s+{number}\b",     # "Section 14"
-            ])
+        search_patterns.extend(_section_patterns(section, ref.get("section_end", section)))
 
     # A bare "Book X" heading match is deliberately not in the pattern list:
     # it says nothing about the cited section, and a truncated or wrong file
@@ -343,23 +568,23 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     # 2.497--507 against a book2.txt that ended at section 65).
 
     if chapter and section:
-        search_patterns.append(rf"Chapter\s+{chapter}")
+        search_patterns.append(rf"Chapter\s+(?:{chapter}|{_roman(chapter)})\b")
 
-    match_line = _find_pattern_line(lines, search_patterns)
+    match_line = _find_pattern_line(scoped_lines, search_patterns)
     if match_line is not None:
-        return _extract_snippet(lines, match_line, max_snippet, deep)
+        return _extract_snippet(lines, search_start + match_line, max_snippet, deep)
 
     # Strategy 3: Broad keyword search for distinctive terms
     # e.g., for Josephus war 4.618, search for "Vespasian" near "618"
     if section and section > 100:
         # For large section numbers, just search for the number
         pattern = rf"\b{section}\b"
-        match_line = _find_pattern_line(lines, [pattern], flags=0)
+        match_line = _find_pattern_line(scoped_lines, [pattern], flags=0)
         if match_line is not None:
             before, after = (3, 20) if deep else (1, 3)
             return _extract_snippet(
                 lines,
-                match_line,
+                search_start + match_line,
                 max_snippet,
                 deep,
                 before=before,
@@ -374,15 +599,107 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     # anchor, so the review reads from a stated nearby point rather than
     # taking the snippet as the section itself.
     if section:
-        anchor = _nearest_preceding_marker(lines, section)
+        anchor = _nearest_preceding_marker(scoped_lines, section)
         if anchor is not None:
             marker, index = anchor
             snippet = _extract_snippet(
-                lines, index, max_snippet, deep, after=40 if deep else 12
+                lines, search_start + index, max_snippet, deep, after=40 if deep else 12
             )
             return f"(from the chunk marked [{marker}]) {snippet}"
 
     return ""
+
+
+def _section_patterns(section, section_end):
+    """Common section numbering patterns for a section or short range."""
+    patterns = []
+    candidates = range(section, min(section_end, section + 50) + 1)
+    for number in candidates:
+        patterns.extend([
+            rf"\b{number}\.\s",           # "618. " (Whiston-style numbering)
+            rf"\b{number}\.$",            # "14." at end of line
+            rf"^\s*{number}\s*$",         # "14" on its own line
+            rf"\b{number}\)",             # "618)" numbered paragraphs
+            rf"\[{number}\]",             # "[27]" bracket style
+            rf"§\s*{number}\b",           # "§14"
+            rf"Chapter\s+{number}\b",     # "Chapter 39"
+            rf"Section\s+{number}\b",     # "Section 14"
+        ])
+    return patterns
+
+
+def _narrow_to_book(lines, book):
+    """Return (start, end) line bounds for the cited book in a multi-book text.
+
+    Takes the last matching BOOK heading so a table of contents at the top of
+    the file does not capture the slice. Returns (0, len(lines)) when the file
+    carries no matching book heading.
+    """
+    target = re.compile(rf"^\s*BOOK\s+(?:{book}|{_roman(book)})\b", re.IGNORECASE)
+    any_book = re.compile(r"^\s*BOOK\s+(?:\d+|[IVXLCDM]+)\b", re.IGNORECASE)
+    matches = [i for i, line in enumerate(lines) if target.match(line)]
+    if not matches:
+        return 0, len(lines)
+    start = matches[-1]
+    for i in range(start + 1, len(lines)):
+        if any_book.match(lines[i]):
+            return start, i
+    return start, len(lines)
+
+
+def _narrow_to_chapter(lines, start, end, chapter):
+    """Return (ch_start, ch_end) for Chapter N / Roman N inside lines[start:end],
+    or None if no chapter heading matches."""
+    target = re.compile(rf"^\s*Chapter\s+(?:{chapter}|{_roman(chapter)})\b", re.IGNORECASE)
+    any_chapter = re.compile(r"^\s*Chapter\s+(?:\d+|[IVXLCDM]+)\b", re.IGNORECASE)
+    matches = [i for i in range(start, end) if target.match(lines[i])]
+    if not matches:
+        return None
+    ch_start = matches[-1]
+    for i in range(ch_start + 1, end):
+        if any_chapter.match(lines[i]):
+            return ch_start, i
+    return ch_start, end
+
+
+def _is_lacuscurtius_footnote_line(lines, index):
+    """Return True when lines[index] is a bare LacusCurtius footnote number.
+
+    Bill Thayer's LacusCurtius pages place U+2060 (word joiner) before inline
+    footnote superscripts and a floral heart bullet (U+2766, or its UTF-8/Latin-1
+    mojibake) before endnote numbers, so clean_html_to_text() puts each footnote
+    number on its own line immediately after one of those markers.
+    """
+    if index <= 0 or not lines[index].strip().isdigit():
+        return False
+    prev = lines[index - 1]
+    return prev.endswith("\u2060") or prev.strip() in ("\u2766", "â\x9d¦")
+
+
+def _narrow_to_bare_chapter(lines, start, end, chapter):
+    """Return (ch_start, ch_end) for a bare LacusCurtius chapter heading
+    ('<chapter>' followed immediately by '1') inside lines[start:end], or None."""
+    target = str(chapter)
+    ch_start = None
+    for i in range(start, end - 1):
+        if (
+            lines[i].strip() == target
+            and lines[i + 1].strip() == "1"
+            and not _is_lacuscurtius_footnote_line(lines, i)
+        ):
+            ch_start = i
+            break
+    if ch_start is None:
+        return None
+    for i in range(ch_start + 2, end - 1):
+        if (
+            lines[i].strip().isdigit()
+            and int(lines[i].strip()) > chapter
+            and lines[i + 1].strip() == "1"
+            and not _is_lacuscurtius_footnote_line(lines, i)
+        ):
+            return ch_start, i
+    return ch_start, end
 
 
 # A chunk marker more than this far before the cited section is treated as
@@ -424,7 +741,10 @@ def _nearest_preceding_marker(lines, section):
 def _find_pattern_line(lines, patterns, flags=re.IGNORECASE):
     """Return the first line index matching the first applicable pattern."""
     for pattern in patterns:
+        is_bare_number = bool(re.fullmatch(r"\^\\s\*\d+\\s\*\$", pattern))
         for index, line in enumerate(lines):
+            if is_bare_number and _is_lacuscurtius_footnote_line(lines, index):
+                continue
             if re.search(pattern, line, flags):
                 return index
     return None
@@ -473,6 +793,29 @@ def _ordinal(n):
     return _ORDINALS.get(n, "")
 
 
+def locate_passage(key, passage, source_files, deep=False):
+    """Return the first file holding passage and its snippet, or (None, "").
+
+    Registered hints pin the exact passage, so they are tried across every
+    file of the source before section numbers are tried in source_files: a
+    bare number matching in an earlier file must not win over the hinted
+    passage in a later one, as footnote marker 44 in book15.txt would win
+    over Annals 15.44 in book15b.txt. A hinted passage may also sit in a file
+    outside the cited book's number when the source's page split does not
+    follow the citation's edition numbering (cassiusdio 66.15 sits on the
+    "65" page).
+    """
+    for hints_only, files in ((True, find_source_files(key)), (False, source_files)):
+        for fpath in files:
+            text = fpath.read_text(encoding="utf-8", errors="replace")
+            snippet = search_passage_in_text(
+                text, passage, key, deep=deep, hints_only=hints_only
+            )
+            if snippet:
+                return fpath, snippet
+    return None, ""
+
+
 def verify_citation(citation, deep=False):
     """Verify a single citation against downloaded sources."""
     key = citation.key
@@ -483,10 +826,52 @@ def verify_citation(citation, deep=False):
         return
 
     source_info = SOURCES[key]
+    sub_passages = split_passages(citation.passage)
+
+    # Multi-passage citations ("\cite[18.159; 19.276--277]{josephus:ant}",
+    # "\cite[7.20, 7.22]{hippolytus:refutatio}") locate each sub-passage
+    # independently so later passages are never dropped and range ends never
+    # leak across separators.
+    if len(sub_passages) > 1:
+        all_files = find_source_files(key)
+        if not all_files:
+            if source_info["category"] == MODERN:
+                citation.status = "MODERN"
+                citation.snippet = f"See sources/modern/README.md — {source_info.get('obtain', '')}"
+            else:
+                citation.status = "NO_SOURCE"
+            return
+
+        located_snippets = []
+        missing_passages = []
+        for sub in sub_passages:
+            sub_ref = normalize_ref(sub)
+            sub_files = find_source_files(key, ref=sub_ref)
+            fpath, snippet = locate_passage(key, sub, sub_files, deep=deep)
+            if fpath:
+                located_snippets.append(f"[{sub} — {fpath.name}] {snippet}")
+            else:
+                missing_passages.append(sub)
+
+        if not missing_passages:
+            citation.status = "LOCATED"
+            citation.snippet = "\n\n".join(located_snippets)
+            return
+
+        citation.status = "NOT_FOUND"
+        missing_str = ", ".join(missing_passages)
+        header = f"Passage(s) not located: {missing_str}."
+        if located_snippets:
+            citation.snippet = f"{header}\n\n" + "\n\n".join(located_snippets)
+        else:
+            citation.snippet = f"Searched {len(all_files)} file(s). {header}"
+        return
+
+    single_passage = sub_passages[0] if sub_passages else ""
 
     # Modern works: check if downloaded text exists, otherwise mark as MODERN
     if source_info["category"] == MODERN:
-        ref = normalize_ref(citation.passage) if citation.passage else None
+        ref = normalize_ref(single_passage) if single_passage else None
         source_files = find_source_files(key, ref=ref)
         if not source_files:
             citation.status = "MODERN"
@@ -495,35 +880,23 @@ def verify_citation(citation, deep=False):
         # Has downloaded text — fall through to normal verification
 
     # Find downloaded files (prioritize matching book file)
-    ref = normalize_ref(citation.passage) if citation.passage else None
+    ref = normalize_ref(single_passage) if single_passage else None
     source_files = find_source_files(key, ref=ref)
     if not source_files:
         citation.status = "NO_SOURCE"
         return
 
     # If no passage specified, just confirm source exists
-    if not citation.passage:
+    if not single_passage:
         citation.status = "NO_PASSAGE"
         citation.snippet = f"Source downloaded ({len(source_files)} files). No specific passage to verify."
         return
 
-    # Search for passage in downloaded texts. Registered hints pin the exact
-    # passage, so try them across every file of the source before falling
-    # back to section numbers: a bare number matching in an earlier file
-    # must not win over the hinted passage in a later one, and a hinted
-    # passage may sit in a file outside the cited book's number when the
-    # source's page split does not follow the citation's edition numbering
-    # (cassiusdio 66.15 sits on the "65" page).
-    for hints_only, files in ((True, find_source_files(key)), (False, source_files)):
-        for fpath in files:
-            text = fpath.read_text(encoding="utf-8", errors="replace")
-            snippet = search_passage_in_text(
-                text, citation.passage, key, deep=deep, hints_only=hints_only
-            )
-            if snippet:
-                citation.status = "LOCATED"
-                citation.snippet = f"[{fpath.name}] {snippet}"
-                return
+    fpath, snippet = locate_passage(key, single_passage, source_files, deep=deep)
+    if fpath:
+        citation.status = "LOCATED"
+        citation.snippet = f"[{fpath.name}] {snippet}"
+        return
 
     citation.status = "NOT_FOUND"
     citation.snippet = f"Searched {len(source_files)} file(s). Passage '{citation.passage}' not located."
@@ -575,8 +948,8 @@ def generate_report(citations, output_path):
         "",
     ])
 
-    # Detailed results by chapter
-    for chapter_file in sorted(by_chapter.keys()):
+    # Detailed results by chapter (in book order: preface, chapters, epilogue)
+    for chapter_file in sorted(by_chapter.keys(), key=manuscript_sort_key):
         chapter_cites = by_chapter[chapter_file]
         lines.append(f"## {chapter_file}")
         lines.append("")
@@ -598,9 +971,10 @@ def generate_report(citations, output_path):
             lines.append("")
 
             if c.snippet:
+                snippet_cap = 500 * max(1, len(split_passages(c.passage)))
                 lines.append(f"**Detail:**")
                 lines.append(f"```")
-                lines.append(c.snippet[:500])
+                lines.append(c.snippet[:snippet_cap])
                 lines.append(f"```")
                 lines.append("")
 
@@ -655,7 +1029,7 @@ def _source_description(citation):
         return _html_escape(f"Source downloaded but passage not located.\n\n{citation.snippet}")
 
     if citation.status == "NO_SOURCE":
-        return _html_escape(f"Source not yet downloaded.\nRun: poetry run python scripts/download_sources.py")
+        return _html_escape(f"Source not yet downloaded.\nRun: uv run python scripts/download_sources.py")
 
     return _html_escape(f"Unknown key: {citation.key}")
 
@@ -708,9 +1082,9 @@ def generate_review_report(citations, output_path):
     html_parts.append(f"<tr><td><strong>TOTAL</strong></td><td><strong>{len(citations)}</strong></td><td></td></tr>")
     html_parts.append("</table></div>")
 
-    # Citations by chapter
+    # Citations by chapter (in book order: preface, chapters, epilogue)
     entry_num = 0
-    for chapter_file in sorted(by_chapter.keys()):
+    for chapter_file in sorted(by_chapter.keys(), key=manuscript_sort_key):
         chapter_cites = by_chapter[chapter_file]
         html_parts.append(f'<h2 class="chapter-heading">{_html_escape(chapter_file)}</h2>')
 
@@ -795,9 +1169,9 @@ HTML_REPORT_HEAD = """\
 <div class="process">
 <h2>Three-Step Verification Process</h2>
 <ol>
-<li><strong>Download</strong> (automated) &mdash; <code>poetry run python scripts/download_sources.py</code> fetches
+<li><strong>Download</strong> (automated) &mdash; <code>uv run python scripts/download_sources.py</code> fetches
     all public-domain source texts to <code>sources/</code>. Anyone can reproduce this step.</li>
-<li><strong>Extract &amp; Present</strong> (automated) &mdash; <code>poetry run python scripts/verify_citations.py --review</code>
+<li><strong>Extract &amp; Present</strong> (automated) &mdash; <code>uv run python scripts/verify_citations.py --review</code>
     extracts every <code>\\cite</code> command, locates the referenced passage in the downloaded text, and
     generates this side-by-side report. Left column = what the manuscript claims. Right column = what the
     source says (the actual passage for specific citations, or source metadata for general references).</li>
@@ -810,7 +1184,6 @@ HTML_REPORT_HEAD = """\
 <strong>Why not automate step 3?</strong> Keyword overlap and string similarity give false confidence.
 A passage can share every keyword with a claim and still misrepresent it, or share no keywords and
 accurately convey the meaning. Semantic accuracy requires judgment, not string matching.
-See <code>docs/PM_0001_citation-verification-locate-and-present-not-score.md</code>.
 </div>
 </div>
 """
@@ -842,17 +1215,17 @@ def main():
     )
     args = parser.parse_args()
 
-    # Find chapter files
+    # Find manuscript files (preface, chapters, epilogue in book order)
     if args.chapter:
         tex_files = list(PROJECT_ROOT.glob(f"chapter{args.chapter}.tex"))
         if not tex_files:
             print(f"ERROR: chapter{args.chapter}.tex not found")
             sys.exit(1)
     else:
-        tex_files = sorted(PROJECT_ROOT.glob("chapter*.tex"))
+        tex_files = collect_manuscript_files()
 
     if not tex_files:
-        print("ERROR: No chapter*.tex files found")
+        print("ERROR: No manuscript .tex files found")
         sys.exit(1)
 
     print("=" * 70)
@@ -923,7 +1296,7 @@ def main():
         print(f"\nWARNING: {unknown} citation(s) have unknown bibliography keys!")
     if no_source > 0:
         print(f"\nINFO: {no_source} source(s) not yet downloaded. "
-              f"Run: poetry run python scripts/download_sources.py")
+              f"Run: uv run python scripts/download_sources.py")
 
     return 0
 

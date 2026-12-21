@@ -94,6 +94,13 @@ SOURCES = {
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0078",
         },
+        # Book 15 is split across two pages: book15.txt holds chapters 1-32 and
+        # book15b.txt chapters 33-47. The book-number search reaches book15.txt
+        # first and stops on footnote marker 44 in chapter 25, so the hint pins
+        # 15.44 to the second page.
+        "passage_hints": {
+            "15.44": [r"whom the crowd styled Christians"],
+        },
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
@@ -176,6 +183,7 @@ SOURCES = {
         },
         "section_pattern": r"(?:Letter\s+\d+|\b(\d+)\.\s)",
         "passage_hints": {
+            52: [r"Praeivimus", r"servasti"],
             96: [r"Cognitionibus", r"Christianis\s+interfui"],
             97: [r"Conquirendi"],
         },
@@ -196,6 +204,7 @@ SOURCES = {
             "alexander_5": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Alexander*/8.html",
             "pompey": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Pompey*.html",
             "lysander": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Lysander*.html",
+            "sulla": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Sulla*.html",
         },
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0002",
@@ -206,6 +215,7 @@ SOURCES = {
         # cite is to the Life of Alexander.
         "passage_hints": {
             27: [r"salutation from the god as from a father"],
+            "Lysander 28.4": [r"spring called Cissusa"],
         },
     },
 
@@ -266,7 +276,7 @@ SOURCES = {
         },
         "section_pattern": r"\b(\d+)\b",
         "passage_hints": {
-            2: [r"a fountain of wine, of unusually sweet fragrance"],
+            "3.66.2": [r"a fountain of wine,", r"of unusually sweet fragrance"],
             11: [r"horns on her head", r"the moon is crescent-shaped"],
             22: [r"vow never to marry another man"],
             27: [r"queen of every land", r"mother of Horus the king"],
@@ -346,8 +356,12 @@ SOURCES = {
         "translation": "Richard M. Gummere (Loeb, 1917-1925)",
         "urls": {
             "full": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_101",
+            "letter90": "https://en.wikisource.org/wiki/Moral_letters_to_Lucilius/Letter_90",
         },
-        "note": "Downloading Epistle 101 (the cited one). Gummere translation on Wikisource.",
+        "note": "Downloading Epistles 101 and 90 (the cited ones). Gummere translation on Wikisource.",
+        "passage_hints": {
+            "90.14": [r"drink water from the hollow of his hand"],
+        },
         "section_pattern": r"(?:Letter\s+\d+|Epistle\s+\d+|\b(\d+)\.\s)",
     },
 
@@ -452,6 +466,23 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
     },
 
+    "quintilian:institutio": {
+        "title": "Institutio Oratoria",
+        "author": "Marcus Fabius Quintilianus",
+        "category": ANCIENT,
+        "translation": "H. E. Butler (Loeb, 1920-1922)",
+        "urls": {
+            "book4": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/4A*.html",
+            "book9": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Quintilian/Institutio_Oratoria/9C*.html",
+        },
+        "note": "LacusCurtius. Downloading the preface and chapter 1 of book 4 and chapter 3 of book 9 (the cited ones).",
+        "passage_hints": {
+            "4.pr.2": [r"Domitianus Augustus has entrusted me"],
+            "9.3.46": [r"another book of the orations against Catiline"],
+        },
+        "section_pattern": r"\b(\d+)\s",
+    },
+
     # --- Egyptian Primary Texts ---
 
     "pyramidtexts": {
@@ -472,8 +503,8 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "R. O. Faulkner (1973-1978)",
         "urls": {
-            "vol1": "https://archive.org/stream/TheAncientEgyptianCoffin1/The%20ancient%20Egyptian%20coffin1_djvu.txt",
-            "vol3": "https://archive.org/stream/TheAncientEgyptianCoffin1/The_ancient_Egyptian%20coffin%20texts3_djvu.txt",
+            "vol1": "https://archive.org/download/TheAncientEgyptianCoffin1/The%20ancient%20Egyptian%20coffin1_djvu.txt",
+            "vol3": "https://archive.org/download/TheAncientEgyptianCoffin1/The_ancient_Egyptian%20coffin%20texts3_djvu.txt",
         },
         "note": "Archive.org DjVu text of Faulkner translation. Vol 1: Spells 1-354, Vol 3: Spells 788-1185. "
                 "Spells 80 and 335 in vol1, Spell 1130 in vol3.",
@@ -516,6 +547,39 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
     },
 
+    "dailyritual:amun": {
+        "title": "Daily Temple Ritual of Amun (Papyrus Berlin 3055)",
+        "author": "Ancient Egyptian",
+        "category": ANCIENT,
+        "translation": "Alexandre Moret, Le rituel du culte divin journalier en Égypte (1902)",
+        "urls": {
+            "full": "https://archive.org/download/lerituelduculted00more/lerituelduculted00more_djvu.txt",
+        },
+        "note": "Archive.org DjVu text of Alexandre Moret (1902), Annales du Musée Guimet 14, editing and translating Papyrus Berlin 3055 (Karnak, 22nd Dynasty).",
+        "section_pattern": r"(?:^|\n)\s*(\d+)\.\s*\(",
+        "passage_hints": {
+            9: [r"c['’]est\s+le\s+roi\s+qui\s+m['’]envoie"],
+            11: [r"je\s+marche\.\s+C['’]est\s+le\s+roi\s+qui\s+m['’]envoie"],
+            "9, 11": [r"c['’]est\s+le\s+roi\s+qui\s+m['’]envoie"],
+        },
+    },
+
+    "rosetta:decree": {
+        "title": "Decree of Memphis (Rosetta Stone, OGIS 90)",
+        "author": "Ptolemaic Priests of Memphis",
+        "category": ANCIENT,
+        "translation": "C. Andrews (Greek text: Dittenberger, OGIS 90)",
+        "urls": {
+            "full": "https://www.attalus.org/egypt/rosettastone.html",
+        },
+        "note": "Attalus.org English translation of the Greek section of the Rosetta Stone (BM EA 24, 196 BC, OGIS 90).",
+        "section_pattern": r"\{(\d+)",
+        "passage_hints": {
+            "line 3": [r"the living image of"],
+            3: [r"the living image of"],
+        },
+    },
+
     # --- Additional Ancient Sources ---
 
     "livy:aburbe": {
@@ -540,6 +604,11 @@ SOURCES = {
             "vespasian": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Vespasian*.html",
             "titus": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Titus*.html",
             "nero": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Suetonius/12Caesars/Nero*.html",
+        },
+        # Within nero.txt the bare number 16 first matches a footnote marker,
+        # so the hint pins Nero 16 to the sentence on the Christians in 16.2.
+        "passage_hints": {
+            "Nero 16": [r"Punishment was inflicted on the Christians"],
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -684,6 +753,26 @@ SOURCES = {
         },
     },
 
+    "phaedrus:fables": {
+        "title": "Fables",
+        "author": "Phaedrus",
+        "category": ANCIENT,
+        "translation": "Henry Thomas Riley (London: George Bell & Sons, 1887)",
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/25512/pg25512.txt",
+        },
+        "note": "Project Gutenberg eBook 25512: Riley's prose translation, "
+                "followed by Christopher Smart's verse translation. Fable 1.2, "
+                "The Frogs asking for a King, has Aesop answer the Athenians' "
+                "complaint of servitude under Pisistratus with a fable. Riley's "
+                "note to Fable 1.2 dates the first two books to the time of "
+                "Augustus and Tiberius.",
+        "section_pattern": r"(?:BOOK\s+[IVXLC]+|FABLE\s+[IVXLC]+)",
+        "passage_hints": {
+            "1.2": [r"Athenians\s+were\s+lamenting"],
+        },
+    },
+
     "aristotle:poetics": {
         "title": "Poetics",
         "author": "Aristotle",
@@ -806,7 +895,7 @@ SOURCES = {
     # --- More Greco-Roman ---
 
     "appian:romanhistory": {
-        "title": "Roman History (Civil Wars)",
+        "title": "Roman History (Civil Wars, Syrian Wars)",
         "author": "Appian of Alexandria",
         "category": ANCIENT,
         "translation": "Horace White (Loeb, 1912-1913)",
@@ -816,9 +905,18 @@ SOURCES = {
             "civilwars3": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/3*.html",
             "civilwars4": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/4*.html",
             "civilwars5": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Appian/Civil_Wars/5*.html",
+            # LacusCurtius has no Syrian Wars.
+            "syrianwars_12": "https://www.livius.org/sources/content/appian/appians-histories?level=12.12",
         },
-        "note": "LacusCurtius. White translation. Civil Wars books 1-5.",
+        "note": "LacusCurtius for Civil Wars books 1-5, Livius for Syrian Wars 56-60. White translation.",
         "section_pattern": r"\b(\d+)\.\s",
+        # A bare "56" lands on the list of section numbers above the Livius
+        # text. The text itself marks the section "[11.56]", a marker the
+        # section search does not read, so each cited section of this page
+        # needs a hint of its own.
+        "passage_hints": {
+            "Syrian Wars 56": [r"ruler of a larger part of his dominions"],
+        },
     },
 
     "diogenes:lives": {
@@ -830,6 +928,12 @@ SOURCES = {
             "full": "https://www.gutenberg.org/files/57342/57342-h/57342-h.htm",
         },
         "note": "Project Gutenberg. All 10 books. Citation [7.134-147] = Book VII (Zeno/Stoics).",
+        "passage_hints": {
+            "6.37": [r"child drinking out of its hands"],
+            "6.38": [r"Houseless and citiless"],
+            "6.58": [r"reproached for eating in"],
+            "6.61": [r"eating his dinner in the market-place"],
+        },
         "section_pattern": r"\b(\d+)\.\s",
     },
 
@@ -839,7 +943,7 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "F. C. Conybeare (Loeb, 1912)",
         "urls": {
-            "full": "https://archive.org/stream/PhilostratusLifeOfApolloniusOfTyanaConybeareLoebEnglishBooks18Combined/Philostratus,+Life+of+Apollonius+of+Tyana+(Conybeare+Loeb)+English+books+1-8+combined_djvu.txt",
+            "full": "https://archive.org/download/PhilostratusLifeOfApolloniusOfTyanaConybeareLoebEnglishBooks18Combined/Philostratus,%20Life%20of%20Apollonius%20of%20Tyana%20(Conybeare%20Loeb)%20English%20books%201-8%20combined_djvu.txt",
         },
         "note": "Archive.org DjVu text. Conybeare translation. All 8 books.",
         "section_pattern": r"\b(\d+)\.\s",
@@ -870,7 +974,7 @@ SOURCES = {
         },
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
-            34: [r"Theopompus of Chios relates that the vine was discovered"],
+            34: [r"three empty cauldrons", r"Theopompus of Chios relates"],
         },
     },
 
@@ -887,6 +991,22 @@ SOURCES = {
             1: [r"Auctores seditionis et tumultus"],
         },
         "note": "5.22.1 = Digest 48.19.38.2, where Justinian's compilers replace crux with furca.",
+    },
+
+    "codex:theodosianus": {
+        "title": "Codex Theodosianus",
+        "author": "Theodosius II",
+        "category": ANCIENT,
+        "translation": "Latin text (The Latin Library, Mommsen-Krueger edition)",
+        "urls": {
+            "book16": "https://www.thelatinlibrary.com/theodosius/theod16.shtml",
+        },
+        "section_pattern": r"CTh\.16\.\d+\.(\d+)",
+        "passage_hints": {
+            "16.1.2": [r"CTh\.16\.1\.2pr\."],
+            "16.5.1": [r"CTh\.16\.5\.1\b"],
+            "16.5.6": [r"CTh\.16\.5\.6pr\."],
+        },
     },
 
     # --- Additional Philo ---
@@ -1055,6 +1175,23 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
     },
 
+    "eutropius:breviarium": {
+        "title": "Abridgment of Roman History (Breviarium ab urbe condita)",
+        "author": "Eutropius",
+        "category": ANCIENT,
+        "translation": "John Selby Watson (George Bell and Sons, 1886)",
+        "urls": {
+            "full": "https://www.tertullian.org/fathers/eutropius_breviarium_2_text.htm",
+        },
+        # Watson numbers each book's chapters in Roman numerals ("IV. At this time
+        # LICINIUS"), which the Arabic section patterns never match. Footnote 81
+        # breaks 10.4 across lines, so the hint names the line holding the bridge.
+        "section_pattern": r"(?:BOOK\s+[IVXLC]+|\b([IVXLC]+)\.\s)",
+        "passage_hints": {
+            "10.4": [r"at the Milvian bridge, and made himself master of Italy"],
+        },
+    },
+
     # =========================================================================
     #  PATRISTIC SOURCES (Church Fathers & Early Christian Literature)
     # =========================================================================
@@ -1066,6 +1203,10 @@ SOURCES = {
         "translation": "Roberts-Donaldson (ANF Vol. 1, 1885)",
         "urls": {
             "full": "https://www.newadvent.org/fathers/1010.htm",
+        },
+        "passage_hints": {
+            "25:1--5": [r"^Chapter 25\."],
+            "25:3--4": [r"it places them on the altar of the sun"],
         },
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
@@ -1220,6 +1361,9 @@ SOURCES = {
             "book10": "https://www.newadvent.org/fathers/250110.htm",
         },
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "3.11": [r"Chapter 11\. Symeon rules the Church of Jerusalem"],
+        },
     },
 
     "eusebius:vita": {
@@ -1234,6 +1378,21 @@ SOURCES = {
             "book4": "https://www.newadvent.org/fathers/25024.htm",
         },
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
+    },
+
+    "eusebius:pe": {
+        "title": "Praeparatio Evangelica (Preparation for the Gospel)",
+        "author": "Eusebius of Caesarea",
+        "category": PATRISTIC,
+        "translation": "E. H. Gifford (1903)",
+        "urls": {
+            "book11": "https://www.tertullian.org/fathers/eusebius_pe_11_book11.htm",
+        },
+        "note": "Gifford 1903 translation on tertullian.org (public domain). Book 11 chapter 18 preserves Numenius's On the Good fragments.",
+        "passage_hints": {
+            "11.18": [r"free from all kinds of work and reigns as king", r"^\s*CHAPTER\s+XVIII\s*$"],
+        },
+        "section_pattern": r"(?:CHAPTER\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
     "hildesheim:trium": {
@@ -1338,15 +1497,31 @@ SOURCES = {
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "justinmartyr:secondapology": {
+        "title": "Second Apology",
+        "author": "Justin Martyr",
+        "category": PATRISTIC,
+        "translation": "Marcus Dods and George Reith (ANF Vol. 1, 1885)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/0127.htm",
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+    },
+
     "justinmartyr:trypho": {
         "title": "Dialogue with Trypho",
         "author": "Justin Martyr",
         "category": PATRISTIC,
         "translation": "Marcus Dods and George Reith (ANF Vol. 1, 1885)",
         "urls": {
+            "chapters1_9": "https://www.newadvent.org/fathers/01281.htm",
             "full": "https://www.newadvent.org/fathers/01287.htm",
         },
-        "note": "Chapters 89-108 (second part). Mary-Eve typology at Chapter 100.",
+        "first_and_last_paragraph_by_page": {
+            "chapters1_9": (1, 9),
+            "full": (89, 108),
+        },
+        "note": "Chapters 1-9 (Justin's philosophical schooling, Ch. 2-8) and 89-108 (Mary-Eve typology, Ch. 100).",
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
@@ -1483,6 +1658,27 @@ SOURCES = {
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "lactantius:mortibus": {
+        "title": "De Mortibus Persecutorum (Of the Manner in Which the Persecutors Died)",
+        "author": "Lactantius",
+        "category": PATRISTIC,
+        "translation": "William Fletcher (ANF Vol. 7, 1886)",
+        "urls": {
+            "english": "https://www.newadvent.org/fathers/0705.htm",
+            "latin": "https://www.thelatinlibrary.com/lactantius/demort.shtml",
+        },
+        # Fletcher's text numbers chapters only ("Chapter 44."), so a bare 44.5
+        # would land on Chapter 5; the dream and the shields of 44.5--6 are
+        # located by the dream's opening words in Fletcher and in the Latin.
+        "passage_hints": {
+            "44.5--6": [
+                r"Constantine was directed in a",
+                r"Commonitus est in quiete Constantinus",
+            ],
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\[(\d+)\])",
+    },
+
     "sulpicius:chronica": {
         "title": "Chronica (Sacred History)",
         "author": "Sulpicius Severus",
@@ -1528,6 +1724,34 @@ SOURCES = {
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
+    "basil:holyspirit": {
+        "title": "De Spiritu Sancto (On the Holy Spirit)",
+        "author": "Basil of Caesarea",
+        "category": PATRISTIC,
+        "translation": "Blomfield Jackson (NPNF Ser. 2, Vol. 8, 1895)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/3203.htm",
+        },
+        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "27.66": [r"^66\.\s+Of the beliefs and practices"],
+        },
+    },
+
+    "cyril:procatechesis": {
+        "title": "Procatechesis (Prologue to the Catechetical Lectures)",
+        "author": "Cyril of Jerusalem",
+        "category": PATRISTIC,
+        "translation": "Edwin Hamilton Gifford (NPNF Ser. 2, Vol. 7, 1894)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/310100.htm",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            "12": [r"^12\.\s+When, therefore, the Lecture"],
+        },
+    },
+
     # --- Additional Patristic & Apocryphal Sources ---
 
     "barnabas:epistle": {
@@ -1538,7 +1762,7 @@ SOURCES = {
         "urls": {
             "full": "https://www.earlychristianwritings.com/text/barnabas-lightfoot.html",
         },
-        "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
+        "section_pattern": r"Barnabas\s+(\d+:\d+)",
     },
 
     "socrates:he": {
@@ -1547,7 +1771,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "A. C. Zenos (NPNF Ser. 2, Vol. 2, 1890)",
         "urls": {
-            "full": "https://archive.org/stream/selectlibraryofn02scha/selectlibraryofn02scha_djvu.txt",
+            "full": "https://archive.org/download/selectlibraryofn02scha/selectlibraryofn02scha_djvu.txt",
         },
         "note": "Archive.org DjVu text of NPNF Ser. 2, Vol. 2. Contains Socrates + Sozomen.",
         "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
@@ -1571,13 +1795,16 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "J. H. MacMahon (ANF Vol. 5, 1886)",
         "urls": {
+            "book7": "https://www.newadvent.org/fathers/050107.htm",
             "book9": "https://www.newadvent.org/fathers/050109.htm",
         },
-        "note": "Greek 9.9 (Heraclitus fragments B1, B50) is ANF Book IX, chapter 4; "
+        "note": "Greek 7.22 (Basilides quoting John 1:9) is ANF Book VII, chapter 10. "
+                "Greek 9.9 (Heraclitus fragments B1, B50) is ANF Book IX, chapter 4; "
                 "ANF renders logos as 'Reason'.",
         "section_pattern": r"Chapter\s+(\d+)",
         "passage_hints": {
             9: [r"which always exists"],
+            22: [r"which lights every man that comes into the world"],
         },
     },
 
@@ -1626,7 +1853,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "Milton S. Terry (1890)",
         "urls": {
-            "full": "https://archive.org/stream/sibyllineoracle00terrgoog/sibyllineoracle00terrgoog_djvu.txt",
+            "full": "https://archive.org/download/sibyllineoracle00terrgoog/sibyllineoracle00terrgoog_djvu.txt",
         },
         "note": "Archive.org DjVu text. Terry verse translation. All 14 books.",
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|\b(\d+)\b)",
@@ -1703,7 +1930,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "Louise Ropes Loomis (Columbia UP, 1916)",
         "urls": {
-            "full": "https://archive.org/stream/bookofpopesliber00loom/bookofpopesliber00loom_djvu.txt",
+            "full": "https://archive.org/download/bookofpopesliber00loom/bookofpopesliber00loom_djvu.txt",
         },
         "note": "Public domain. Loomis 1916 translation covers through Gregory I (590-604 CE).",
     },
@@ -1715,6 +1942,9 @@ SOURCES = {
         "translation": "Andrew Smith (attalus.org)",
         "urls": {
             "full": "https://www.attalus.org/translate/barbari.html",
+        },
+        "passage_hints": {
+            86: [r"Bithisarea,?\s+Melichior\s+and\s+Gathaspa"],
         },
         "note": (
             "Public domain. Latin translation of a lost Greek chronicle composed by an "
@@ -1729,7 +1959,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "Latin text, Migne PL 94",
         "urls": {
-            "pl94": "https://archive.org/stream/patrologiaecurs94unkngoog/patrologiaecurs94unkngoog_djvu.txt",
+            "pl94": "https://archive.org/download/patrologiaecurs94unkngoog/patrologiaecurs94unkngoog_djvu.txt",
         },
         "note": (
             "Public domain. Transmitted among Bede's works but not by him. Describes each "
@@ -1744,7 +1974,7 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "Greek text with Latin, ed. Immanuel Bekker (CSHB, Bonn, 1839)",
         "urls": {
-            "bonn": "https://archive.org/stream/deofficialibusp01bekkgoog/deofficialibusp01bekkgoog_djvu.txt",
+            "bonn": "https://archive.org/download/deofficialibusp01bekkgoog/deofficialibusp01bekkgoog_djvu.txt",
         },
         "note": (
             "Public domain. Fourteenth-century Byzantine court manual; its coronation "
@@ -1796,6 +2026,27 @@ SOURCES = {
             "the-consecration-of-the-coronation-oil . Names the oil 'Chrism oil' and "
             "records its consecration at the Church of the Holy Sepulchre in Jerusalem by "
             "Patriarch Theophilos III and Archbishop Hosam Naoum."
+        ),
+    },
+
+    "dai:baalbek-quarry-2014": {
+        "title": "Libanesisch-deutsches Forscherteam entdeckt weltweit größten antiken Steinblock in Baalbek",
+        "author": "Deutsches Archäologisches Institut",
+        "category": MODERN,
+        "year": 2014,
+        "publisher": "Informationsdienst Wissenschaft (idw), press release of 21 November 2014",
+        "obtain": (
+            "Press release of 21 November 2014, in German, free to read at "
+            "https://idw-online.de/de/news614672 ."
+        ),
+        "urls": {
+            "full": "https://idw-online.de/de/news614672",
+        },
+        "note": (
+            "The institute's report, in German, of its summer 2014 excavation in the Baalbek quarry: "
+            "the Hajjar al-Hibla (Stone of the Pregnant Woman) calculated at just under 1,000 tonnes, "
+            "and the block found beside and beneath it at about 1,650 tonnes, the largest stone block "
+            "known from antiquity. It does not name the Trilithon."
         ),
     },
 
@@ -1903,6 +2154,72 @@ SOURCES = {
         ),
     },
 
+    "schaff:hcc1": {
+        "title": "History of the Christian Church, Vol. I: Apostolic Christianity, "
+                 "A.D. 1-100 (third revision)",
+        "author": "Philip Schaff",
+        "category": MODERN,
+        "year": 1889,
+        "publisher": "Charles Scribner's Sons",
+        "urls": {
+            "full": "https://archive.org/download/historyofchrist01scha/"
+                    "historyofchrist01scha_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            240: [r"so\s+generally\s+understood\s+throughout\s+the"],
+        },
+        "note": "Public domain. Section 24, The Miracle of Pentecost, p. 240: the "
+                "Greek language was so generally understood throughout the Roman "
+                "empire that the apostles scarcely needed any other, and all the "
+                "writers of the New Testament used it.",
+    },
+
+    "schaff:hcc2": {
+        "title": "History of the Christian Church, Vol. II: Ante-Nicene Christianity, "
+                 "A.D. 100-325",
+        "author": "Philip Schaff",
+        "category": MODERN,
+        "year": 1883,
+        "publisher": "Charles Scribner's Sons",
+        "urls": {
+            "full": "https://archive.org/download/historyofchristi02scha/"
+                    "historyofchristi02scha_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            626: [r"used\s+the\s+Greek\s+language,\s+after\s+the\s+example"],
+        },
+        "note": "Public domain. Section 160, A General Estimate of the Fathers, "
+                "p. 626: the earliest church fathers, even Clement of Rome, Hermas "
+                "and Hippolytus at Rome, used the Greek language after the example "
+                "of the apostles, and Latin became a medium of Christian literature "
+                "through Tertullian at the end of the second century.",
+    },
+
+    "mommsen:provinces2": {
+        "title": "The Provinces of the Roman Empire from Caesar to Diocletian, Vol. II",
+        "author": "Theodor Mommsen, translated by William P. Dickson",
+        "category": MODERN,
+        "year": 1886,
+        "publisher": "Richard Bentley and Son",
+        "urls": {
+            "full": "https://archive.org/download/gri_33125009721214/"
+                    "gri_33125009721214_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            327: [r"In\s+the\s+Greek\s+provinces\s+of\s+the\s+empire\s+the\s+Greek"],
+        },
+        "note": "Public domain. Chapter 13, The African Provinces, p. 327: in the "
+                "Greek provinces of the empire the Greek language prevailed in "
+                "business and in direct intercourse with the imperial government "
+                "and its officials.",
+    },
+
     "nrsv:ue": {
         "title": "New Revised Standard Version Updated Edition",
         "author": "National Council of the Churches of Christ in the USA",
@@ -1925,11 +2242,384 @@ SOURCES = {
         "year": 1997,
         "publisher": "Libreria Editrice Vaticana",
         "urls": {
+            "tradition": "https://www.vatican.va/archive/ENG0015/__PK.HTM",
+            "sonofgod": "https://www.vatican.va/archive/ENG0015/__P1G.HTM",
+            "judgment": "https://www.vatican.va/archive/ENG0015/__P1W.HTM",
+            "orders": "https://www.vatican.va/archive/ENG0015/__P4U.HTM",
             "lordsprayer": "https://www.vatican.va/archive/ENG0015/__P9V.HTM",
         },
-        "note": "Second edition. Paragraph 2760, in the article on the Lord's Prayer, "
+        "first_and_last_paragraph_by_page": {
+            "tradition": (75, 79),
+            "sonofgod": (441, 445),
+            "judgment": (678, 679),
+            "orders": (1554, 1571),
+            "lordsprayer": (2759, 2760),
+        },
+        "note": "Second edition. Paragraph 77, quoting Dei Verbum 7, states that "
+                "the apostles left bishops as their successors, and its note cites "
+                "Irenaeus, Adv. haer. 3.3.1. Paragraph 441 states that the Old "
+                "Testament gives "
+                "the title 'son of God' to the angels, the Chosen People, the "
+                "children of Israel and their kings. Paragraph 679 states that one "
+                "who rejects grace in this life already judges oneself, citing "
+                "John 3:18. Paragraph 1554 names bishops, priests and deacons as "
+                "the ministry's degrees and quotes Ignatius, Ad Trall. 3.1, on "
+                "revering the deacons, the bishop and the presbyters. Paragraph "
+                "2760, in the article on the Lord's Prayer, "
                 "states that liturgical usage concluded the prayer with a doxology "
                 "very early, citing Didache 8.2 and Apostolic Constitutions 7.24.1.",
+    },
+
+    "catholic:disciplina": {
+        "title": "Discipline of the Secret (The Catholic Encyclopedia, Vol. 5)",
+        "author": "Arthur Stapylton Barnes",
+        "category": MODERN,
+        "year": 1909,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/05032a.htm",
+        },
+        "note": "Public-domain reference article summarizing early Christian "
+                "graded catechetical instruction (disciplina arcani), citing "
+                "Basil's On the Holy Spirit 27 and Cyril of Jerusalem's "
+                "Catechetical Discourses (Procatechesis 12).",
+    },
+
+    "catholic:apocatastasis": {
+        "title": "Apocatastasis (The Catholic Encyclopedia, Vol. 1)",
+        "author": "Pierre Batiffol",
+        "category": MODERN,
+        "year": 1907,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/01599a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 599-600 of "
+                "volume 1. Page 599 opens the article with the doctrine that "
+                "all free creatures will share in the grace of salvation and "
+                "says that, as a rule, Origen teaches the final restoration of "
+                "all intelligent creatures to friendship with God. Page 600 "
+                "names De Principiis III.6.6 as Origen's palmary text and lists "
+                "later holders of the doctrine as a belief in universal "
+                "salvation. The page break was read in the archive.org scan "
+                "catholicencyclop01herbuoft (1907): the page-600 header falls "
+                "inside 'to heal the impenitent | sinner', and the printed "
+                "opening reads 'shall share' where New Advent reads 'will "
+                "share'.",
+        "passage_hints": {
+            "599": [r"final\s+restoration\s+of\s+all\s+intelligent\s+creatures",
+                    r"share\s+in\s+the\s+grace\s+of\s+salvation"],
+            "600": [r"palmary\s+text\s+of\s+Origen",
+                    r"belief\s+in\s+a\s+universal\s+salvation"],
+        },
+    },
+
+    "catholic:martyrology": {
+        "title": "Martyrology (The Catholic Encyclopedia, Vol. 9)",
+        "author": "Hippolyte Delehaye",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/09741a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 740-742 of "
+                "volume 9. Page 740 calls the Hieronymian Martyrology the most "
+                "celebrated and important general martyrology, in a sentence "
+                "that ends on page 741 with its false attribution to Jerome. "
+                "Page 741 dates it to Italy in the second half of the fifth "
+                "century, names a general martyrology of the Eastern churches "
+                "among its chief sources, and places that source at Nicomedia, "
+                "written in Greek. The page breaks were read in the archive.org "
+                "scans catholicencyclop0009char and catholicencyclop0009char_j5v3 "
+                "(1910). In both, the page-741 header falls inside 'erroneously "
+                "| attributed to St. Jerome' and the Nicomedia line stands above "
+                "the page-742 header. In catholicencyclop0009char the article "
+                "opens below the page-740 header; the j5v3 OCR reads that page "
+                "number as '~'. The New Advent page code 09741a does not give "
+                "the printed first page.",
+        "passage_hints": {
+            "740--741": [r"second\s+half\s+of\s+the\s+fifth\s+century",
+                         r"most\s+celebrated\s+and\s+important"],
+        },
+    },
+
+    "catholic:hermas": {
+        "title": "Hermas (The Catholic Encyclopedia, Vol. 7)",
+        "author": "John Chapman",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/07268b.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 268-271 of "
+                "volume 7. Page 268 says the Shepherd had great authority in "
+                "ancient times and was ranked with Holy Scripture, and that it "
+                "stands with the Epistle of Barnabas at the end of the New "
+                "Testament in the Sinaitic Bible and between the Acts of the "
+                "Apostles and the Acts of Paul in the stichometrical list of the "
+                "Codex Claromontanus. Page 269 summarizes the visions: the Church "
+                "appears as an aged woman, weak and helpless from the sins of the "
+                "faithful, then made younger through penance, yet wrinkled and "
+                "with white hair, then quite young but still with white hair "
+                "('the Church of the forgiven'), and lastly as a Bride ('the "
+                "Church of the end of the days'). The same page has the fifth "
+                "vision introduce the Angel of repentance in the guise of a "
+                "shepherd, and calls the book an ethical, not a theological, "
+                "work whose intention is above all to preach repentance. Page "
+                "270 finds its matter rather dull to us moderns. The page breaks "
+                "were read in the archive.org scan catholicencyclop07herbuoft "
+                "(1910), leaves 310-312.",
+        "passage_hints": {
+            "268": [r"great\s+authority\s+in\s+ancient\s+times",
+                    r"stichometrical\s+list"],
+            "269": [r"made\s+younger\s+through\s+penance",
+                    r"Church\s+of\s+the\s+forgiven",
+                    r"intention\s+is\s+above\s+all\s+to\s+preach\s+repentance"],
+            "270": [r"rather\s+dull\s+to\s+us\s+moderns"],
+        },
+    },
+
+    "catholic:africanus": {
+        "title": "Julius Africanus (The Catholic Encyclopedia, Vol. 8)",
+        "author": "Adrian Fortescue",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/08565a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 565-566 of "
+                "volume 8. Page 565 gives Julius Africanus' dates as c. 160 to "
+                "c. 240, calls him the father of Christian chronography, and "
+                "says he is important chiefly because of his influence on "
+                "Eusebius. The same page says his Chronicle in five books runs "
+                "from the Creation to the third year of Elagabalus, AD 221. The "
+                "page breaks were read in the archive.org scan "
+                "catholicencyclop08herbuoft (1910).",
+        "passage_hints": {
+            "565": [r"c\.\s*160\s*-\s*c\.\s*240",
+                    r"father\s+of\s+Christian\s+chronography"],
+        },
+    },
+
+    "catholic:eusebius": {
+        "title": "Eusebius of Caesarea (The Catholic Encyclopedia, Vol. 5)",
+        "author": "Francis Joseph Bacchus",
+        "category": MODERN,
+        "year": 1909,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/05617b.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 617-622 of "
+                "volume 5. Page 617 dates Eusebius from about 260 to before "
+                "341. Page 620 says the ninth book of the Church History was "
+                "completed between the defeat of Maxentius in 312 and "
+                "Constantine's first rupture with Licinius in 314, and that the "
+                "tenth book records the defeat of Licinius in 323 and was "
+                "completed before the death of Crispus in 326. The page breaks "
+                "were read in the archive.org scan catholicencyclop05herbuoft "
+                "(1909).",
+        "passage_hints": {
+            "620": [r"History\s+records\s+the\s+defeat\s+of\s+Licinius\s+in\s+323",
+                    r"first\s+rupture\s+with\s+Licinius\s+in\s+314"],
+        },
+    },
+
+    "catholic:hegesippus": {
+        "title": "St. Hegesippus (The Catholic Encyclopedia, Vol. 7)",
+        "author": "John Chapman",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/07194a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 194-195 of "
+                "volume 7. Page 194 calls Hegesippus a writer of the second "
+                "century, known to us almost exclusively from Eusebius, who "
+                "wrote five books of Memoirs against the Gnostics and Marcion. "
+                "Page 195 says Eusebius has him come to Rome under Anicetus and "
+                "stay until Eleutherus. The page breaks were read in the "
+                "archive.org scan catholicencyclop07herbuoft (1910).",
+        "passage_hints": {
+            "194": [r"writer\s+of\s+the\s+second\s+century",
+                    r"known\s+to\s+us\s+almost\s+exclusively\s+from\s+Eusebius"],
+        },
+    },
+
+    "catholic:jerusalem": {
+        "title": "Jerusalem (A.D. 71-1099) (The Catholic Encyclopedia, Vol. 8)",
+        "author": "Adrian Fortescue",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/08355a.htm",
+        },
+        "note": "Public-domain reference article, part II of the article "
+                "Jerusalem, printed on pages 355-361 of volume 8. Page 356 says "
+                "that after the death of James the surviving Apostles and other "
+                "disciples at Jerusalem chose Simeon, son of Cleophas, to "
+                "succeed him, that he was bishop at the destruction of 70, and "
+                "that he was crucified under Trajan about 106 or 107. The page "
+                "breaks were read in the archive.org scan "
+                "catholicencyclop08herbuoft (1910).",
+        "passage_hints": {
+            "356": [r"chose\s+Simeon,\s+son\s+of\s+Cleophas",
+                    r"crucified\s+under\s+Trajan"],
+        },
+    },
+
+    "catholic:otcanon": {
+        "title": "Canon of the Holy Scriptures (The Catholic Encyclopedia, Vol. 3)",
+        "author": "George J. Reid",
+        "category": MODERN,
+        "year": 1908,
+        "publisher": "Robert Appleton Company",
+        "urls": {
+            "full": "https://www.newadvent.org/cathen/03267a.htm",
+        },
+        "note": "Public-domain reference article, printed on pages 267-279 of "
+                "volume 3, whose Old Testament part New Advent prints as 'Canon "
+                "of the Old Testament'. Under the heading on the Old Testament "
+                "canon in the Church of the first three centuries, page 272 says "
+                "that the sixth-century Biblical manuscript known as the Codex "
+                "Claromontanus contains a catalogue that dates from that period, "
+                "and it attributes the narrower dating, an Alexandrian origin "
+                "about contemporary with Origen, to two modern scholars. The page "
+                "was read in the archive.org scan catholicencyclop03herbuoft "
+                "(1908), leaf 321, whose running header prints page 272; the "
+                "scan's page-number file labels that leaf 273. The printed text "
+                "reads 'Biblical MS.' where New Advent reads 'Biblical "
+                "manuscript'.",
+        "passage_hints": {
+            "272": [r"Claromontanus\W+contains\s+a\s+catalogue",
+                    r"dates\s+from\s+the\s+period\s+under\s+examination"],
+        },
+    },
+
+    "jewish:esdras": {
+        "title": "Esdras, Books of (The Jewish Encyclopedia, Vol. 5)",
+        "author": "Richard Gottheil, Enno Littmann and Kaufmann Kohler",
+        "category": MODERN,
+        "year": 1903,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/5852-esdras-books-of",
+        },
+        "note": "Public-domain reference article, printed on pages 219-222 of "
+                "volume 5. Page 221 summarizes the fifth vision of II Esdras "
+                "(4 Ezra): the eagle is the fourth kingdom seen by Daniel and "
+                "the lion is the Messiah. Under 'Date and Value' the same page "
+                "says the eagle 'undoubtedly represents the Roman empire', with "
+                "most critics taking its three heads as Vespasian, Titus and "
+                "Domitian. The page was read in the scan the site links for it "
+                "(pages/HM5M221P.jpg).",
+        "passage_hints": {
+            "221": [r"undoubtedly\s+represents\s+the\s+Roman\s+empire",
+                    r"fourth\s+kingdom\s+seen\s+by\s+Daniel"],
+        },
+    },
+
+    "jewish:sibyl": {
+        "title": "Sibyl (The Jewish Encyclopedia, Vol. 11)",
+        "author": "Richard Gottheil and Samuel Krauss",
+        "category": MODERN,
+        "year": 1905,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/13629-sibyl",
+        },
+        "note": "Public-domain reference article, printed on pages 319-323 of "
+                "volume 11. Page 322 says the poet of the fourth Sibylline book "
+                "alludes to the destruction of Jerusalem by the Romans "
+                "(Greek lines 115-127) and declares the eruption of Vesuvius a "
+                "punishment for it (130-136); the page prints the eruption's "
+                "year as 79 B.C., an error for AD 79. The page was read in the "
+                "scan the site links for it (pages/D11L322Q.jpg).",
+        "passage_hints": {
+            "322": [r"eruption\s+of\s+Vesuvius",
+                    r"destruction\s+of\s+Jerusalem\s+by\s+the\s+Romans"],
+        },
+    },
+
+    "gardner:poland": {
+        "title": "Poland: A Study in National Idealism",
+        "author": "Monica M. Gardner",
+        "category": MODERN,
+        "year": 1915,
+        "publisher": "Burns & Oates, London",
+        "urls": {
+            "full": "https://archive.org/download/polandstudyinnat00garduoft/"
+                    "polandstudyinnat00garduoft_djvu.txt",
+        },
+        "note": "Public domain (archive.org scan polandstudyinnat00garduoft). "
+                "Chapter II, The National Literature of Poland, sets out "
+                "Polish Messianism on pages 35 and 38-39.",
+        "passage_hints": {
+            "35": [r"Poland,\s+says\s+Messianism"],
+            "38--39": [r"The\s+last\s+word\s+of\s+Messianism"],
+        },
+    },
+
+    "nabre": {
+        "title": "New American Bible, Revised Edition",
+        "author": "Confraternity of Christian Doctrine",
+        "category": MODERN,
+        "year": 2011,
+        "publisher": "Confraternity of Christian Doctrine",
+        "urls": {
+            "1timothy_intro": "https://bible.usccb.org/bible/1timothy/0",
+        },
+        "note": "The introduction to 1 Timothy, which covers all three Pastoral "
+                "Epistles, says Pauline authorship went unchallenged from the late "
+                "second century to the nineteenth and has been questioned since; "
+                "most scholars are convinced Paul could not have been responsible "
+                "for their vocabulary and style, while a second group holds on "
+                "statistical evidence that they are Pauline; if only remotely "
+                "Pauline, their date may be as late as the early second century.",
+    },
+
+    "nabre:revelation": {
+        "title": "Introduction to the Book of Revelation and Notes on Revelation 17 "
+                 "(New American Bible, Revised Edition)",
+        "author": "Confraternity of Christian Doctrine",
+        "category": MODERN,
+        "year": 2011,
+        "publisher": "Confraternity of Christian Doctrine",
+        "urls": {
+            "revelation_intro": "https://bible.usccb.org/bible/revelation/0",
+            "revelation_17": "https://bible.usccb.org/bible/revelation/17",
+        },
+        "note": "The introduction describes Revelation as an account of visions "
+                "in symbolic and allegorical language borrowed extensively from "
+                "the Old Testament and says the book itself suggests the crisis "
+                "was ruthless persecution of the early church by the Roman "
+                "authorities; the note on 17:1-6 calls Babylon the symbolic name "
+                "of Rome, and the note on 17:9 places the seven hills in Rome.",
+    },
+
+    "machiela:aramaic-scrolls": {
+        "title": "A Handbook of the Aramaic Scrolls from the Qumran Caves: "
+                 "Manuscripts, Language, and Scribal Practices",
+        "author": "Daniel A. Machiela",
+        "category": MODERN,
+        "year": 2023,
+        "publisher": "Brill (Studies on the Texts of the Desert of Judah 140), "
+                     "open access under CC BY-NC-ND 4.0",
+        "urls": {
+            "doi": "https://doi.org/10.1163/9789004513815",
+            "full": "https://archive.org/download/"
+                    "machiela-2022-a-handbook-of-the-aramaic-scrolls-from-the-qumran-caves/"
+                    "Machiela%202022%20A%20Handbook%20of%20the%20Aramaic%20Scrolls%20from%20the%20Qumran%20Caves.pdf",
+        },
+        "note": "Page 254, the profile of 4Q246 (Apocryphon of Daniel): script "
+                "\"Early Herodian formal\"; proposed palaeographic date "
+                "\"33-1 BCE (Milik); ca. 25 BCE (Puech)\". Page 380, Table 1, "
+                "lists 4Q246 at 33-1 BCE with the alternate date ca. 25 BCE.",
     },
 
     "tabor:dynasty": {
@@ -1941,6 +2631,17 @@ SOURCES = {
         "urls": {
             "full": "https://archive.org/download/the-jesus-dynasty-james-d.-tabor_202301/"
                     "The%20Jesus%20Dynasty%20%28James%20D.%20Tabor%29_djvu.txt",
+        },
+        "passage_hints": {
+            "4": [r"twelve regional officials"],
+            "23--26": [r"of names associated with the Jesus family"],
+            "25": [r"Several pointed out that the name Mary"],
+            "25--26": [r"although the names were interesting"],
+            "49": [r"Luke and Matthew give Jesus no human father"],
+            "49--52": [r"LEGAL LINEAGE AND"],
+            "79": [r"an aged man known as"],
+            "162--163": [r"inner cabinet or Council of Twelve"],
+            "309": [r"expectations of the coming of Two Messiahs"],
         },
     },
 
@@ -1988,6 +2689,9 @@ SOURCES = {
         "urls": {
             "full": "https://archive.org/download/revolution-in-judaea-jesus-hyam-maccoby/"
                     "Revolution%20in%20Judaea%20-%20Jesus%20%28Hyam%20Maccoby%29_djvu.txt",
+        },
+        "passage_hints": {
+            "132": [r"making a bid for power as a literal"],
         },
     },
 
@@ -2087,6 +2791,16 @@ SOURCES = {
         "obtain": "Libraries. ISBN 978-0-334-02826-7.",
     },
 
+    "burridge:gospels": {
+        "title": "What Are the Gospels? A Comparison with Graeco-Roman Biography",
+        "author": "Richard A. Burridge",
+        "category": MODERN,
+        "year": 2004,
+        "publisher": "Eerdmans",
+        "obtain": "Libraries. ISBN 978-0-8028-0971-1.",
+        "note": "Second edition; first published by Cambridge University Press in 1992.",
+    },
+
     "raglan:hero": {
         "title": "The Hero: A Study in Tradition, Myth, and Drama",
         "author": "Lord Raglan",
@@ -2152,6 +2866,26 @@ SOURCES = {
             "full": "https://archive.org/download/historical-figure-of-jesus-e.-p.-sanders/"
                     "Historical%20Figure%20of%20Jesus%20%28E.P.%20Sanders%29_djvu.txt",
         },
+        "passage_hints": {
+            "10": [r"Jesus was born c\. 4 BCE, near the time of the death of"],
+            "10--11": [r"Jesus was born c\. 4 BCE, near the time of the death of"],
+            "11": [r"the decisive fact is that Matthew dates Jesus"],
+            "12": [r"Nazareth itself was quite a small village"],
+            "57": [r"made use of, and thus preserved, individual units"],
+            "59": [r"these small units were written down and collected"],
+            "81": [r"Israel would be born in Bethlehem, the city of David"],
+            "85": [r"clearest cases of invention are in the birth narratives"],
+            "85--86": [r"clearest cases of invention are in the birth narratives"],
+            "86": [r"not possible for both these stories to be accurate"],
+            "88": [r"Matthew cites a statement in Hosea"],
+            "104": [r"minor village, since it is not mentioned in the Hebrew Bible"],
+            "120": [r"restoration of the people of Israel"],
+            "182": [r"this tradition passes with flying colours"],
+            "205": [r"Disputes over the law were part and parcel of Jewish life"],
+            "215": [r"obvious or serious transgression"],
+            "248": [r"He thought therefore that he was in"],
+            "261": [r"tribes of Israel were again assembled"],
+        },
     },
 
     "vermes:jesus": {
@@ -2163,6 +2897,12 @@ SOURCES = {
         "urls": {
             "full": "https://archive.org/download/jesus-the-jew-geza-vermes_202209/"
                     "Jesus%20the%20Jew%20%28Geza%20Vermes%29_djvu.txt",
+        },
+        "passage_hints": {
+            "20": [r"The main Gospel, as opposed to the birth stories in Matthew"],
+            "20--21": [r"The main Gospel, as opposed to the birth stories in Matthew"],
+            "21": [r"implies that his birthplace was Nazareth"],
+            "220": [r"One last source must be examined, the work of Philo"],
         },
     },
 
@@ -2370,6 +3110,15 @@ SOURCES = {
         },
     },
 
+    "mitchell:hypsistos": {
+        "title": "Further Thoughts on the Cult of Theos Hypsistos",
+        "author": "Stephen Mitchell",
+        "category": MODERN,
+        "year": 2010,
+        "publisher": "One God: Pagan Monotheism in the Roman Empire, pp. 167-208, Cambridge University Press",
+        "obtain": "Cambridge Core, chapter DOI 10.1017/CBO9780511730115.010; academic libraries.",
+    },
+
     "engelmann:kyme": {
         "title": "Die Inschriften von Kyme",
         "author": "Helmut Engelmann (ed.)",
@@ -2481,6 +3230,172 @@ SOURCES = {
         "year": 2026,
         "publisher": "New Testament Virtual Manuscript Room, https://ntvmr.uni-muenster.de/liste",
         "obtain": "Online database, open access. Chapter 4 cites it for the dates of the Oxyrhynchus papyri P1-P142, read from the manuscript records on 2026-09-08.",
+    },
+
+    "buckler:mama6": {
+        "title": "Monumenta Asiae Minoris Antiqua, Volume VI: Monuments and Documents from Phrygia and Caria",
+        "author": "W. H. Buckler and W. M. Calder (eds.)",
+        "category": MODERN,
+        "year": 1939,
+        "publisher": "Manchester University Press",
+        "obtain": "Academic libraries. Acmonia inscriptions nos. 263 (IGRR IV 656) and 264 (IJO II 168 / CIJ 766) document Julia Severa as imperial-cult high priestess and builder of the synagogue oikos.",
+    },
+
+    "lightfoot:clement": {
+        "title": "The Apostolic Fathers, Part I: S. Clement of Rome, Volume 2",
+        "author": "J. B. Lightfoot",
+        "category": MODERN,
+        "year": 1890,
+        "publisher": "Macmillan",
+        "urls": {
+            "full": "https://archive.org/download/apostolicfathers0102clem/"
+                    "apostolicfathers0102clem_djvu.txt",
+        },
+        # The locator tries "87. " in a later Polybius reference before the
+        # page number on its own line. Match the wording on page 87.
+        "passage_hints": {
+            "87": [r"father however confines the"],
+        },
+        "note": "Public domain. The note on 1 Clement 25 (pp. 84-87) reviews "
+                "the phoenix in classical, Jewish and patristic writers; page 87 "
+                "says Clement confines its symbolism to the resurrection of man. "
+                "OCR of the Greek is rough.",
+    },
+
+    "martial:epigrams": {
+        "title": "Epigrams",
+        "author": "Martial",
+        "category": ANCIENT,
+        "translation": "Walter C. A. Ker (Loeb Classical Library, 1919)",
+        "urls": {
+            "vol1": "https://archive.org/download/martialepigrams01martiala/"
+                    "martialepigrams01martiala_djvu.txt",
+        },
+        # Ker heads each epigram with a bare Roman numeral, so "VII" stands over
+        # epigram 7 of every book, Latin and English alike, and 5.7 is found by
+        # its wording.
+        "passage_hints": {
+            "5.1--2": [r"THIS\s+to\s+thee,\s+Caesar,\s+whether"],
+            "5.7": [r"fire\s+renews\s+the\s+Assyrian\s+nest"],
+        },
+        "note": "Public domain. Volume 1 holds Books 1-7, the Latin facing the "
+                "English. Epigram 5.7 likens new Rome to the phoenix renewed by fire.",
+    },
+
+    "sozomen:he": {
+        "title": "Ecclesiastical History (Historia Ecclesiastica)",
+        "author": "Sozomen",
+        "category": PATRISTIC,
+        "translation": "Chester D. Hartranft (NPNF Ser. 2, Vol. 2, 1890)",
+        "urls": {
+            "book1": "https://www.newadvent.org/fathers/26021.htm",
+        },
+        "passage_hints": {
+            "1.20--21": [r"Chapter 20\.", r"forthwith be sent into banishment"],
+        },
+        "section_pattern": r"(?:Book\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
+        "note": "Public domain NPNF Ser. 2, Vol. 2 on New Advent. Book 1 chapters 20-21 record Constantine's banishment decree, Arius's exile, and the death-penalty edict against concealing Arius's books.",
+    },
+
+    "philostorgius:he": {
+        "title": "Ecclesiastical History (Epitome by Photius)",
+        "author": "Philostorgius",
+        "category": PATRISTIC,
+        "translation": "Edward Walford (1855)",
+        "urls": {
+            "full": "https://www.tertullian.org/fathers/philostorgius.htm",
+        },
+        "passage_hints": {
+            "1.9--10": [r"CHAP\.\s+9\.", r"Secundus.*bishop of Ptolemais"],
+        },
+        "section_pattern": r"(?:CHAP\.\s+\d+|Book\s+[IVXLC]+|\b(\d+)\.\s)",
+        "note": "Public domain Walford 1855 translation on tertullian.org. Book 1 chapters 9-10 record Secundus of Ptolemais and Theon of Marmarica refusing Nicaea's creed and Secundus departing into exile.",
+    },
+
+    "cleanthes:hymn": {
+        "title": "Hymn to Zeus",
+        "author": "Cleanthes",
+        "category": ANCIENT,
+        "translation": "E. H. Blakeney (SPCK, 1921)",
+        "urls": {
+            "full": "https://en.wikisource.org/w/index.php?title=The_Hymn_of_Cleanthes&action=render",
+        },
+        "passage_hints": {
+            "1--2": [r"Most glorious of Immortals"],
+            "12--14": [r"therewith Thou dost direct"],
+            "20--21": [r"One everlasting Reason in them all"],
+        },
+        "section_pattern": r"(?:^|\n)\s*(\d+)\s*(?:\n|$)",
+        "note": "Public domain Greek text and English translation by E. H. Blakeney (1921) on Wikisource, preserved in Stobaeus, Eclogae 1.1.12 (SVF 1.537).",
+    },
+
+    "bruun:ric7": {
+        "title": "The Roman Imperial Coinage, Volume VII: Constantine and Licinius, A.D. 313-337",
+        "author": "Patrick M. Bruun",
+        "category": MODERN,
+        "year": 1966,
+        "publisher": "Spink & Son, London",
+        "urls": {
+            "ticinum_7": "https://numismatics.org/ocre/id/ric.7.tic.7.rdf",
+            "ticinum_36": "https://numismatics.org/ocre/id/ric.7.tic.36.rdf",
+            "ticinum_67": "https://numismatics.org/ocre/id/ric.7.tic.67.rdf",
+            "sirmium_31": "https://numismatics.org/ocre/id/ric.7.sir.31.rdf",
+            "antioch_49": "https://numismatics.org/ocre/id/ric.7.anch.49.rdf",
+            "constantinople_19": "https://numismatics.org/ocre/id/ric.7.cnp.19.rdf",
+        },
+        "passage_hints": {
+            "Ticinum 7": [r"RIC VII Ticinum 7\b"],
+            "Ticinum 36": [r"RIC VII Ticinum 36\b"],
+            "Ticinum 67": [r"RIC VII Ticinum 67\b"],
+            "Sirmium 31": [r"RIC VII Sirmium 31\b"],
+            "Antioch 49": [r"RIC VII Antioch 49\b"],
+            "Constantinople 19": [r"RIC VII Constantinople 19\b"],
+        },
+        "note": "Online Coins of the Roman Empire (OCRE, American Numismatic Society) RDF records for Bruun, RIC VII (1966): Ticinum 7 (313-314, AE SOLI INVICTO COMITI), Ticinum 36 (315, AR medallion with Chi-Rho on helmet, p. 364), Ticinum 67 (317-318, AE SOLI INVICTO COMITI), Sirmium 31 (322-323, AV solidus SOLI INVICTO COMITI), Antioch 49 (324-325, AV solidus SOLI COMITI AVG N), and Constantinople 19 (327, AE SPES PVBLIC labarum crowned by Chi-Rho piercing serpent).",
+    },
+
+    "jerome:viris": {
+        "title": "De Viris Illustribus (On Illustrious Men)",
+        "author": "Jerome (Hieronymus)",
+        "category": PATRISTIC,
+        "translation": "Ernest Cushing Richardson (NPNF Ser. 2, Vol. 3, 1892)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/2708.htm",
+        },
+        "passage_hints": {
+            "11": [r"11\.\s+Philo the Jew", r"placed by us among the ecclesiastical writers"],
+        },
+        "section_pattern": r"^(\d+)\.\s",
+        "note": "Public domain NPNF Ser. 2, Vol. 3 on New Advent. Chapter 11 places Philo of Alexandria among ecclesiastical writers, notes his naming the Therapeutae's dwellings monasteries, and repeats the tradition that he met Peter at Rome under Claudius.",
+    },
+
+    "bakhos:risetorah": {
+        "title": "The Rise of Torah in Jewish Antiquity (The Posen Library of Jewish Culture and Civilization, Vol. 2)",
+        "author": "Carol Bakhos",
+        "category": MODERN,
+        "year": 2025,
+        "publisher": "Yale University Press",
+        "obtain": (
+            "Guide text at https://www.posenlibrary.com/guide/rise-torah-jewish-antiquity , readable without an "
+            "account. It dates the Septuagint, 'the first written translation of the Torah', to the first half of "
+            "the third century BCE, calls the Dead Sea Scrolls of the second and first centuries BCE 'the oldest "
+            "extant manuscripts of the biblical text', and says the text of the Torah 'was still not totally fixed "
+            "in this period'."
+        ),
+    },
+
+    "bakhos:hellenisticperiod": {
+        "title": "The Hellenistic Period in History and Memory (The Posen Library of Jewish Culture and Civilization, Vol. 2)",
+        "author": "Carol Bakhos",
+        "category": MODERN,
+        "year": 2025,
+        "publisher": "Yale University Press",
+        "obtain": (
+            "Guide text at https://www.posenlibrary.com/guide/hellenistic-period-history-and-memory , readable "
+            "without an account. It says the battle of Ipsus in 301 BCE 'established Ptolemy's control over Syria, "
+            "including Judea', that the dynasty 'controlled the region for another century', and that between 202 "
+            "and 195 BCE 'Antiochus III established Seleucid control over Syria, including Judea'."
+        ),
     },
 }
 

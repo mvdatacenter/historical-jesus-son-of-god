@@ -12,9 +12,9 @@ Features:
   - Supports recovering fragments from ChatGPT conversation (--recover)
 
 Usage:
-  poetry run python scripts/translate_book.py chapter1.tex --lang Polish
-  poetry run python scripts/translate_book.py chapter1.tex --lang Polish --recover
-  poetry run python scripts/translate_book.py --all --lang Polish
+  uv run python scripts/translate_book.py chapter1.tex --lang Polish
+  uv run python scripts/translate_book.py chapter1.tex --lang Polish --recover
+  uv run python scripts/translate_book.py --all --lang Polish
 """
 
 import argparse
