@@ -8,7 +8,7 @@ import subprocess
 
 from source_registry import SOURCES
 from translate_book import get_all_chapters
-from verify_citations import search_passage_in_text, split_passages
+from verify_citations import normalize_ref, part_page, search_passage_in_text, split_passages
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 TEX_FILES = sorted(PROJECT_ROOT.glob("preface.tex")) + \
@@ -130,6 +130,51 @@ def test_book_numbered_cites_extracts_every_book_from_multipassage_citations(tmp
         ("hippolytus:refutatio", 7),
         ("irenaeus:advhaer", 5),
     }
+
+
+def unpaged_part_cites(tex_files=None, sources=SOURCES):
+    """Each (key, passage, file:line) whose passage names a part of a work with
+    no registry page of its own, while another cited part of that work has one,
+    as Nero 16 has the nero page. The verifier searches every page of the work
+    for such a passage and can present the same-numbered chapter of another
+    part."""
+    cites = {}
+    for key, passage, where in cite_passages(tex_files):
+        keyword = normalize_ref(passage).get("keyword")
+        if keyword and key in sources:
+            pages = sources[key].get("urls", {})
+            paged = any(part_page(keyword).fullmatch(name.lower()) for name in pages)
+            cites.setdefault(key, []).append((paged, passage, where))
+    return sorted(
+        (key, passage, where)
+        for key, named in cites.items() if any(paged for paged, _, _ in named)
+        for paged, passage, where in named if not paged
+    )
+
+
+def test_every_cited_part_of_a_work_kept_by_part_has_its_page():
+    assert unpaged_part_cites() == []
+
+
+def test_a_cited_part_without_its_page_is_reported(tmp_path):
+    """Galba 5 is reported because it has no page while Nero 16 has one. Sulla
+    22 and Syrian Wars 56 have their pages, and Chapter 14 is not reported
+    because no cited part of its work has a page."""
+    sources = {
+        "suetonius:caesars": {"urls": {"augustus": "", "nero": ""}},
+        "plutarch:lives": {"urls": {"lysander": "", "sulla": ""}},
+        "appian:romanhistory": {"urls": {"civilwars1": "", "syrianwars_12": ""}},
+        "eusebius:he": {"urls": {"book2": "", "full": ""}},
+    }
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        r"Nero \cite[Nero 16]{suetonius:caesars}, Galba \cite[Galba 5]{suetonius:caesars}, "
+        r"Sulla \cite[Sulla 22]{plutarch:lives}, Seleucus \cite[Syrian~Wars 56]{appian:romanhistory} "
+        r"and \cite[Chapter 14]{eusebius:he}." + "\n",
+        encoding="utf-8",
+    )
+
+    assert unpaged_part_cites([sample], sources) == [("suetonius:caesars", "Galba 5", "sample.tex:1")]
 
 
 PARAGRAPH_PATTERN = re.compile(r"^(\d+)(?:\s*-{1,2}\s*(\d+))?$")
