@@ -2996,6 +2996,16 @@ SOURCES = {
         "obtain": "Academic libraries. Mohr Siebeck, Tübingen 2002.",
     },
 
+    "liddellscott:lexicon": {
+        "title": "A Greek-English Lexicon",
+        "author": "Henry George Liddell and Robert Scott, revised by Henry Stuart Jones",
+        "category": MODERN,
+        "year": 1940,
+        "publisher": "Clarendon Press",
+        "obtain": "Online by headword at https://lsj.gr/wiki/ (for example https://lsj.gr/wiki/διάκονος). "
+                  "Print: Clarendon Press, Oxford 1940 (9th ed.).",
+    },
+
     "deboer:magdalene": {
         "title": "The Gospel of Mary: Beyond a Gnostic and a Biblical Mary Magdalene",
         "author": "Esther A. de Boer",
