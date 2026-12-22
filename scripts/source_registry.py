@@ -33,10 +33,11 @@ SOURCES = {
             "book6": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0148%3Abook%3D6",
             "book7": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0148%3Abook%3D7",
         },
-        # book6.txt carries only sparse section markers; the world-ruler
-        # oracle (6.312--313) is located by its Whiston wording.
+        # book6.txt carries only sparse section markers, so these sections
+        # are located by their Whiston wording.
         "passage_hints": {
             312: [r"governor of the habitable earth"],
+            "6.300--309": [r"one\s+Jesus,\s+the\s+son\s+of\s+Ananus"],
         },
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
     },
@@ -2573,6 +2574,10 @@ SOURCES = {
         "publisher": "Confraternity of Christian Doctrine",
         "urls": {
             "1timothy_intro": "https://bible.usccb.org/bible/1timothy/0",
+            "mark13": "https://bible.usccb.org/bible/mark/13",
+        },
+        "passage_hints": {
+            "note on Mark 13:3--37": [r"The response to their questions was Jesus"],
         },
         "note": "The introduction to 1 Timothy, which covers all three Pastoral "
                 "Epistles, says Pauline authorship went unchallenged from the late "
@@ -2580,7 +2585,11 @@ SOURCES = {
                 "most scholars are convinced Paul could not have been responsible "
                 "for their vocabulary and style, while a second group holds on "
                 "statistical evidence that they are Pauline; if only remotely "
-                "Pauline, their date may be as late as the early second century.",
+                "Pauline, their date may be as late as the early second century. "
+                "The note on Mark 13:3-37 says intervention will occur only after "
+                "destruction (Mk 13:24-27), which will happen before the end of "
+                "the first Christian generation (Mk 13:28-31), while Luke sets the "
+                "parousia at a later date, after the time of the Gentiles (Lk 21:24).",
     },
 
     "nabre:revelation": {
