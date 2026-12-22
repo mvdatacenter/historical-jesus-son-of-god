@@ -9,7 +9,7 @@ latexmk -lualatex manuscript.tex   # PDF → out/manuscript.pdf (LuaLaTeX or XeL
 pandoc manuscript.tex -s --mathjax -o public/index.html   # HTML
 ```
 
-Fonts: EB Garamond (main/Greek), SBL Hebrew, Garamond-Math; languages via `polyglossia`; LaTeX aux files go to `out/` (per `.latexmkrc`). Preserve Greek/Hebrew text formatting when editing.
+Fonts: EB Garamond (main/Greek), SBL Hebrew, FreeSerif (Arabic via `\textarabic{}`; Coptic via `\coptic{}`, defined in `manuscript.tex` only), Garamond-Math; languages via `polyglossia`; LaTeX aux files go to `out/` (per `.latexmkrc`). Preserve Greek/Hebrew/Arabic text formatting when editing.
 
 `manuscript.tex` includes `preface.tex`, `chapter1.tex`–`chapter6.tex`, and `epilogue.tex`; images live in `assets/`, fonts in `fonts/`.
 
