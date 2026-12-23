@@ -48,23 +48,15 @@ While not every question has a certain answer, this project ultimately aims to s
 
 # Working on This Repository
 
-## Critical Rules
-
-TELL THE TRUTH AT ALL COST.
-DO THE COMPLETE WORK EVERY TIME.
-FOLLOW THE INSTRUCTIONS CLOSELY.
-
-**When the user says "stop", "STOP", or any variation: stop immediately.** Halt mid-action: leave the current action unfinished — even "just this one thing" — hold every further tool call, and wait for instructions. The user sees something you don't. STOP MEANS STOP.
-
 ## Detailed Guidance (read before the matching work)
 
 | Doc | Read before |
 |-----|-------------|
-| [docs/ai-governance.md](docs/ai-governance.md) | Any ChatGPT use: governance model, mandatory Claude review, bias handling, prompt templates, the ChatGPT CLI, and engineering-safety conduct |
-| [docs/writing-standards.md](docs/writing-standards.md) | Writing or reviewing manuscript prose: citation style, scholar-name rules, the AI-garbage definition, jargon, Greek/Hebrew formatting |
+| [docs/writing-standards.md](docs/writing-standards.md) | Writing or reviewing manuscript prose: citation style, scholar-name rules, jargon, Greek/Hebrew formatting |
 | [docs/evidence-standards.md](docs/evidence-standards.md) | Adding or judging factual claims: probability bands, evidence vs proof, attribution rules for consensus phrasing |
 | [docs/DD_0001_citation-review-report.md](docs/DD_0001_citation-review-report.md) | Accepting any new factual claim: the download → locate → semantic-review pipeline |
-| [docs/REVIEW.md](docs/REVIEW.md) | Reviewing a PR that changes the manuscript |
+| [docs/REVIEW.md](docs/REVIEW.md) | Opening or reviewing a PR that changes the manuscript or a translation |
+| [translations/README.md](translations/README.md) | Changing a translation: how the script writes it, what the script needs, and how to fix an error |
 | [docs/build-and-ci.md](docs/build-and-ci.md) | Building the book, changing `scripts/`, or changing a workflow: build commands, fonts, the pipelines, CI triggers |
 | [docs/research-boundary.md](docs/research-boundary.md) | Adding research, findings, or source material: what may enter this public repository and what stays private |
 
@@ -75,11 +67,11 @@ For public chapter edits: verify claims against primary sources, keep the chapte
 ## Branch Strategy
 
 - `main`: Primary development
-- **Every change reaches `main` through a PR** - create PRs, and merge only when instructed
+- **Every change reaches `main` through a PR.** The book's author merges it.
 
 ## Docs Folder
 
-`docs/` holds the guidance files above plus design documents (`DD_NNNN_*.md`), sequentially numbered with descriptive titles.
+`docs/` holds guidance files, listed above, and design documents (`DD_NNNN_*.md`), sequentially numbered with descriptive titles.
 
 ## Content Focus
 
