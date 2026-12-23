@@ -7,6 +7,8 @@
    uv run python scripts/translate_book.py chapter1.tex --lang polish --output-dir translations/polish
    ```
    This uses the ChatGPT Desktop app via macOS Accessibility API.
+   Before you start the script, open the app and give your terminal or IDE the Accessibility permission.
+   The script imports the module `chatgpt_desktop`, which is not part of this repository.
 
 2. **Run grammar checker**
    ```bash

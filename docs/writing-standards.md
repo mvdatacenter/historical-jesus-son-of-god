@@ -103,3 +103,5 @@ Search the book before you add a topic. It is probably covered already when:
 - the topic seems important
 - it is a famous text (the Lord's Prayer, baptism)
 - a chapter title mentions it
+
+When a passage already covers it, revise that passage and name it in the PR body.

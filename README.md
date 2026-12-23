@@ -55,7 +55,7 @@ While not every question has a certain answer, this project ultimately aims to s
 | [docs/writing-standards.md](docs/writing-standards.md) | Writing or reviewing manuscript prose: citation style, scholar-name rules, jargon, Greek/Hebrew formatting |
 | [docs/evidence-standards.md](docs/evidence-standards.md) | Adding or judging factual claims: probability bands, evidence vs proof, attribution rules for consensus phrasing |
 | [docs/DD_0001_citation-review-report.md](docs/DD_0001_citation-review-report.md) | Accepting any new factual claim: the download → locate → semantic-review pipeline |
-| [docs/REVIEW.md](docs/REVIEW.md) | Reviewing a PR that changes the manuscript |
+| [docs/REVIEW.md](docs/REVIEW.md) | Opening or reviewing a PR that changes the manuscript |
 | [docs/build-and-ci.md](docs/build-and-ci.md) | Building the book, changing `scripts/`, or changing a workflow: build commands, fonts, the pipelines, CI triggers |
 | [docs/research-boundary.md](docs/research-boundary.md) | Adding research, findings, or source material: what may enter this public repository and what stays private |
 

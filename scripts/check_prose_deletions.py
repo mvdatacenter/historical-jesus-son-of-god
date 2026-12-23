@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.body_file is None:
         print(f"{len(removals)} prose line(s) removed against {args.base}.")
         print("Enumerate each in the PR body with the reason it was removed, and")
-        print("confirm the user agreed to the removal of that specific passage.")
+        print("confirm the author agreed to the removal of that specific passage.")
         print()
         for path, text in removals:
             print(f"  {path}: {text}")

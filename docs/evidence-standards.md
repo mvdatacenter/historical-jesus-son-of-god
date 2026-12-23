@@ -41,7 +41,7 @@ The question every passage answers is what most probably happened. Logical reaso
 
 None of these is required, all may be combined, and every one is bound by the same rule: the conclusion follows from the premises, or the passage is wrong. A conclusion carried by rhetoric, a source made to say what it does not, a projection printed as a count, or an observation that both readings predict equally is not reasoning in any of these forms, however many citations stand beside it.
 
-A hypothesis written in the consensus's vocabulary is the consensus hypothesis renamed, and every prediction drawn from it belongs to the wrong reading, so a passage states the book's reading in the book's own terms, naming who its people are, before it draws a prediction from it. The standard is the same for every claim: a claim against the reader's prior needs its reasoning checked harder than one with it, and a passage that reads as advocacy is refused for its reasoning and rewritten with its thesis kept at the strength the evidence gives it.
+A hypothesis written in the consensus's vocabulary is the consensus hypothesis renamed, and every prediction drawn from it belongs to the consensus reading, so a passage states the book's reading in the book's own terms, naming who its people are, before it draws a prediction from it. The standard is the same for every claim: a claim against the reader's prior needs its reasoning checked harder than one with it, and a passage that reads as advocacy is refused for its reasoning and rewritten with its thesis kept at the strength the evidence gives it.
 
 ## Probability Scale (Log-Aware, Numeric Only)
 
