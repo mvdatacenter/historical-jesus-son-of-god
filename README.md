@@ -48,20 +48,11 @@ While not every question has a certain answer, this project ultimately aims to s
 
 # Working on This Repository
 
-## Critical Rules
-
-TELL THE TRUTH AT ALL COST.
-DO THE COMPLETE WORK EVERY TIME.
-FOLLOW THE INSTRUCTIONS CLOSELY.
-
-**When the user says "stop", "STOP", or any variation: stop immediately.** Halt mid-action: leave the current action unfinished — even "just this one thing" — hold every further tool call, and wait for instructions. The user sees something you don't. STOP MEANS STOP.
-
 ## Detailed Guidance (read before the matching work)
 
 | Doc | Read before |
 |-----|-------------|
-| [docs/ai-governance.md](docs/ai-governance.md) | Any ChatGPT use: governance model, mandatory Claude review, bias handling, prompt templates, the ChatGPT CLI, and engineering-safety conduct |
-| [docs/writing-standards.md](docs/writing-standards.md) | Writing or reviewing manuscript prose: citation style, scholar-name rules, the AI-garbage definition, jargon, Greek/Hebrew formatting |
+| [docs/writing-standards.md](docs/writing-standards.md) | Writing or reviewing manuscript prose: citation style, scholar-name rules, jargon, Greek/Hebrew formatting |
 | [docs/evidence-standards.md](docs/evidence-standards.md) | Adding or judging factual claims: probability bands, evidence vs proof, attribution rules for consensus phrasing |
 | [docs/DD_0001_citation-review-report.md](docs/DD_0001_citation-review-report.md) | Accepting any new factual claim: the download → locate → semantic-review pipeline |
 | [docs/REVIEW.md](docs/REVIEW.md) | Reviewing a PR that changes the manuscript |
