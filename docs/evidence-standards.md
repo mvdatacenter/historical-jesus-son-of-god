@@ -103,15 +103,11 @@ These are not the same and must be distinguished explicitly.
 
 ## Procedural Fix: Analysis Before Prose
 
-When likelihood has not been analyzed, take exactly two actions:
-1. Record the question outside this public repo, marked "likelihood analysis required".
-2. Move on immediately to the next task or section.
+When the likelihood of a claim has not been analyzed, analyze it first, or raise the question with the book's author.
 
 Prose, probability bands, and "uncertain" language all wait until the analysis is complete.
 
-**If likelihood has not been analyzed, record the question outside this public repo and write prose only after the analysis is complete.**
-
-This preserves momentum without laundering ignorance into text.
+This avoids laundering ignorance into text.
 
 ## "We Do Not Know" (After Analysis)
 

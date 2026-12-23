@@ -55,7 +55,8 @@ While not every question has a certain answer, this project ultimately aims to s
 | [docs/writing-standards.md](docs/writing-standards.md) | Writing or reviewing manuscript prose: citation style, scholar-name rules, jargon, Greek/Hebrew formatting |
 | [docs/evidence-standards.md](docs/evidence-standards.md) | Adding or judging factual claims: probability bands, evidence vs proof, attribution rules for consensus phrasing |
 | [docs/DD_0001_citation-review-report.md](docs/DD_0001_citation-review-report.md) | Accepting any new factual claim: the download → locate → semantic-review pipeline |
-| [docs/REVIEW.md](docs/REVIEW.md) | Opening or reviewing a PR that changes the manuscript |
+| [docs/REVIEW.md](docs/REVIEW.md) | Opening or reviewing a PR that changes the manuscript or a translation |
+| [translations/README.md](translations/README.md) | Changing a translation: how the script writes it, what the script needs, and how to fix an error |
 | [docs/build-and-ci.md](docs/build-and-ci.md) | Building the book, changing `scripts/`, or changing a workflow: build commands, fonts, the pipelines, CI triggers |
 | [docs/research-boundary.md](docs/research-boundary.md) | Adding research, findings, or source material: what may enter this public repository and what stays private |
 
@@ -66,11 +67,11 @@ For public chapter edits: verify claims against primary sources, keep the chapte
 ## Branch Strategy
 
 - `main`: Primary development
-- **Every change reaches `main` through a PR** - create PRs, and merge only when instructed
+- **Every change reaches `main` through a PR.** The book's author merges it.
 
 ## Docs Folder
 
-`docs/` holds the guidance files above plus design documents (`DD_NNNN_*.md`), sequentially numbered with descriptive titles.
+`docs/` holds guidance files, listed above, and design documents (`DD_NNNN_*.md`), sequentially numbered with descriptive titles.
 
 ## Content Focus
 
