@@ -2070,6 +2070,102 @@ SOURCES = {
         ),
     },
 
+    "hoelscher:chephren": {
+        "title": "Das Grabdenkmal des Königs Chephren",
+        "author": "Uvo Hölscher",
+        "category": MODERN,
+        "year": 1912,
+        "publisher": "J. C. Hinrichs, Leipzig (Veröffentlichungen der Ernst von Sieglin Expedition in Ägypten 1)",
+        "obtain": (
+            "Scan of the whole volume, in German, free to read at "
+            "https://gizapyramids.org/static/pdf%20library/holscher_grabdkml_chephren.pdf . "
+            "Printed page 52 is page 63 of the file."
+        ),
+        "urls": {
+            "full": "https://gizapyramids.org/static/pdf%20library/holscher_grabdkml_chephren.pdf",
+        },
+        "note": (
+            "The excavator's report on the temples of Khafre's pyramid at Giza. Page 52 gives one stone in the "
+            "core walls of the mortuary temple at least 170 cubic meters and at least 425,000 kg."
+        ),
+    },
+
+    "volney:voyage": {
+        "title": "Voyage en Égypte et en Syrie, pendant les années 1783, 1784 et 1785",
+        "author": "Constantin-François Volney",
+        "category": MODERN,
+        "year": 1825,
+        "publisher": "Parmantier and Froment, Paris (first published in 1787), volume 2",
+        "obtain": (
+            "Text of the 1825 volume, in French, free to read at "
+            "https://www.gutenberg.org/ebooks/46469 . The HTML version marks the printed pages."
+        ),
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/46469/pg46469.txt",
+        },
+        "note": (
+            "A traveler's account of Syria in the 1780s. Page 122 says that the temples at Baalbek were the sun's, "
+            "that its cult existed there from the highest antiquity, and that the town's name means the city of Bal, "
+            "the sun. Pages 121 and 123 put the standing temple in the second century CE, which the mason's date of "
+            "60 CE in magli:baalbek corrects."
+        ),
+    },
+
+    "alouf:baalbek": {
+        "title": "History of Baalbek",
+        "author": "Michel M. Alouf",
+        "category": MODERN,
+        "year": 1905,
+        "publisher": "Imprimerie des Belles-Lettres, Beirut (seventh edition)",
+        "obtain": (
+            "Scan and text of the seventh edition, in English, free to read at "
+            "https://archive.org/details/historybaalbek00alou . Printed pages 113 and 114 are leaves 131 and 132 "
+            "of the scan."
+        ),
+        "urls": {
+            "full": "https://archive.org/download/historybaalbek00alou/historybaalbek00alou_djvu.txt",
+        },
+        "note": (
+            "A guide to the ruins by a man of the town. Page 113 gives each of the three great stones of the "
+            "platform about 720 tons, and pages 113 and 114 say that they are so carefully joined that it would be "
+            "almost impossible to put a needle between them."
+        ),
+    },
+
+    "stocks:experiments": {
+        "title": "Experiments in Egyptian Archaeology: Stoneworking Technology in Ancient Egypt",
+        "author": "Denys A. Stocks",
+        "category": MODERN,
+        "year": 2003,
+        "publisher": "Routledge, London",
+        "obtain": (
+            "Under copyright. The publisher shows the opening of chapter 7, \"Master masonry fitters\", free to read at "
+            "https://www.taylorfrancis.com/books/9780203430231/chapters/10.4324/9780203430231-21 . "
+            "It is on printed page 179, where a search inside the book on Google Books finds the sentence cited."
+        ),
+        "note": (
+            "Tests with copies of the tools how the Egyptians worked stone. Page 179 says that the way in which the "
+            "masons made truly flat surfaces on stone blocks \"has never fully been understood\"."
+        ),
+    },
+
+    "magli:baalbek": {
+        "title": "Archaeoastronomy and the chronology of the Temple of Jupiter at Baalbek",
+        "author": "Giulio Magli",
+        "category": MODERN,
+        "year": 2016,
+        "publisher": "arXiv 1606.05888",
+        "obtain": "Preprint, free to read at https://arxiv.org/abs/1606.05888 . Pages are those of the file.",
+        "urls": {
+            "full": "https://arxiv.org/pdf/1606.05888.pdf",
+        },
+        "note": (
+            "Page 1 gives the largest blocks of the podium about 4 by 4 by 20 meters. Page 2 dates the first podium "
+            "to about 15 BCE by its likeness to Herod's buildings, reports the usual date of the temple as "
+            "40-60 CE, and gives the date that a mason left on top of a column shaft, 2 August 60 CE."
+        ),
+    },
+
     "lichtheim:ael3": {
         "title": "Ancient Egyptian Literature, Volume III: The Late Period",
         "author": "Miriam Lichtheim",
