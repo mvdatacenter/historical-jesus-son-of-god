@@ -761,7 +761,7 @@ DEFAULT_CLIENT = (
     '--strict-mcp-config --no-session-persistence '
     '--system-prompt "Follow the user prompt completely and return only the requested output."'
 )
-SEND_TIMEOUT_SECONDS = 900
+SEND_TIMEOUT_SECONDS = 300
 
 
 class SendError(Exception):
