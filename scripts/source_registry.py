@@ -2065,6 +2065,9 @@ SOURCES = {
         "urls": {
             "full": "https://gizapyramids.org/static/pdf%20library/holscher_grabdkml_chephren.pdf",
         },
+        "passage_hints": {
+            52: [r"wesentlich schwerer, z\. B\. einer"],
+        },
         "note": (
             "The excavator's report on the temples of Khafre's pyramid at Giza. Page 52 gives one stone in the "
             "core walls of the mortuary temple at least 170 cubic meters and at least 425,000 kg."
@@ -2083,6 +2086,9 @@ SOURCES = {
         ),
         "urls": {
             "full": "https://www.gutenberg.org/cache/epub/46469/pg46469.txt",
+        },
+        "passage_hints": {
+            122: [r"Son culte existait à Balbek"],
         },
         "note": (
             "A traveler's account of Syria in the 1780s. Page 122 says that the temples at Baalbek were the sun's, "
@@ -2105,6 +2111,9 @@ SOURCES = {
         ),
         "urls": {
             "full": "https://archive.org/download/historybaalbek00alou/historybaalbek00alou_djvu.txt",
+        },
+        "passage_hints": {
+            "113--114": [r"each block having a volume of"],
         },
         "note": (
             "A guide to the ruins by a man of the town. Page 113 gives each of the three great stones of the "
