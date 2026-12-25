@@ -25,6 +25,7 @@ from translate_book import (
     load_manifest,
     main,
     locked,
+    only_run_of,
     save_fragment_to_cache,
     send_prompt,
     sha256_of,
@@ -161,17 +162,23 @@ class TestValidateFingerprints:
         assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie (πόλεμος).") == [
             "greek: missing ['πόλις'], added ['πόλεμος']"]
 
+    def test_a_greek_word_that_stands_twice_is_kept_twice(self):
+        assert self._errors("Mapa ἐκκλησίαι. Były greckie (πόλις).") == ["greek: missing ['ἐκκλησίαι'], added []"]
+
     def test_the_words_around_a_cited_passage_may_be_translated(self):
         polish = self.CITING.replace("line 3", "wiersz 3")
         assert self._errors(polish, self.CITING) == []
 
     @pytest.mark.parametrize("kept, translated, error", [
-        (", again \\cite[line 3]{key:a}", "", "cites: missing key:a [3]"),
-        ("[12.4]{key:a, key:b}", "[12.4]{key:a}", "cites: missing key:b [12 4]"),
-        ("[12.4]", "[12.5]", "cites: missing key:a [12 4], key:b [12 4]"),
-        ("[12.4]", "", "cites: missing key:a [12 4], key:b [12 4]"),
+        (", again \\cite[line 3]{key:a}", "", "cites: missing ['key:a [3]'], added []"),
+        ("[12.4]{key:a, key:b}", "[12.4]{key:a}", "cites: missing ['key:b [12 4]'], added []"),
+        ("[12.4]{key:a, key:b}", "[12.5]{key:a, key:b}",
+         "cites: missing ['key:a [12 4]', 'key:b [12 4]'], added ['key:a [12 5]', 'key:b [12 5]']"),
+        ("[12.4]{key:a, key:b}", "{key:a, key:b}",
+         "cites: missing ['key:a [12 4]', 'key:b [12 4]'], added ['key:a []', 'key:b []']"),
+        ("Text", "Text \\cite[7]{key:b}", "cites: missing [], added ['key:b [7]']"),
     ])
-    def test_a_citation_the_translation_dropped_or_changed_is_refused(self, kept, translated, error):
+    def test_a_citation_the_translation_dropped_changed_or_added_is_refused(self, kept, translated, error):
         assert self._errors(self.CITING.replace(kept, translated), self.CITING) == [error]
 
 
@@ -449,6 +456,7 @@ class TestTranslateChapter:
         ("import time; time.sleep(60)", "gave no reply within 0.1 seconds"),
         ("", "printed an empty reply"),
         ("print('```latex\\nTekst')", "it was probably cut off"),
+        ("import sys; sys.stdout.buffer.write(b'Tre\\xb6\\xe6')", "printed a reply that is not UTF-8 text"),
     ])
     def test_a_client_that_gives_no_reply_stops_the_run_with_the_reason(self, book, monkeypatch, capsys,
                                                                        program, reason):
@@ -516,7 +524,7 @@ class TestTranslateChapter:
         with locked(out), pytest.raises(SystemExit) as stopped:
             _translate(book)
         assert stopped.value.code == 1
-        assert f"another run has been writing in {out} for more than 0.1 seconds" in capsys.readouterr().err
+        assert f"another run has held {out} for more than 0.1 seconds" in capsys.readouterr().err
         assert not (out / "chapter1_po.tex").exists()
         assert _sent(book) == ["One", "Two", "Three"]
 
@@ -548,17 +556,42 @@ class TestTranslateChapter:
         assert written.read_text(encoding="utf-8") == before
         assert (book / "translations" / "polish" / ".fragments" / "chapter1").exists() == (option == "--status")
 
-    def test_a_run_of_all_chapters_that_stops_names_the_chapter_to_start_from(self, book, monkeypatch, capsys):
+    @pytest.mark.parametrize("options", [["chapter1.tex"], ["--all"], ["--all", "--clear-cache"]])
+    def test_a_second_run_of_a_chapter_leaves_the_fragments_of_the_first(self, book, monkeypatch, capsys, options):
+        (book / "refuse").write_text("Two")
+        with pytest.raises(SystemExit):
+            _translate(book)
+        (book / "refuse").unlink()
+        _sent(book)
+        finished = book / "translations" / "polish" / ".fragments" / "chapter1"
+        before = sorted(finished.iterdir())
+
+        monkeypatch.setattr("translate_book.LOCK_TIMEOUT_SECONDS", 0.1)
+        monkeypatch.setattr("translate_book.__file__", str(book / "scripts" / "translate_book.py"))
+        monkeypatch.setattr(sys, "argv", ["translate_book.py", "--lang", "polish", *options])
+        with only_run_of(finished), pytest.raises(SystemExit) as stopped:
+            main()
+        assert stopped.value.code == 1
+        assert "Another run is translating chapter1 into" in capsys.readouterr().err
+        assert _sent(book) == []
+        assert sorted(finished.iterdir()) == before != []
+
+    @pytest.mark.parametrize("options, advice", [
+        ([], "with --start-from chapter2.tex --recover at its end."),
+        (["--clear-cache", "--recover"],
+         "with --start-from chapter2.tex --recover at its end and without --clear-cache."),
+    ])
+    def test_a_run_of_all_chapters_that_stops_names_the_chapter_to_start_from(self, book, monkeypatch, capsys,
+                                                                              options, advice):
         (book / "chapter2.tex").write_text(CHAPTER.replace("{Two}", "{Second}"), encoding="utf-8")
         (book / "refuse").write_text("Second")
         monkeypatch.setattr("translate_book.__file__", str(book / "scripts" / "translate_book.py"))
         monkeypatch.setattr(sys, "argv", ["translate_book.py", "--all", "--lang", "polish",
-                                          "--fragment-size", str(FRAGMENT_SIZE)])
+                                          "--fragment-size", str(FRAGMENT_SIZE), *options])
         with pytest.raises(SystemExit) as stopped:
             main()
         assert stopped.value.code == 1
-        assert ("run the same command with --start-from chapter2.tex --recover at its end"
-                in capsys.readouterr().err)
+        assert f"run the same command {advice}" in capsys.readouterr().err
 
     @pytest.mark.parametrize("client, reason", [
         ("", "--client names no command"),

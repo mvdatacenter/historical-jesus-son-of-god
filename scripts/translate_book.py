@@ -50,9 +50,9 @@ def extract_fingerprints(text: str) -> dict:
         - urls: set of URLs from \\href{} (never translated)
         - images: set of \\includegraphics{} paths (never translated), without the leading ../
           that point_images_at() adds
-        - greek_strings: set of Greek Unicode text (preserved exactly), in lower case because the
+        - greek_strings: how often each Greek word stands (preserved exactly), in lower case because the
           translated sentence may open with a word that stood inside the English one
-        - hebrew_strings: set of Hebrew Unicode text (preserved exactly)
+        - hebrew_strings: how often each Hebrew word stands (preserved exactly)
         - numbers: set of significant numbers (years, verses, etc.)
         - command_counts: dict of LaTeX command counts
     """
@@ -63,8 +63,8 @@ def extract_fingerprints(text: str) -> dict:
         'cited_passages': Counter(),
         'urls': set(),
         'images': set(),
-        'greek_strings': set(),
-        'hebrew_strings': set(),
+        'greek_strings': Counter(),
+        'hebrew_strings': Counter(),
         'numbers': set(),
         'command_counts': {},
     }
@@ -79,10 +79,10 @@ def extract_fingerprints(text: str) -> dict:
 
     # \cite{...} or \cite[...]{...} - keys never translated (may have multiple keys)
     for match in re.finditer(r'\\cite(?:\[([^\]]*)\])?\{([^}]+)\}', text):
-        numbers = tuple(re.findall(r'\d+', match.group(1) or ''))
+        numbers = re.findall(r'\d+', match.group(1) or '')
         for key in match.group(2).split(','):
             fingerprints['cites'].add(key.strip())
-            fingerprints['cited_passages'][key.strip(), numbers] += 1
+            fingerprints['cited_passages'][f"{key.strip()} [{' '.join(numbers)}]"] += 1
 
     # \href{URL}{...} - URL never translated
     for match in re.finditer(r'\\href\{([^}]+)\}\{', text):
@@ -94,11 +94,11 @@ def extract_fingerprints(text: str) -> dict:
 
     # Greek Unicode text (U+0370-03FF basic, U+1F00-1FFF extended)
     for match in re.finditer(r'[\u0370-\u03FF\u1F00-\u1FFF]{2,}', text):
-        fingerprints['greek_strings'].add(match.group(0).lower())
+        fingerprints['greek_strings'][match.group(0).lower()] += 1
 
     # Hebrew Unicode text (U+0590-05FF)
     for match in re.finditer(r'[\u0590-\u05FF]{2,}', text):
-        fingerprints['hebrew_strings'].add(match.group(0))
+        fingerprints['hebrew_strings'][match.group(0)] += 1
 
     # Significant numbers: years (4 digits), verse refs (N:N), standalone numbers
     # Years: 4-digit numbers that look like years (70-2100 range plausible)
@@ -159,10 +159,10 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     VALIDATORS:
     - labels: \label{} tags are never translated. Missing = missing section.
     - refs: \ref{} references are never translated.
-    - cited passages: each \cite{} is kept, with its key and the numbers in its brackets.
+    - cites: the same \cite{} keys with the same numbers in their brackets, each as often.
     - urls: URLs in \href{} are never translated.
     - images: \includegraphics{} paths are never translated.
-    - greek, hebrew: the translation holds the same words in each script.
+    - greek, hebrew: the same words in each script, each as often.
     - command counts: \emph{}, \textit{}, etc.
     - label attachment: \label{sec:...} must be on same line as \section{}.
 
@@ -183,19 +183,14 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
             if missing:
                 errors.append(f"{name}: missing {list(missing)}")
 
-    lost = source_fp['cited_passages'] - translated_fp['cited_passages']
-    if lost:
-        errors.append("cites: missing " + ", ".join(
-            f"{key} [{' '.join(numbers)}]" if numbers else key for key, numbers in lost.elements()))
-
     # Check label attachment if translated text is provided
     if translated_text:
         attachment_errors = validate_label_attachment(translated_text)
         errors.extend(attachment_errors)
 
-    for name, key in [('greek', 'greek_strings'), ('hebrew', 'hebrew_strings')]:
-        missing = sorted(source_fp[key] - translated_fp[key])
-        added = sorted(translated_fp[key] - source_fp[key])
+    for name, key in [('cites', 'cited_passages'), ('greek', 'greek_strings'), ('hebrew', 'hebrew_strings')]:
+        missing = sorted((source_fp[key] - translated_fp[key]).elements())
+        added = sorted((translated_fp[key] - source_fp[key]).elements())
         if missing or added:
             errors.append(f"{name}: missing {missing}, added {added}")
 
@@ -248,9 +243,9 @@ LOCK_TIMEOUT_SECONDS = 30
 
 
 @contextlib.contextmanager
-def locked(directory: Path):
-    """Let one run at a time write in a directory. The lock ends with the run that holds it."""
-    descriptor = os.open(directory, os.O_RDONLY)
+def locked(path: Path):
+    """Let one run at a time hold a file or directory. The lock ends with the run that holds it."""
+    descriptor = os.open(path, os.O_RDONLY)
     try:
         deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
         while True:
@@ -259,7 +254,7 @@ def locked(directory: Path):
                 break
             except BlockingIOError:
                 if time.monotonic() > deadline:
-                    raise TimeoutError(f"another run has been writing in {directory} for more than "
+                    raise TimeoutError(f"another run has held {path} for more than "
                                        f"{LOCK_TIMEOUT_SECONDS} seconds") from None
                 time.sleep(0.01)
         yield
@@ -588,6 +583,22 @@ def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> Tuple
     return translated, resume_from
 
 
+@contextlib.contextmanager
+def only_run_of(cache_dir: Path):
+    """Let one run at a time work on a chapter, since a second one would clear the fragments of the first."""
+    lock = cache_dir.with_suffix(".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.touch()
+    with contextlib.ExitStack() as held:
+        try:
+            held.enter_context(locked(lock))
+        except TimeoutError:
+            print(f"ERROR: Another run is translating {cache_dir.name} into {cache_dir.parent.parent}. "
+                  "Start this one again once that run has ended.", file=sys.stderr)
+            sys.exit(1)
+        yield
+
+
 def clear_cache(cache_dir: Path) -> None:
     """Clear the fragment cache for a chapter."""
     if cache_dir.exists():
@@ -764,6 +775,8 @@ def send_prompt(prompt: str, client: str = DEFAULT_CLIENT) -> str:
                             "full path, or name another client with --client") from None
         except subprocess.TimeoutExpired:
             raise SendError(f"`{command[0]}` gave no reply within {SEND_TIMEOUT_SECONDS} seconds") from None
+        except UnicodeDecodeError:
+            raise SendError(f"`{command[0]}` printed a reply that is not UTF-8 text") from None
     if result.returncode != 0:
         said = result.stderr.strip() or result.stdout.strip() or "nothing"
         raise SendError(f"`{command[0]}` exited with status {result.returncode} and said: {said}")
@@ -1041,7 +1054,9 @@ def main():
 
     if args.clear_cache:
         for chapter in chapters:
-            clear_cache(get_cache_dir(str(output_dir), Path(chapter).stem))
+            cache_dir = get_cache_dir(str(output_dir), Path(chapter).stem)
+            with only_run_of(cache_dir):
+                clear_cache(cache_dir)
         if not args.recover:
             print("Cache cleared. Run again without --clear-cache to translate.", file=sys.stderr)
             sys.exit(0)
@@ -1052,16 +1067,18 @@ def main():
         translated = []
         for chapter in chapters:
             try:
-                output = translate_chapter(chapter, target_lang, str(output_dir),
-                                          args.fragment_size, recover=args.recover,
-                                          client=args.client)
+                with only_run_of(get_cache_dir(str(output_dir), Path(chapter).stem)):
+                    output = translate_chapter(chapter, target_lang, str(output_dir),
+                                              args.fragment_size, recover=args.recover,
+                                              client=args.client)
                 translated.append(output)
             except (Exception, SystemExit) as e:
                 # translate_chapter() exits once it has printed why it stopped
                 if not isinstance(e, SystemExit):
                     print(f"ERROR translating {chapter}: {e}", file=sys.stderr)
+                without = " and without --clear-cache" if args.clear_cache else ""
                 print(f"Stopping. To go on, run the same command with --start-from {Path(chapter).name} --recover "
-                      "at its end.", file=sys.stderr)
+                      f"at its end{without}.", file=sys.stderr)
                 sys.exit(1)
 
         print(f"\n{'='*60}", file=sys.stderr)
@@ -1070,8 +1087,9 @@ def main():
         print(f"{'='*60}", file=sys.stderr)
 
     else:
-        translate_chapter(chapters[0], target_lang, str(output_dir),
-                         args.fragment_size, recover=args.recover, client=args.client)
+        with only_run_of(get_cache_dir(str(output_dir), Path(chapters[0]).stem)):
+            translate_chapter(chapters[0], target_lang, str(output_dir),
+                              args.fragment_size, recover=args.recover, client=args.client)
 
 
 if __name__ == "__main__":
