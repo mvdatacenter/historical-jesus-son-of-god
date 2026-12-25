@@ -718,6 +718,14 @@ HINTED_PASSAGES = [
      "desolation, but, like men infatuated, without either eyes to see or minds",
      "But, what is still more terrible, there was one Jesus, the son of Ananus,",
      "[\n310\n]"),
+    ("hoelscher:chephren", "modern", "52", "",
+     "Würfelform nähern, sind wesentlich schwerer, z. B. einer (a-b, I 0- ",
+     "Abb. 52. Fallsteinkonstruktion am Ende des ehemaligen schrägen Eingangsstollens. "),
+    ("volney:voyage", "modern", "122", "",
+     "qui fut la divinité de ces deux temples. Son culte existait à Balbek dès",
+     "immense[97], concentre dans nos mains l’exploitation de tout le"),
+    ("alouf:baalbek", "modern", "113--114", "caused her to be beheaded in 114. ",
+     "6 high, and 42 f. thick, each block having a volume of from ", "— 114—"),
 ]
 
 
@@ -747,10 +755,14 @@ def test_the_registry_hints_place_each_hinted_page_and_section_on_its_passage(
     [61] sit in other anecdotes. The Perseus text of Whiston's Jewish War
     prints a section number only at the head of each chunk, so book 6 carries
     [288] and next [310]: 6.300--309 matches no number and reads from the
-    nearest marker before it, [288], 46 lines above Jesus son of Ananus. Each
-    case sets the line the cited page or section carries in the downloaded
-    text among the lines a bare number or a section marker matches there, and
-    the registry's hint must locate that line."""
+    nearest marker before it, [288], 46 lines above Jesus son of Ananus. The
+    downloaded Hölscher text prints no folio on page 52, so 52 lands on the
+    caption of figure 52. The Volney text prints no page numbers, so 122 reads
+    from the nearest footnote marker before it, [97]. The Alouf text prints
+    folio 114 between the two cited pages, but the year 114 in a martyr's story
+    comes earlier. Each case sets the line the cited page or section carries in
+    the downloaded text among the lines a bare number or a section marker
+    matches there, and the registry's hint must locate that line."""
     text = "\n".join([before, SNIPPET_GAP, cited, SNIPPET_GAP, after])
     write_pages(tmp_path, monkeypatch, key, {"full.txt": text}, category=category)
     citation = verify_citations.Citation(
