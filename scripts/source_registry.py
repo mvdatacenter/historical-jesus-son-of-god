@@ -2093,24 +2093,23 @@ SOURCES = {
         ),
     },
 
-    "dash:razor": {
-        "title": "Occam's Egyptian razor: the equinox and the alignment of the pyramids",
-        "author": "Glen Dash",
+    "stocks:experiments": {
+        "title": "Experiments in Egyptian Archaeology: Stoneworking Technology in Ancient Egypt",
+        "author": "Denys A. Stocks",
         "category": MODERN,
-        "year": 2017,
-        "publisher": "The Journal of Ancient Egyptian Architecture 2, pages 1-8",
+        "year": 2003,
+        "publisher": "Routledge, London",
         "obtain": (
-            "Open-access article, free to read at "
-            "https://mqtrinh.github.io/other/egyptian/dash_occam-s-egyptian-razor.pdf . "
-            "Printed page 7 is page 8 of the file."
+            "Under copyright. The publisher shows the opening of chapter 7, \"Master masonry fitters\", free to read at "
+            "https://www.taylorfrancis.com/books/9780203430231/chapters/10.4324/9780203430231-21 . "
+            "It is on printed page 179, where a search inside the book on Google Books finds the sentence cited."
         ),
         "urls": {
-            "full": "https://mqtrinh.github.io/other/egyptian/dash_occam-s-egyptian-razor.pdf",
+            "chapter7_opening": "https://www.taylorfrancis.com/books/9780203430231/chapters/10.4324/9780203430231-21",
         },
         "note": (
-            "Tests one method by which the Egyptians could have aligned their pyramids. Page 7 says that they left "
-            "few clues to the methods they did use, and that no documents or plans have been found that explain how "
-            "they aligned any of their temples or pyramids."
+            "Tests with copies of the tools how the Egyptians worked stone. Page 179 says that the way in which the "
+            "masons made truly flat surfaces on stone blocks \"has never fully been understood\"."
         ),
     },
 
