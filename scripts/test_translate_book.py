@@ -18,6 +18,7 @@ from translate_book import (
     normalize_language,
     create_translation_prompt,
     extract_fingerprints,
+    fix_section_label_formatting,
     validate_fingerprints,
     check_generated_translations,
     generated_translation_files,
@@ -169,6 +170,18 @@ class TestValidateFingerprints:
     ])
     def test_every_command_stands_as_often_as_in_the_english(self, english, translated, errors):
         assert validate_fingerprints(extract_fingerprints(english), extract_fingerprints(translated))[1] == errors
+
+    @pytest.mark.parametrize("header", [
+        "\\section{One}",
+        "\\subsection{\\texorpdfstring{After \\ldots{} (Mark 13:24)}{After}}",
+    ])
+    def test_a_label_on_a_line_of_its_own_goes_back_to_its_header(self, header):
+        assert fix_section_label_formatting(f"{header}\n\n\\label{{sec:one}}") == f"{header}\\label{{sec:one}}"
+
+    def test_a_reference_that_points_elsewhere_is_refused(self):
+        english, translated = "\\ref{sec:a}, \\ref{sec:a}, \\ref{sec:b}", "\\ref{sec:a}, \\ref{sec:b}, \\ref{sec:b}"
+        assert validate_fingerprints(extract_fingerprints(english), extract_fingerprints(translated))[1] == [
+            "refs: missing ['sec:a'], added ['sec:b']"]
 
     def test_a_greek_word_that_stands_twice_is_kept_twice(self):
         assert self._errors("Mapa ἐκκλησίαι. Były greckie (πόλις).") == ["greek: missing ['ἐκκλησίαι'], added []"]
@@ -437,10 +450,15 @@ class TestTranslateChapter:
         assert written.read_text(encoding="utf-8").count("Tekst") == 3
         assert check_generated_translations(book) == ([], [])
 
-    def test_a_reply_in_a_block_with_another_name_leaves_no_trace_of_the_name(self, book):
+    @pytest.mark.parametrize("usual, unusual, opening", [
+        ("```latex", "Tak:\\n```tex", "Tekst"),
+        ("Tekst", "```Tekst' of'", "```Tekst' of'"),
+    ])
+    def test_the_whole_text_between_the_marks_is_kept_and_nothing_else(self, book, usual, unusual, opening):
         client = book / "bin" / "claude"
-        client.write_text(client.read_text(encoding="utf-8").replace("```latex", "Tak:\\n```tex"), encoding="utf-8")
-        assert _translate(book).read_text(encoding="utf-8").startswith("\\section{One}")
+        client.write_text(client.read_text(encoding="utf-8").replace(usual, unusual), encoding="utf-8")
+        text = _translate(book).read_text(encoding="utf-8")
+        assert text.startswith("\\section{One}\\label{sec:one}\n" + opening + " \\cite{key:a} of one.\n")
 
     def test_an_image_path_reaches_the_image_from_the_translations_directory(self, book):
         text = _translate(book).read_text(encoding="utf-8")
@@ -470,6 +488,7 @@ class TestTranslateChapter:
         ("", "printed an empty reply"),
         ("print('```latex\\nTekst')", "so it was cut off or is no translation"),
         ("print('You have reached your limit.')", "so it was cut off or is no translation"),
+        ("print('```latex Tekst.\\nTekst\\n```')", "so it was cut off or is no translation"),
         ("import sys; sys.stdout.buffer.write(b'Tre\\xb6\\xe6')", "printed a reply that is not UTF-8 text"),
     ])
     def test_a_client_that_gives_no_reply_stops_the_run_with_the_reason(self, book, monkeypatch, capsys,
@@ -507,6 +526,14 @@ class TestTranslateChapter:
         assert "Summary: 1 OK, 0 invalid, 2 missing" in capsys.readouterr().err
         assert "of 2" in _translate(book, recover=True).read_text(encoding="utf-8")
         assert _sent(book) == ["Two", "Three"]
+
+    def test_the_status_of_english_with_windows_line_ends_counts_what_a_run_finished(self, book, capsys):
+        (book / "chapter1.tex").write_bytes(CHAPTER.replace("\n", "\r\n").encode())
+        (book / "refuse").write_text("Three")
+        with pytest.raises(SystemExit):
+            _translate(book)
+        show_cache_status(str(book / "chapter1.tex"), str(book / "translations" / "polish"), FRAGMENT_SIZE)
+        assert "Summary: 2 OK, 0 invalid, 1 missing" in capsys.readouterr().err
 
     def test_a_finished_fragment_is_kept_when_a_new_section_moves_it(self, book):
         (book / "refuse").write_text("Three")

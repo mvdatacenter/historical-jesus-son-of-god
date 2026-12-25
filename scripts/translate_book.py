@@ -42,14 +42,14 @@ def extract_fingerprints(text: str) -> dict:
     Even if 10% of text is lost, these should still match.
 
     Returns dict with:
-        - labels: set of \\label{} values (never translated)
-        - refs: set of \\ref{} values (never translated)
+        - labels: how often each \\label{} value stands (never translated)
+        - refs: how often each \\ref{} value stands (never translated)
         - cites: set of \\cite{} keys (never translated)
         - cited_passages: how often each \\cite{} key stands with the same numbers in its brackets,
           whose words are translated ("line 3" → "wiersz 3")
-        - urls: set of URLs from \\href{} (never translated)
-        - images: set of \\includegraphics{} paths (never translated), without the leading ../
-          that point_images_at() adds
+        - urls: how often each URL of an \\href{} stands (never translated)
+        - images: how often each \\includegraphics{} path stands (never translated), without the
+          leading ../ that point_images_at() adds
         - greek_strings: how often each Greek word stands (preserved exactly), in lower case because the
           translated sentence may open with a word that stood inside the English one
         - hebrew_strings: how often each Hebrew word stands (preserved exactly)
@@ -57,12 +57,12 @@ def extract_fingerprints(text: str) -> dict:
         - command_counts: how often each other LaTeX command stands
     """
     fingerprints = {
-        'labels': set(),
-        'refs': set(),
+        'labels': Counter(),
+        'refs': Counter(),
         'cites': set(),
         'cited_passages': Counter(),
-        'urls': set(),
-        'images': set(),
+        'urls': Counter(),
+        'images': Counter(),
         'greek_strings': Counter(),
         'hebrew_strings': Counter(),
         'numbers': set(),
@@ -71,11 +71,11 @@ def extract_fingerprints(text: str) -> dict:
 
     # \label{...} - never translated
     for match in re.finditer(r'\\label\{([^}]+)\}', text):
-        fingerprints['labels'].add(match.group(1))
+        fingerprints['labels'][match.group(1)] += 1
 
     # \ref{...} - never translated
     for match in re.finditer(r'\\ref\{([^}]+)\}', text):
-        fingerprints['refs'].add(match.group(1))
+        fingerprints['refs'][match.group(1)] += 1
 
     # \cite{...} or \cite[...]{...} - keys never translated (may have multiple keys)
     for match in re.finditer(r'\\cite(?:\[([^\]]*)\])?\{([^}]+)\}', text):
@@ -86,11 +86,11 @@ def extract_fingerprints(text: str) -> dict:
 
     # \href{URL}{...} - URL never translated
     for match in re.finditer(r'\\href\{([^}]+)\}\{', text):
-        fingerprints['urls'].add(match.group(1))
+        fingerprints['urls'][match.group(1)] += 1
 
     # \includegraphics{...} or \includegraphics[...]{...} - path never translated
     for match in re.finditer(r'\\includegraphics(?:\[[^\]]*\])?\{(?:\.\./)*([^}]+)\}', text):
-        fingerprints['images'].add(match.group(1))
+        fingerprints['images'][match.group(1)] += 1
 
     # Greek Unicode text (U+0370-03FF basic, U+1F00-1FFF extended)
     for match in re.finditer(r'[\u0370-\u03FF\u1F00-\u1FFF]{2,}', text):
@@ -155,11 +155,9 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     An uncertain validator creates false positives and wastes effort.
 
     VALIDATORS:
-    - labels: \label{} tags are never translated. Missing = missing section.
-    - refs: \ref{} references are never translated.
+    - labels, refs, urls, images: the same \label{} and \ref{} values, \href{} URLs and
+      \includegraphics{} paths, each as often.
     - cites: the same \cite{} keys with the same numbers in their brackets, each as often.
-    - urls: URLs in \href{} are never translated.
-    - images: \includegraphics{} paths are never translated.
     - greek, hebrew: the same words in each script, each as often.
     - command counts: every other LaTeX command stands as often as in the English.
     - label attachment: \label{sec:...} must be on same line as \section{}.
@@ -174,19 +172,13 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     """
     errors = []
 
-    # String identifiers must match exactly
-    for name, key in [('labels', 'labels'), ('refs', 'refs'), ('urls', 'urls'), ('images', 'images')]:
-        if source_fp[key]:
-            missing = source_fp[key] - translated_fp[key]
-            if missing:
-                errors.append(f"{name}: missing {list(missing)}")
-
     # Check label attachment if translated text is provided
     if translated_text:
         attachment_errors = validate_label_attachment(translated_text)
         errors.extend(attachment_errors)
 
-    for name, key in [('cites', 'cited_passages'), ('greek', 'greek_strings'), ('hebrew', 'hebrew_strings')]:
+    for name, key in [('labels', 'labels'), ('refs', 'refs'), ('urls', 'urls'), ('images', 'images'),
+                      ('cites', 'cited_passages'), ('greek', 'greek_strings'), ('hebrew', 'hebrew_strings')]:
         missing = sorted((source_fp[key] - translated_fp[key]).elements())
         added = sorted((translated_fp[key] - source_fp[key]).elements())
         if missing or added:
@@ -332,7 +324,7 @@ def missing_identifiers(source_text: str, translated_text: str) -> List[str]:
     translated_fp = extract_fingerprints(translated_text)
     errors = []
     for key in GENERATED_IDENTIFIER_KEYS:
-        missing = sorted(source_fp[key] - translated_fp[key])
+        missing = sorted(set(source_fp[key]) - set(translated_fp[key]))
         if missing:
             errors.append(f"{key}: missing {missing}")
     return errors
@@ -731,7 +723,8 @@ def fix_section_label_formatting(text: str) -> str:
     """
     # Pattern: \section{...} or \paragraph{...} followed by whitespace/newlines, then \label{...}
     # Captures the section/paragraph command and label, removes whitespace between them
-    pattern = r'(\\(?:(?:sub)*section|paragraph)\{[^}]+\})\s*\n+\s*(\\label\{[^}]+\})'
+    title = r'\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})+\}'
+    pattern = rf'(\\(?:(?:sub)*section|paragraph){title})\s*\n+\s*(\\label\{{[^}}]+\}})'
     fixed = re.sub(pattern, r'\1\2', text)
     return fixed
 
@@ -788,14 +781,13 @@ def translate_fragment(fragment: str, target_lang: str, fragment_num: int, total
 
     print(f"  Translating fragment {fragment_num}/{total} ({len(fragment)} chars)...", file=sys.stderr)
 
-    parts = send_prompt(prompt, client).split('```')
-    translated = parts[1].partition('\n')[2].strip() if len(parts) == 3 else ""
-    if not translated:
-        raise SendError("the reply does not hold one text between two ``` marks, as the prompt asks, "
-                        "so it was cut off or is no translation")
+    blocks = re.findall(r'^```\w*[ \t]*\n(.*?)\n```[ \t]*$', send_prompt(prompt, client), re.DOTALL | re.MULTILINE)
+    if len(blocks) != 1 or not blocks[0].strip():
+        raise SendError("the reply does not hold one text between two lines that open with ```, as the "
+                        "prompt asks, so it was cut off or is no translation")
 
     # Fix section/label formatting issues
-    return fix_section_label_formatting(translated).strip()
+    return fix_section_label_formatting(blocks[0]).strip()
 
 
 def translate_chapter(input_file: str, target_lang: str, output_dir: str,
@@ -819,9 +811,9 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
         sys.exit(1)
 
     # Read the chapter content
-    with open(input_path, 'r', encoding='utf-8', newline='') as f:
-        content = f.read()
-    source_sha256 = sha256_of_text(content)
+    english = input_path.read_bytes()
+    source_sha256 = hashlib.sha256(english).hexdigest()
+    content = english.decode("utf-8").replace("\r\n", "\n")
 
     print(f"\nTranslating {input_path.name} to {target_lang}...", file=sys.stderr)
     print(f"  Original size: {len(content)} characters", file=sys.stderr)
