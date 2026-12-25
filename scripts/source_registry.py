@@ -220,6 +220,25 @@ SOURCES = {
         },
     },
 
+    "plutarch:antony": {
+        "title": "Life of Antony",
+        "author": "Plutarch",
+        "category": ANCIENT,
+        "translation": "Bernadotte Perrin (Loeb, 1920)",
+        "urls": {
+            "chapter61": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D61",
+            "chapter86": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D86",
+        },
+        "alt_urls": {
+            "full": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Antony*.html",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            61: [r"Of subject kings who fought with him"],
+            86: [r"Archibius, one of her friends"],
+        },
+    },
+
     "plutarch:deiside": {
         "title": "Isis and Osiris (De Iside et Osiride)",
         "author": "Plutarch",
@@ -3400,6 +3419,20 @@ SOURCES = {
             "the third century BCE, calls the Dead Sea Scrolls of the second and first centuries BCE 'the oldest "
             "extant manuscripts of the biblical text', and says the text of the Torah 'was still not totally fixed "
             "in this period'."
+        ),
+    },
+
+    "bernard:greekkingdoms": {
+        "title": "The Greek Kingdoms of Central Asia (History of Civilizations of Central Asia, Vol. 2)",
+        "author": "Paul Bernard",
+        "category": MODERN,
+        "year": 1994,
+        "publisher": "UNESCO Publishing",
+        "obtain": (
+            "Academic libraries. ISBN 92-3-102846-4. A scan of the volume is on archive.org "
+            "(history-of-civilizations-of-central-asia-volume-2_202301). Page 102 names 'the last Indo-Greek king "
+            "Strato II (A.D. 10)', and page 103 says that between the Chenab and Sutlej rivers 'the Greek power "
+            "survived, with Strato II, until A.D. 5-10'. Page 126 gives 'Strato II (c. 55 B.C.)'."
         ),
     },
 
