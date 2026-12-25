@@ -693,7 +693,7 @@ Przetłumacz poniższy tekst naukowy LaTeX na język polski.
 
 ZASADY:
 1. PRIORYTET: Tekst musi brzmieć naturalnie po polsku. Możesz zmieniać szyk zdania, dzielić lub łączyć zdania, jeśli to pomoże w naturalnym brzmieniu. Lepsza naturalna polszczyzna niż dosłowna wierność.
-2. Zachowaj STRUKTURĘ poleceń LaTeX (\\section{{}}, \\textit{{}}, \\footnote{{}}, itd.) — ale TŁUMACZ tekst wewnątrz nawiasów klamrowych. Na przykład: \\section{{Crucifixion of Jesus}} → \\section{{Ukrzyżowanie Jezusa}}
+2. Zachowaj STRUKTURĘ poleceń LaTeX (\\section{{}}, \\textit{{}}, \\footnote{{}}, itd.) — ale TŁUMACZ tekst wewnątrz nawiasów klamrowych. Na przykład: \\section{{Crucifixion of Jesus}} → \\section{{Ukrzyżowanie Jezusa}}. Każde polecenie ma wystąpić tyle razy, ile w oryginale: żadnego nie pomijaj i żadnego nie dodawaj, np. \\emph{{}} wokół tytułu, którego oryginał nie wyróżnia
 3. Zachowaj tekst grecki w \\textgreek{{}} - NIE tłumacz
 4. Zachowaj tekst hebrajski - NIE tłumacz
 5. NIE zmieniaj etykiet \\label{{}} - pozostaw je dokładnie tak jak są. Etykieta MUSI być na tej samej linii co \\section{{}}, \\subsection{{}}, lub \\paragraph{{}}, np: \\section{{Tytuł}}\\label{{sec:id}}
@@ -712,7 +712,7 @@ Fragment {fragment_num}/{total}:
         prompt = f"""Translate this LaTeX scholarly text to {target_lang}.
 
 RULES:
-1. Preserve ALL LaTeX commands exactly (\\section, \\textit, \\footnote, etc.)
+1. Preserve ALL LaTeX commands exactly (\\section, \\textit, \\footnote, etc.), each as many times as in the source: drop none and add none, such as \\emph{{}} around a title the source leaves plain
 2. Preserve Greek text in \\textgreek{{}} - do NOT translate
 3. Preserve Hebrew text - do NOT translate
 4. Translate proper nouns to {target_lang} equivalents
