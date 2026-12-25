@@ -18,6 +18,7 @@ Usage:
 """
 
 import argparse
+import fcntl
 import hashlib
 import os
 import re
@@ -219,6 +220,13 @@ def sha256_of_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def write_whole(path: Path, text: str) -> None:
+    """Write a file so that its name never leads to a part of the text."""
+    unfinished = path.with_suffix(f".{os.getpid()}")
+    unfinished.write_text(text, encoding="utf-8")
+    unfinished.replace(path)
+
+
 def load_manifest(directory: Path) -> dict:
     path = Path(directory) / GENERATED_MANIFEST
     if not path.exists():
@@ -232,20 +240,25 @@ def record_generated_translation(output_path: Path, source_path: Path) -> None:
 
     The entry carries the sha256 of the written file and of the English source it
     was translated from, so a later edit to the file is detectable and the source
-    it was translated from is known.
+    it was translated from is known. The directory is locked from the read to the
+    write, so runs that finish together keep each other's entries.
     """
     output_path = Path(output_path)
     source_path = Path(source_path)
-    manifest = load_manifest(output_path.parent)
-    manifest[output_path.name] = {
-        "source": source_path.name,
-        "source_sha256": sha256_of(source_path),
-        "sha256": sha256_of(output_path),
-        "written_by": "scripts/translate_book.py",
-    }
-    with open(output_path.parent / GENERATED_MANIFEST, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2, sort_keys=True, ensure_ascii=False)
-        f.write("\n")
+    directory = os.open(output_path.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(directory, fcntl.LOCK_EX)
+        manifest = load_manifest(output_path.parent)
+        manifest[output_path.name] = {
+            "source": source_path.name,
+            "source_sha256": sha256_of(source_path),
+            "sha256": sha256_of(output_path),
+            "written_by": "scripts/translate_book.py",
+        }
+        write_whole(output_path.parent / GENERATED_MANIFEST,
+                    json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+    finally:
+        os.close(directory)
 
 
 def generated_patterns(repo_root: Path) -> List[str]:
@@ -503,10 +516,7 @@ def cached_fragment_path(cache_dir: Path, fragment_num: int, source: str) -> Pat
 def save_fragment_to_cache(cache_dir: Path, fragment_num: int, source: str, translated: str) -> None:
     """Save a translated fragment to cache."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-    path = cached_fragment_path(cache_dir, fragment_num, source)
-    unfinished = path.with_suffix(f".{os.getpid()}")
-    unfinished.write_text(translated, encoding="utf-8")
-    unfinished.replace(path)
+    write_whole(cached_fragment_path(cache_dir, fragment_num, source), translated)
     print(f"  [Cache] Saved fragment {fragment_num} ({len(translated)} chars)", file=sys.stderr)
 
 

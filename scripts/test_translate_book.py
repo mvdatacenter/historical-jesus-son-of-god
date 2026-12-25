@@ -22,6 +22,7 @@ from translate_book import (
     check_generated_translations,
     generated_translation_files,
     load_cached_fragments,
+    load_manifest,
     main,
     record_generated_translation,
     save_fragment_to_cache,
@@ -357,20 +358,38 @@ def _sent(book):
     return sections
 
 
-class TestFragmentCache:
-    def test_fragments_saved_at_the_same_moment_are_all_kept(self, tmp_path):
+def _at_the_same_moment(action, items):
+    """Call `action` on every item, each in a thread that waits until all of them are ready."""
+    together = threading.Barrier(len(items))
+
+    def act(item):
+        together.wait()
+        action(item)
+
+    with ThreadPoolExecutor(len(items)) as pool:
+        list(pool.map(act, items))
+
+
+class TestRunsAtTheSameMoment:
+    ROUNDS = 20
+
+    def test_fragments_saved_together_are_all_kept(self, tmp_path):
         sources = [f"Text {i}." for i in range(8)]
-        for attempt in range(20):
+        for attempt in range(self.ROUNDS):
             cache = tmp_path / str(attempt)
-            together = threading.Barrier(len(sources))
-
-            def save(i):
-                together.wait()
-                save_fragment_to_cache(cache, i + 1, sources[i], sources[i])
-
-            with ThreadPoolExecutor(len(sources)) as pool:
-                list(pool.map(save, range(len(sources))))
+            _at_the_same_moment(lambda i: save_fragment_to_cache(cache, i + 1, sources[i], sources[i]), range(8))
             assert load_cached_fragments(cache, sources)[0] == sources
+
+    def test_chapters_recorded_together_are_all_kept(self, tmp_path):
+        source = tmp_path / "chapter1.tex"
+        source.write_text("Text.", encoding="utf-8")
+        for attempt in range(self.ROUNDS):
+            written = [tmp_path / str(attempt) / f"chapter{i}_po.tex" for i in range(8)]
+            written[0].parent.mkdir()
+            for path in written:
+                path.write_text("Tekst.", encoding="utf-8")
+            _at_the_same_moment(lambda path: record_generated_translation(path, source), written)
+            assert sorted(load_manifest(written[0].parent)) == [path.name for path in written]
 
 
 class TestTranslateChapter:
