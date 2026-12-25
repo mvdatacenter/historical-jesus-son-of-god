@@ -6,7 +6,9 @@ Tests for translate_book.py
 import json
 import shlex
 import sys
+import threading
 import warnings
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from pathlib import Path
@@ -19,8 +21,10 @@ from translate_book import (
     validate_fingerprints,
     check_generated_translations,
     generated_translation_files,
+    load_cached_fragments,
     main,
     record_generated_translation,
+    save_fragment_to_cache,
     show_cache_status,
     translate_chapter,
     DEFAULT_FRAGMENT_SIZE,
@@ -353,6 +357,22 @@ def _sent(book):
     return sections
 
 
+class TestFragmentCache:
+    def test_fragments_saved_at_the_same_moment_are_all_kept(self, tmp_path):
+        sources = [f"Text {i}." for i in range(8)]
+        for attempt in range(20):
+            cache = tmp_path / str(attempt)
+            together = threading.Barrier(len(sources))
+
+            def save(i):
+                together.wait()
+                save_fragment_to_cache(cache, i + 1, sources[i], sources[i])
+
+            with ThreadPoolExecutor(len(sources)) as pool:
+                list(pool.map(save, range(len(sources))))
+            assert load_cached_fragments(cache, sources)[0] == sources
+
+
 class TestTranslateChapter:
     def test_a_run_sends_each_fragment_and_writes_a_file_that_passes_the_check(self, book):
         written = _translate(book)
@@ -414,7 +434,7 @@ class TestTranslateChapter:
         (book / "refuse").unlink()
         (book / "chapter1.tex").write_text(CHAPTER.replace("of two", "of 2"), encoding="utf-8")
         show_cache_status(str(book / "chapter1.tex"), str(book / "translations" / "polish"), FRAGMENT_SIZE)
-        assert "Summary: 1 OK, 1 invalid, 1 missing" in capsys.readouterr().err
+        assert "Summary: 1 OK, 0 invalid, 2 missing" in capsys.readouterr().err
         assert "of 2" in _translate(book, recover=True).read_text(encoding="utf-8")
         assert _sent(book) == ["Two", "Three"]
 

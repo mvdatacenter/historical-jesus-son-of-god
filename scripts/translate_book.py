@@ -295,7 +295,7 @@ def generated_translation_files(repo_root: Path) -> List[Path]:
 
 def missing_identifiers(source_text: str, translated_text: str) -> List[str]:
     """The labels, refs, cites, urls and image paths of the source that the
-    translation lacks; each is carried over verbatim, so none may be missing."""
+    translation lacks. The translator carries each over as it stands, so none may be missing."""
     source_fp = extract_fingerprints(source_text)
     translated_fp = extract_fingerprints(translated_text)
     errors = []
@@ -494,39 +494,19 @@ def get_cache_dir(output_dir: str, chapter_name: str) -> Path:
     return Path(output_dir) / ".fragments" / chapter_name
 
 
-def get_cache_metadata_path(cache_dir: Path) -> Path:
-    """Get the metadata file path for fragment cache."""
-    return cache_dir / "metadata.json"
+def cached_fragment_path(cache_dir: Path, fragment_num: int, source: str) -> Path:
+    """Where the translation of a fragment is kept. The name carries the sha256 of the English,
+    so the translation of an earlier text is not taken for this one's."""
+    return cache_dir / f"fragment_{fragment_num:03d}_{sha256_of_text(source)}.tex"
 
 
 def save_fragment_to_cache(cache_dir: Path, fragment_num: int, source: str, translated: str) -> None:
     """Save a translated fragment to cache."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-
-    # Save the translated fragment
-    fragment_path = cache_dir / f"fragment_{fragment_num:03d}.tex"
-    with open(fragment_path, 'w', encoding='utf-8') as f:
-        f.write(translated)
-
-    # Update metadata
-    metadata_path = get_cache_metadata_path(cache_dir)
-    metadata = {}
-    if metadata_path.exists():
-        with open(metadata_path, 'r', encoding='utf-8') as f:
-            metadata = json.load(f)
-
-    if "fragments" not in metadata:
-        metadata["fragments"] = {}
-
-    metadata["fragments"][str(fragment_num)] = {
-        "source_sha256": sha256_of_text(source),
-        "translated_length": len(translated),
-        "timestamp": time.time()
-    }
-
-    with open(metadata_path, 'w', encoding='utf-8') as f:
-        json.dump(metadata, f, indent=2)
-
+    path = cached_fragment_path(cache_dir, fragment_num, source)
+    unfinished = path.with_suffix(f".{os.getpid()}")
+    unfinished.write_text(translated, encoding="utf-8")
+    unfinished.replace(path)
     print(f"  [Cache] Saved fragment {fragment_num} ({len(translated)} chars)", file=sys.stderr)
 
 
@@ -536,30 +516,13 @@ def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> Tuple
     Returns:
         Tuple of (list of translated fragments or None for missing, first fragment to translate)
     """
-    metadata_path = get_cache_metadata_path(cache_dir)
-
-    if not cache_dir.exists() or not metadata_path.exists():
-        return [None] * len(source_fragments), 1
-
-    with open(metadata_path, 'r', encoding='utf-8') as f:
-        metadata = json.load(f)
-
-    cached_fragments = metadata.get("fragments", {})
     translated = []
     resume_from = len(source_fragments) + 1  # Default: all done
 
     for i, source in enumerate(source_fragments, 1):
-        fragment_path = cache_dir / f"fragment_{i:03d}.tex"
-        cache_info = cached_fragments.get(str(i))
+        fragment_path = cached_fragment_path(cache_dir, i, source)
 
-        if fragment_path.exists() and cache_info:
-            if cache_info.get("source_sha256") != sha256_of_text(source):
-                print(f"  [Cache] Fragment {i} source changed, needs re-translation", file=sys.stderr)
-                translated.append(None)
-                if resume_from > i:
-                    resume_from = i
-                continue
-
+        if fragment_path.exists():
             # Load and validate using fingerprints
             with open(fragment_path, 'r', encoding='utf-8') as f:
                 cached_translation = f.read()
@@ -616,16 +579,6 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
         print(f"  Status: No cache exists", file=sys.stderr)
         return
 
-    metadata_path = get_cache_metadata_path(cache_dir)
-    if not metadata_path.exists():
-        print(f"  Status: Cache dir exists but no metadata", file=sys.stderr)
-        return
-
-    with open(metadata_path, 'r', encoding='utf-8') as f:
-        metadata = json.load(f)
-
-    cached_fragments = metadata.get("fragments", {})
-
     print(f"\n  {'Frag':<6} {'Source':<10} {'Cached':<10} {'Match':<8} {'Status':<12}", file=sys.stderr)
     print(f"  {'-'*6} {'-'*10} {'-'*10} {'-'*8} {'-'*12}", file=sys.stderr)
 
@@ -634,22 +587,14 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
     missing = 0
 
     for i, source in enumerate(fragments, 1):
-        fragment_path = cache_dir / f"fragment_{i:03d}.tex"
-        cache_info = cached_fragments.get(str(i))
+        fragment_path = cached_fragment_path(cache_dir, i, source)
         source_len = len(source)
 
-        if fragment_path.exists() and cache_info:
-            translated_len = cache_info.get("translated_length", 0)
-
-            if cache_info.get("source_sha256") != sha256_of_text(source):
-                status = "⚠ SRC CHANGED"
-                bad += 1
-                print(f"  {i:<6} {source_len:<10} {translated_len:<10} {'—':<8} {status:<12}", file=sys.stderr)
-                continue
-
+        if fragment_path.exists():
             # Validate: 100% or invalid
             with open(fragment_path, 'r', encoding='utf-8') as f:
                 cached_translation = f.read()
+            translated_len = len(cached_translation)
 
             src_fp = extract_fingerprints(source)
             tgt_fp = extract_fingerprints(cached_translation)
