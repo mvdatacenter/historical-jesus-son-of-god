@@ -29,6 +29,8 @@ manuscript.xdv
 scripts/turns/
 scripts/chatgpt_conversation/
 scripts/research_gaps.md
+# The finished fragments of a translation that stopped
+translations/**/.fragments/
 scripts/__pycache__/
 
 # Secrets / API tokens

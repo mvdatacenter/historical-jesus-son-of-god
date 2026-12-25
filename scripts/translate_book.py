@@ -2,14 +2,14 @@
 """
 translate_book.py
 
-Translate LaTeX book chapters to another language using ChatGPT Desktop App.
+Translate LaTeX book chapters to another language with a language model's command-line client.
 
 Features:
   - Reads LaTeX chapters and splits them into manageable fragments
-  - Sends each fragment to ChatGPT for translation
+  - Sends each fragment to the client (Claude Code, or the one --client names)
   - Preserves LaTeX formatting and commands
   - Writes translated output to new files
-  - Supports recovering fragments from ChatGPT conversation (--recover)
+  - Continues a run that stopped, from the fragments it had finished (--recover)
 
 Usage:
   uv run python scripts/translate_book.py chapter1.tex --lang Polish
@@ -18,11 +18,17 @@ Usage:
 """
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import os
 import re
+import shlex
+import subprocess
 import sys
+import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from typing import List, NamedTuple, Tuple, Optional
 import json
@@ -36,128 +42,76 @@ def extract_fingerprints(text: str) -> dict:
     Even if 10% of text is lost, these should still match.
 
     Returns dict with:
-        - labels: set of \\label{} values (never translated)
-        - refs: set of \\ref{} values (never translated)
+        - labels: how often each \\label{} value stands (never translated)
+        - refs: how often each label stands in a \\ref{} or \\hyperref[] (never translated)
         - cites: set of \\cite{} keys (never translated)
-        - urls: set of URLs from \\href{} (never translated)
-        - images: set of \\includegraphics{} paths (never translated)
-        - greek_strings: set of Greek Unicode text (preserved exactly)
-        - hebrew_strings: set of Hebrew Unicode text (preserved exactly)
-        - numbers: set of significant numbers (years, verses, etc.)
-        - command_counts: dict of LaTeX command counts
+        - cited_passages: how often each \\cite{} key stands with the same numbers in its brackets,
+          whose words are translated ("line 3" → "wiersz 3")
+        - urls: how often each URL of an \\href{} stands (never translated)
+        - images: how often each \\includegraphics{} path stands (never translated), without the
+          leading ../ that point_images_at() adds
+        - greek_strings: how often each Greek word stands (preserved exactly), in lower case because the
+          translated sentence may open with a word that stood inside the English one
+        - hebrew_strings: how often each Hebrew word stands (preserved exactly)
+        - command_counts: how often each other LaTeX command stands, a \\begin{} or \\end{} with its name
     """
     fingerprints = {
-        'labels': set(),
-        'refs': set(),
+        'labels': Counter(),
+        'refs': Counter(),
         'cites': set(),
-        'urls': set(),
-        'images': set(),
-        'greek_strings': set(),
-        'hebrew_strings': set(),
-        'numbers': set(),
-        'command_counts': {},
+        'cited_passages': Counter(),
+        'urls': Counter(),
+        'images': Counter(),
+        'greek_strings': Counter(),
+        'hebrew_strings': Counter(),
+        'command_counts': Counter(),
     }
 
     # \label{...} - never translated
     for match in re.finditer(r'\\label\{([^}]+)\}', text):
-        fingerprints['labels'].add(match.group(1))
+        fingerprints['labels'][match.group(1)] += 1
 
-    # \ref{...} - never translated
-    for match in re.finditer(r'\\ref\{([^}]+)\}', text):
-        fingerprints['refs'].add(match.group(1))
+    # \ref{...} or \hyperref[...]{...} - label never translated
+    for match in re.finditer(r'\\(?:ref\{|hyperref\[)([^}\]]+)', text):
+        fingerprints['refs'][match.group(1)] += 1
 
-    # \cite{...} - never translated (may have multiple keys)
-    for match in re.finditer(r'\\cite\{([^}]+)\}', text):
-        for key in match.group(1).split(','):
+    # \cite{...} or \cite[...]{...} - keys never translated (may have multiple keys)
+    for match in re.finditer(r'\\cite(?:\[([^\]]*)\])?\{([^}]+)\}', text):
+        numbers = re.findall(r'\d+', match.group(1) or '')
+        for key in match.group(2).split(','):
             fingerprints['cites'].add(key.strip())
+            fingerprints['cited_passages'][f"{key.strip()} [{' '.join(numbers)}]"] += 1
 
     # \href{URL}{...} - URL never translated
     for match in re.finditer(r'\\href\{([^}]+)\}\{', text):
-        fingerprints['urls'].add(match.group(1))
+        fingerprints['urls'][match.group(1)] += 1
 
     # \includegraphics{...} or \includegraphics[...]{...} - path never translated
-    for match in re.finditer(r'\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}', text):
-        fingerprints['images'].add(match.group(1))
+    for match in re.finditer(r'\\includegraphics(?:\[[^\]]*\])?\{(?:\.\./)*([^}]+)\}', text):
+        fingerprints['images'][match.group(1)] += 1
 
     # Greek Unicode text (U+0370-03FF basic, U+1F00-1FFF extended)
     for match in re.finditer(r'[\u0370-\u03FF\u1F00-\u1FFF]{2,}', text):
-        fingerprints['greek_strings'].add(match.group(0))
+        fingerprints['greek_strings'][match.group(0).lower()] += 1
 
     # Hebrew Unicode text (U+0590-05FF)
     for match in re.finditer(r'[\u0590-\u05FF]{2,}', text):
-        fingerprints['hebrew_strings'].add(match.group(0))
+        fingerprints['hebrew_strings'][match.group(0)] += 1
 
-    # Significant numbers: years (4 digits), verse refs (N:N), standalone numbers
-    # Years: 4-digit numbers that look like years (70-2100 range plausible)
-    for match in re.finditer(r'\b(\d{4})\b', text):
-        year = int(match.group(1))
-        if 1 <= year <= 2100:
-            fingerprints['numbers'].add(match.group(1))
-
-    # Verse references: N:N or N:N-N patterns
-    for match in re.finditer(r'\b(\d{1,3}:\d{1,3}(?:-\d{1,3})?)\b', text):
-        fingerprints['numbers'].add(match.group(1))
-
-    # BCE/CE years: "N BCE" or "N CE"
-    for match in re.finditer(r'\b(\d{1,4})\s*(?:BCE|CE|BC|AD)\b', text, re.IGNORECASE):
-        fingerprints['numbers'].add(match.group(1))
-
-    # Command counts - count occurrences of key LaTeX commands
-    commands_to_count = ['section', 'subsection', 'subsubsection',
-                         'footnote', 'emph', 'textit', 'textbf', 'textgreek']
-    for cmd in commands_to_count:
-        count = len(re.findall(rf'\\{cmd}\{{', text))
-        if count > 0:
-            fingerprints['command_counts'][cmd] = count
+    # LaTeX commands, apart from the \cite{} above. In `\\Text` the line break is read first, so the
+    # word after it is no command.
+    for match in re.finditer(r'\\(?:((?:begin|end)\{[^}]*\}|[A-Za-z]+)|.)', text):
+        if match.group(1) not in (None, 'cite'):
+            fingerprints['command_counts'][match.group(1)] += 1
 
     return fingerprints
-
-
-def fingerprint_similarity(source_fp: dict, translated_fp: dict) -> float:
-    """Calculate similarity score for MATCHING translations to sources.
-
-    PURPOSE: Find which translation belongs to which source fragment.
-    This is a matching heuristic only - NOT acceptance criteria.
-
-    WHY THIS IS NOT VALIDATION:
-    An approximate validator is not a good validator. If you accept
-    "90% match", you're accepting 10% missing content. That's not
-    validation - that's guessing. Validation must be binary: valid or not.
-
-    Returns 0.0-1.0 based on fingerprint overlap.
-    """
-    total = 0
-    matched = 0
-
-    # Labels are AUTHORITATIVE - if source has labels but none match, reject immediately
-    if source_fp['labels']:
-        label_matches = len(source_fp['labels'] & translated_fp['labels'])
-        if label_matches == 0:
-            return 0.0  # Wrong fragment - labels don't match at all
-        total += len(source_fp['labels'])
-        matched += label_matches
-
-    # Greek/Hebrew/Numbers - count similarity
-    for key in ['greek_strings', 'hebrew_strings', 'numbers']:
-        src_count = len(source_fp[key])
-        tgt_count = len(translated_fp[key])
-        if src_count > 0:
-            total += src_count
-            matched += min(src_count, tgt_count)
-
-    # Commands - count similarity
-    for cmd, count in source_fp['command_counts'].items():
-        total += count
-        matched += min(count, translated_fp['command_counts'].get(cmd, 0))
-
-    return matched / total if total > 0 else 0.0
 
 
 def validate_label_attachment(text: str) -> List[str]:
     r"""Validate that section/paragraph labels are attached to their headers.
 
     A lone \label{sec:...}, \label{subsec:...}, or \label{par:...} on its own line
-    (not preceded by corresponding command on same line) indicates ChatGPT split them.
+    (not preceded by corresponding command on same line) indicates the translator split them.
 
     Returns list of errors (empty if valid).
     """
@@ -184,14 +138,12 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     An uncertain validator creates false positives and wastes effort.
 
     VALIDATORS:
-    - labels: \label{} tags are never translated. Missing = missing section.
-    - refs: \ref{} references are never translated.
-    - cites: \cite{} keys are never translated.
-    - urls: URLs in \href{} are never translated.
-    - images: \includegraphics{} paths are never translated.
-    - greek count: Greek text count.
-    - hebrew count: Hebrew text count.
-    - command counts: \emph{}, \textit{}, etc.
+    - labels, refs, urls, images: the same \label{}, \ref{} and \hyperref[] values, \href{} URLs
+      and \includegraphics{} paths, each as often.
+    - cites: the same \cite{} keys with the same numbers in their brackets, each as often.
+    - greek, hebrew: the same words in each script, each as often.
+    - command counts: every other LaTeX command, and each \begin{} and \end{} with its name,
+      stands as often as in the English.
     - label attachment: \label{sec:...} must be on same line as \section{}.
 
     BAD VALIDATORS (not used):
@@ -204,87 +156,30 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     """
     errors = []
 
-    # String identifiers must match exactly
-    for name, key in [('labels', 'labels'), ('refs', 'refs'), ('cites', 'cites'),
-                      ('urls', 'urls'), ('images', 'images')]:
-        if source_fp[key]:
-            missing = source_fp[key] - translated_fp[key]
-            if missing:
-                errors.append(f"{name}: missing {list(missing)}")
-
     # Check label attachment if translated text is provided
     if translated_text:
         attachment_errors = validate_label_attachment(translated_text)
         errors.extend(attachment_errors)
 
-    # Counts must match
-    for name, key in [('greek', 'greek_strings'), ('hebrew', 'hebrew_strings')]:
-        src_count = len(source_fp[key])
-        tgt_count = len(translated_fp[key])
-        if src_count != tgt_count:
-            errors.append(f"{name}: count {src_count}→{tgt_count}")
+    for name, key in [('labels', 'labels'), ('refs', 'refs'), ('urls', 'urls'), ('images', 'images'),
+                      ('cites', 'cited_passages'), ('greek', 'greek_strings'), ('hebrew', 'hebrew_strings')]:
+        missing = sorted((source_fp[key] - translated_fp[key]).elements())
+        added = sorted((translated_fp[key] - source_fp[key]).elements())
+        if missing or added:
+            errors.append(f"{name}: missing {missing}, added {added}")
 
     # Command counts must match
     src_counts = source_fp['command_counts']
     tgt_counts = translated_fp['command_counts']
-    for cmd in set(src_counts.keys()) | set(tgt_counts.keys()):
-        src_count = src_counts.get(cmd, 0)
-        tgt_count = tgt_counts.get(cmd, 0)
-        if src_count != tgt_count:
-            errors.append(f"{cmd}: {src_count}→{tgt_count}")
+    for cmd in sorted(src_counts.keys() | tgt_counts.keys()):
+        if src_counts[cmd] != tgt_counts[cmd]:
+            errors.append(f"{cmd}: {src_counts[cmd]}→{tgt_counts[cmd]}")
 
     if verbose and errors:
         for err in errors:
             print(f"      ✗ {err}", file=sys.stderr)
 
     return len(errors) == 0, errors
-
-
-def match_translations_to_sources(
-    source_fragments: List[str],
-    translated_texts: List[str]
-) -> List[Tuple[int, str, float]]:
-    """Match translated texts to source fragments using fingerprinting.
-
-    Args:
-        source_fragments: List of source LaTeX fragments
-        translated_texts: List of translated texts (order unknown)
-
-    Returns:
-        List of (fragment_index, translated_text, confidence) tuples.
-        fragment_index is 1-based. Only includes matches with confidence > 0.5.
-    """
-    # Extract fingerprints for all sources
-    source_fps = [(i+1, extract_fingerprints(frag)) for i, frag in enumerate(source_fragments)]
-
-    # Extract fingerprints for all translations
-    translated_fps = [(text, extract_fingerprints(text)) for text in translated_texts]
-
-    matches = []
-    used_sources = set()
-    used_translations = set()
-
-    # Find best matches greedily (highest similarity first)
-    all_pairs = []
-    for src_idx, src_fp in source_fps:
-        for t_idx, (t_text, t_fp) in enumerate(translated_fps):
-            similarity = fingerprint_similarity(src_fp, t_fp)
-            if similarity > 0:  # Any match at all
-                all_pairs.append((similarity, src_idx, t_idx, t_text))
-
-    # Sort by score descending
-    all_pairs.sort(reverse=True, key=lambda x: x[0])
-
-    # Greedy matching - fingerprint score is the validation
-    for score, src_idx, t_idx, t_text in all_pairs:
-        if src_idx in used_sources or t_idx in used_translations:
-            continue
-
-        used_sources.add(src_idx)
-        used_translations.add(t_idx)
-        matches.append((src_idx, t_text, score))
-
-    return sorted(matches, key=lambda x: x[0])
 
 
 # Written beside the files translate_chapter() produces and read by
@@ -297,6 +192,17 @@ def sha256_of(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def sha256_of_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def write_whole(path: Path, text: str) -> None:
+    """Write a file so that its name never leads to a part of the text."""
+    unfinished = path.with_suffix(f".{os.getpid()}")
+    unfinished.write_text(text, encoding="utf-8")
+    unfinished.replace(path)
+
+
 def load_manifest(directory: Path) -> dict:
     path = Path(directory) / GENERATED_MANIFEST
     if not path.exists():
@@ -305,25 +211,49 @@ def load_manifest(directory: Path) -> dict:
         return json.load(f)
 
 
-def record_generated_translation(output_path: Path, source_path: Path) -> None:
-    """Record a translation this script wrote in its directory's manifest.
+LOCK_TIMEOUT_SECONDS = 30
 
-    The entry carries the sha256 of the written file and of the English source it
-    was translated from, so a later edit to the file is detectable and the source
-    it was translated from is known.
+
+@contextlib.contextmanager
+def locked(path: Path):
+    """Let one run at a time hold a file or directory. The lock ends with the run that holds it."""
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
+        while True:
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"another run has held {path} for more than "
+                                       f"{LOCK_TIMEOUT_SECONDS} seconds") from None
+                time.sleep(0.01)
+        yield
+    finally:
+        os.close(descriptor)
+
+
+def write_generated_translation(output_path: Path, text: str, source_path: Path, source_sha256: str) -> None:
+    """Write a translation and its entry in the directory's manifest.
+
+    The entry carries the sha256 of the written file and of the English text it was
+    translated from, so a later edit to either is detectable. Both are written under
+    one lock, so runs that finish together keep each other's entries, and an entry
+    describes the file that is there.
     """
     output_path = Path(output_path)
-    source_path = Path(source_path)
-    manifest = load_manifest(output_path.parent)
-    manifest[output_path.name] = {
-        "source": source_path.name,
-        "source_sha256": sha256_of(source_path),
-        "sha256": sha256_of(output_path),
-        "written_by": "scripts/translate_book.py",
-    }
-    with open(output_path.parent / GENERATED_MANIFEST, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2, sort_keys=True, ensure_ascii=False)
-        f.write("\n")
+    with locked(output_path.parent):
+        write_whole(output_path, text)
+        manifest = load_manifest(output_path.parent)
+        manifest[output_path.name] = {
+            "source": Path(source_path).name,
+            "source_sha256": source_sha256,
+            "sha256": sha256_of(output_path),
+            "written_by": "scripts/translate_book.py",
+        }
+        write_whole(output_path.parent / GENERATED_MANIFEST,
+                    json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
 
 
 def generated_patterns(repo_root: Path) -> List[str]:
@@ -373,12 +303,12 @@ def generated_translation_files(repo_root: Path) -> List[Path]:
 
 def missing_identifiers(source_text: str, translated_text: str) -> List[str]:
     """The labels, refs, cites, urls and image paths of the source that the
-    translation lacks; each is carried over verbatim, so none may be missing."""
+    translation lacks. The translator carries each over as it stands, so none may be missing."""
     source_fp = extract_fingerprints(source_text)
     translated_fp = extract_fingerprints(translated_text)
     errors = []
     for key in GENERATED_IDENTIFIER_KEYS:
-        missing = sorted(source_fp[key] - translated_fp[key])
+        missing = sorted(set(source_fp[key]) - set(translated_fp[key]))
         if missing:
             errors.append(f"{key}: missing {missing}")
     return errors
@@ -462,7 +392,6 @@ def check_generated_translations(repo_root: Path) -> GeneratedCheck:
     return GeneratedCheck(problems, unverified)
 
 
-# Fragment size in characters (~500 lines, ChatGPT handles large context well)
 DEFAULT_FRAGMENT_SIZE = 15000
 
 # Languages supported
@@ -508,12 +437,14 @@ def split_into_fragments(content: str, max_size: int = DEFAULT_FRAGMENT_SIZE) ->
     Never splits in the middle of:
     - LaTeX commands
     - Greek/Hebrew text blocks
+
+    A header stays in one fragment with its \\label{}: validate_label_attachment()
+    refuses a fragment that opens with the label alone.
     """
     fragments = []
 
     # First, try to split at major section boundaries
-    section_pattern = r'(\\(?:sub)*section\{[^}]+\})'
-    parts = re.split(section_pattern, content)
+    parts = re.split(r'(?=\\(?:sub)*section\*?\{)', content)
 
     current_fragment = ""
 
@@ -525,7 +456,7 @@ def split_into_fragments(content: str, max_size: int = DEFAULT_FRAGMENT_SIZE) ->
                 # Split at paragraph boundaries
                 sub_fragments = split_at_paragraphs(current_fragment, max_size)
                 fragments.extend(sub_fragments[:-1])
-                current_fragment = sub_fragments[-1] if sub_fragments else ""
+                current_fragment = sub_fragments[-1] + "\n\n" if sub_fragments else ""
             else:
                 fragments.append(current_fragment.strip())
                 current_fragment = ""
@@ -571,39 +502,16 @@ def get_cache_dir(output_dir: str, chapter_name: str) -> Path:
     return Path(output_dir) / ".fragments" / chapter_name
 
 
-def get_cache_metadata_path(cache_dir: Path) -> Path:
-    """Get the metadata file path for fragment cache."""
-    return cache_dir / "metadata.json"
+def cached_fragment_path(cache_dir: Path, source: str) -> Path:
+    """Where the translation of a fragment is kept. The name is the sha256 of the English, so a
+    fragment is found again wherever it stands in the chapter, and only while its text is the same."""
+    return cache_dir / f"fragment_{sha256_of_text(source)}.tex"
 
 
 def save_fragment_to_cache(cache_dir: Path, fragment_num: int, source: str, translated: str) -> None:
     """Save a translated fragment to cache."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-
-    # Save the translated fragment
-    fragment_path = cache_dir / f"fragment_{fragment_num:03d}.tex"
-    with open(fragment_path, 'w', encoding='utf-8') as f:
-        f.write(translated)
-
-    # Update metadata
-    metadata_path = get_cache_metadata_path(cache_dir)
-    metadata = {}
-    if metadata_path.exists():
-        with open(metadata_path, 'r', encoding='utf-8') as f:
-            metadata = json.load(f)
-
-    if "fragments" not in metadata:
-        metadata["fragments"] = {}
-
-    metadata["fragments"][str(fragment_num)] = {
-        "source_length": len(source),
-        "translated_length": len(translated),
-        "timestamp": time.time()
-    }
-
-    with open(metadata_path, 'w', encoding='utf-8') as f:
-        json.dump(metadata, f, indent=2)
-
+    write_whole(cached_fragment_path(cache_dir, source), translated)
     print(f"  [Cache] Saved fragment {fragment_num} ({len(translated)} chars)", file=sys.stderr)
 
 
@@ -613,37 +521,13 @@ def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> Tuple
     Returns:
         Tuple of (list of translated fragments or None for missing, first fragment to translate)
     """
-    metadata_path = get_cache_metadata_path(cache_dir)
-
-    if not cache_dir.exists() or not metadata_path.exists():
-        return [None] * len(source_fragments), 1
-
-    with open(metadata_path, 'r', encoding='utf-8') as f:
-        metadata = json.load(f)
-
-    cached_fragments = metadata.get("fragments", {})
     translated = []
     resume_from = len(source_fragments) + 1  # Default: all done
 
     for i, source in enumerate(source_fragments, 1):
-        fragment_path = cache_dir / f"fragment_{i:03d}.tex"
-        cache_info = cached_fragments.get(str(i))
+        fragment_path = cached_fragment_path(cache_dir, source)
 
-        if fragment_path.exists() and cache_info:
-            # Validate: check if source length matches and translation isn't suspiciously short
-            source_len = len(source)
-            cached_source_len = cache_info.get("source_length", 0)
-
-            # Source must match (within 5% to account for minor edits)
-            source_match = abs(source_len - cached_source_len) / max(source_len, 1) < 0.05
-
-            if not source_match:
-                print(f"  [Cache] Fragment {i} source changed, needs re-translation", file=sys.stderr)
-                translated.append(None)
-                if resume_from > i:
-                    resume_from = i
-                continue
-
+        if fragment_path.exists():
             # Load and validate using fingerprints
             with open(fragment_path, 'r', encoding='utf-8') as f:
                 cached_translation = f.read()
@@ -671,6 +555,22 @@ def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> Tuple
     return translated, resume_from
 
 
+@contextlib.contextmanager
+def only_run_of(cache_dir: Path):
+    """Let one run at a time work on a chapter, since a second one would clear the fragments of the first."""
+    lock = cache_dir.with_suffix(".lock")
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.touch()
+    with contextlib.ExitStack() as held:
+        try:
+            held.enter_context(locked(lock))
+        except TimeoutError:
+            print(f"ERROR: Another run is translating {cache_dir.name} into {cache_dir.parent.parent}. "
+                  "Start this one again once that run has ended.", file=sys.stderr)
+            sys.exit(1)
+        yield
+
+
 def clear_cache(cache_dir: Path) -> None:
     """Clear the fragment cache for a chapter."""
     if cache_dir.exists():
@@ -678,89 +578,9 @@ def clear_cache(cache_dir: Path) -> None:
         print(f"  [Cache] Cleared cache: {cache_dir}", file=sys.stderr)
 
 
-def scrape_conversation_to_cache(cache_dir: Path, source_fragments: List[str]) -> int:
-    """Scrape ChatGPT conversation and save translated fragments to cache.
-
-    Uses fingerprint matching to correctly identify which translation
-    corresponds to which source fragment, regardless of conversation order.
-
-    Returns the number of fragments recovered.
-    """
-    from chatgpt_desktop import find_chatgpt_app, collect_turns_incrementally
-    import tempfile
-
-    ax_app, ns_app = find_chatgpt_app()
-    if not ax_app:
-        print("  [Scrape] ChatGPT app not found, skipping conversation recovery", file=sys.stderr)
-        return 0
-
-    # Collect turns
-    temp_dir = tempfile.mkdtemp(prefix="translate_recover_")
-    turns = []
-
-    try:
-        # Request more turns than fragments to handle conversation noise
-        num_turns = len(source_fragments) + 5
-        turns = collect_turns_incrementally(ax_app, ns_app, num_turns, temp_dir, debug=False)
-        print(f"  [Scrape] Collected {len(turns)} turns from conversation", file=sys.stderr)
-    except Exception as e:
-        print(f"  [Scrape] Collection stopped: {e}", file=sys.stderr)
-        if os.path.exists(temp_dir):
-            shutil.rmtree(temp_dir)
-        return 0
-    finally:
-        if os.path.exists(temp_dir):
-            shutil.rmtree(temp_dir)
-
-    # Extract translated texts from assistant messages
-    translated_texts = []
-    for turn in turns:
-        assistant_msg = turn.get('assistant', '')
-
-        # Extract LaTeX from response
-        code_match = re.search(r'```(?:latex)?\s*\n(.*?)\n```', assistant_msg, re.DOTALL)
-        if code_match:
-            translated = code_match.group(1).strip()
-        else:
-            translated = re.sub(r'^```(?:latex)?\s*\n?', '', assistant_msg)
-            translated = re.sub(r'\n?```\s*$', '', translated).strip()
-
-        if len(translated) > 100:  # Skip very short responses
-            # Fix section/label formatting issues
-            translated = fix_section_label_formatting(translated)
-            translated_texts.append(translated)
-
-    print(f"  [Scrape] Extracted {len(translated_texts)} candidate translations", file=sys.stderr)
-
-    # Match translations to sources using fingerprinting
-    matches = match_translations_to_sources(source_fragments, translated_texts)
-
-    print(f"  [Scrape] Matched {len(matches)} fragments by fingerprint", file=sys.stderr)
-
-    # Save matched fragments to cache
-    recovered = 0
-    for frag_idx, translated, confidence in matches:
-        source = source_fragments[frag_idx - 1]
-        print(f"  [Scrape] Fragment {frag_idx}: matched with {confidence:.0%} confidence ({len(translated)} chars)", file=sys.stderr)
-        save_fragment_to_cache(cache_dir, frag_idx, source, translated)
-        recovered += 1
-
-    # Report unmatched fragments
-    matched_indices = {m[0] for m in matches}
-    unmatched = [i+1 for i in range(len(source_fragments)) if i+1 not in matched_indices]
-    if unmatched:
-        print(f"  [Scrape] Unmatched fragments: {unmatched}", file=sys.stderr)
-
-    return recovered
-
-
 def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> None:
     """Show the status of cached fragments for a chapter."""
     input_path = Path(input_file)
-
-    if not input_path.exists():
-        print(f"ERROR: File not found: {input_file}", file=sys.stderr)
-        sys.exit(1)
 
     with open(input_path, 'r', encoding='utf-8') as f:
         content = f.read()
@@ -776,44 +596,22 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
         print(f"  Status: No cache exists", file=sys.stderr)
         return
 
-    metadata_path = get_cache_metadata_path(cache_dir)
-    if not metadata_path.exists():
-        print(f"  Status: Cache dir exists but no metadata", file=sys.stderr)
-        return
-
-    with open(metadata_path, 'r', encoding='utf-8') as f:
-        metadata = json.load(f)
-
-    cached_fragments = metadata.get("fragments", {})
-
-    print(f"\n  {'Frag':<6} {'Source':<10} {'Cached':<10} {'Match':<8} {'Status':<12}", file=sys.stderr)
-    print(f"  {'-'*6} {'-'*10} {'-'*10} {'-'*8} {'-'*12}", file=sys.stderr)
+    print(f"\n  {'Frag':<6} {'Source':<10} {'Cached':<10} {'Status':<12}", file=sys.stderr)
+    print(f"  {'-'*6} {'-'*10} {'-'*10} {'-'*12}", file=sys.stderr)
 
     good = 0
     bad = 0
     missing = 0
 
     for i, source in enumerate(fragments, 1):
-        fragment_path = cache_dir / f"fragment_{i:03d}.tex"
-        cache_info = cached_fragments.get(str(i))
+        fragment_path = cached_fragment_path(cache_dir, source)
         source_len = len(source)
 
-        if fragment_path.exists() and cache_info:
-            cached_source_len = cache_info.get("source_length", 0)
-            translated_len = cache_info.get("translated_length", 0)
-
-            # Check if source changed
-            source_match = abs(source_len - cached_source_len) / max(source_len, 1) < 0.05
-
-            if not source_match:
-                status = "⚠ SRC CHANGED"
-                bad += 1
-                print(f"  {i:<6} {source_len:<10} {translated_len:<10} {'—':<8} {status:<12}", file=sys.stderr)
-                continue
-
+        if fragment_path.exists():
             # Validate: 100% or invalid
             with open(fragment_path, 'r', encoding='utf-8') as f:
                 cached_translation = f.read()
+            translated_len = len(cached_translation)
 
             src_fp = extract_fingerprints(source)
             tgt_fp = extract_fingerprints(cached_translation)
@@ -833,7 +631,7 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
                 validate_fingerprints(src_fp, tgt_fp, verbose=True, translated_text=cached_translation)
         else:
             missing += 1
-            print(f"  {i:<6} {source_len:<10} {'—':<10} {'—':<8} {'✗ MISSING':<12}", file=sys.stderr)
+            print(f"  {i:<6} {source_len:<10} {'—':<10} {'✗ MISSING':<12}", file=sys.stderr)
 
     print(f"\n  Summary: {good} OK, {bad} invalid, {missing} missing", file=sys.stderr)
     if bad > 0 or missing > 0:
@@ -857,7 +655,7 @@ Przetłumacz poniższy tekst naukowy LaTeX na język polski.
 
 ZASADY:
 1. PRIORYTET: Tekst musi brzmieć naturalnie po polsku. Możesz zmieniać szyk zdania, dzielić lub łączyć zdania, jeśli to pomoże w naturalnym brzmieniu. Lepsza naturalna polszczyzna niż dosłowna wierność.
-2. Zachowaj STRUKTURĘ poleceń LaTeX (\\section{{}}, \\textit{{}}, \\footnote{{}}, itd.) — ale TŁUMACZ tekst wewnątrz nawiasów klamrowych. Na przykład: \\section{{Crucifixion of Jesus}} → \\section{{Ukrzyżowanie Jezusa}}
+2. Zachowaj STRUKTURĘ poleceń LaTeX (\\section{{}}, \\textit{{}}, \\footnote{{}}, itd.) — ale TŁUMACZ tekst wewnątrz nawiasów klamrowych. Na przykład: \\section{{Crucifixion of Jesus}} → \\section{{Ukrzyżowanie Jezusa}}. Każde polecenie ma wystąpić tyle razy, ile w oryginale, a tytuł, który w oryginale jest zwykłym tekstem, pozostaje zwykłym tekstem
 3. Zachowaj tekst grecki w \\textgreek{{}} - NIE tłumacz
 4. Zachowaj tekst hebrajski - NIE tłumacz
 5. NIE zmieniaj etykiet \\label{{}} - pozostaw je dokładnie tak jak są. Etykieta MUSI być na tej samej linii co \\section{{}}, \\subsection{{}}, lub \\paragraph{{}}, np: \\section{{Tytuł}}\\label{{sec:id}}
@@ -876,7 +674,7 @@ Fragment {fragment_num}/{total}:
         prompt = f"""Translate this LaTeX scholarly text to {target_lang}.
 
 RULES:
-1. Preserve ALL LaTeX commands exactly (\\section, \\textit, \\footnote, etc.)
+1. Preserve ALL LaTeX commands exactly (\\section, \\textit, \\footnote, etc.), each as many times as in the source; a title that is plain text in the source stays plain text
 2. Preserve Greek text in \\textgreek{{}} - do NOT translate
 3. Preserve Hebrew text - do NOT translate
 4. Translate proper nouns to {target_lang} equivalents
@@ -893,7 +691,7 @@ Fragment {fragment_num}/{total}:
 def fix_section_label_formatting(text: str) -> str:
     r"""Fix \section{}/\paragraph{} and \label{} that got split onto separate lines.
 
-    ChatGPT sometimes produces:
+    The translator sometimes produces:
         \section{Title}
 
         \label{sec:id}
@@ -905,42 +703,77 @@ def fix_section_label_formatting(text: str) -> str:
     """
     # Pattern: \section{...} or \paragraph{...} followed by whitespace/newlines, then \label{...}
     # Captures the section/paragraph command and label, removes whitespace between them
-    pattern = r'(\\(?:(?:sub)*section|paragraph)\{[^}]+\})\s*\n+\s*(\\label\{[^}]+\})'
+    title = r'\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})+\}'
+    pattern = rf'(\\(?:(?:sub)*section|paragraph){title})\s*\n+\s*(\\label\{{[^}}]+\}})'
     fixed = re.sub(pattern, r'\1\2', text)
     return fixed
 
 
-def translate_fragment(fragment: str, target_lang: str, fragment_num: int, total: int) -> str:
-    """Send a fragment to ChatGPT for translation."""
-    # chatgpt_desktop drives the macOS ChatGPT app and lives outside this repo, so it
-    # is imported at call time to keep the rest of this module importable elsewhere.
-    from chatgpt_desktop import send_prompt
+def point_images_at(source_dir: Path, output_dir: Path, text: str) -> str:
+    """Make each \\includegraphics{} path of the source reach the same image from output_dir,
+    the directory the translated edition is built in."""
+    prefix = Path(os.path.relpath(source_dir, output_dir)).as_posix()
+    return re.sub(r'(\\includegraphics(?:\[[^\]]*\])?\{)(?:\.\./)*',
+                  lambda match: f"{match.group(1)}{prefix}/", text)
 
+
+# The options leave out the user's own settings, tools and session history, so that a run depends
+# on the prompt alone.
+DEFAULT_CLIENT = (
+    'claude -p --model claude-opus-5-6 --effort high --tools "" --setting-sources "" '
+    '--strict-mcp-config --no-session-persistence '
+    '--system-prompt "Follow the user prompt completely and return only the requested output."'
+)
+SEND_TIMEOUT_SECONDS = 300
+
+
+class SendError(Exception):
+    """The client gave no whole reply to a prompt; the message says why."""
+
+
+def send_prompt(prompt: str, client: str = DEFAULT_CLIENT) -> str:
+    """Send a prompt to the command-line client and return its reply."""
+    command = shlex.split(client)
+    # An empty working directory, because a client may add the files of the one it runs in to the prompt.
+    with tempfile.TemporaryDirectory() as empty_dir:
+        try:
+            result = subprocess.run(command, input=prompt, capture_output=True, encoding="utf-8",
+                                    cwd=empty_dir, timeout=SEND_TIMEOUT_SECONDS)
+        except OSError as e:
+            raise SendError(f"the command `{command[0]}` did not start ({e.strerror}); install it, give its "
+                            "full path, or name another client with --client") from None
+        except subprocess.TimeoutExpired:
+            raise SendError(f"`{command[0]}` gave no reply within {SEND_TIMEOUT_SECONDS} seconds") from None
+        except UnicodeDecodeError:
+            raise SendError(f"`{command[0]}` printed a reply that is not UTF-8 text") from None
+    if result.returncode != 0:
+        said = result.stderr.strip() or result.stdout.strip() or "nothing"
+        raise SendError(f"`{command[0]}` exited with status {result.returncode} and said: {said}")
+    if not result.stdout.strip():
+        raise SendError(f"`{command[0]}` printed an empty reply")
+    return result.stdout
+
+
+def translate_fragment(fragment: str, target_lang: str, fragment_num: int, total: int,
+                       client: str = DEFAULT_CLIENT) -> str:
+    """Send a fragment to the client for translation."""
     prompt = create_translation_prompt(fragment, target_lang, fragment_num, total)
 
     print(f"  Translating fragment {fragment_num}/{total} ({len(fragment)} chars)...", file=sys.stderr)
 
-    # Send to ChatGPT with longer timeout for translation
-    result = send_prompt(prompt, wait_for_reply=True, wait_seconds=300)
-
-    # Extract content from code block if present
-    code_block_match = re.search(r'```(?:latex)?\s*\n(.*?)\n```', result, re.DOTALL)
-    if code_block_match:
-        result = code_block_match.group(1)
-    else:
-        # Fallback: remove code block markers if they exist but pattern didn't match
-        result = re.sub(r'^```(?:latex)?\s*\n?', '', result)
-        result = re.sub(r'\n?```\s*$', '', result)
+    blocks = re.findall(r'^```\w*[ \t]*\n(.*?)\n```[ \t]*$', send_prompt(prompt, client), re.DOTALL | re.MULTILINE)
+    if len(blocks) != 1 or not blocks[0].strip():
+        raise SendError("the reply does not hold one text between two lines that open with ```, as the "
+                        "prompt asks, so it was cut off or is no translation")
 
     # Fix section/label formatting issues
-    result = fix_section_label_formatting(result)
-
-    return result.strip()
+    return fix_section_label_formatting(blocks[0]).strip()
 
 
 def translate_chapter(input_file: str, target_lang: str, output_dir: str,
                       fragment_size: int = DEFAULT_FRAGMENT_SIZE,
-                      recover: bool = False) -> str:
+                      recover: bool = False,
+                      client: str = DEFAULT_CLIENT) -> str:
     """Translate a complete chapter file.
 
     Args:
@@ -948,17 +781,15 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
         target_lang: Target language name
         output_dir: Directory for output files
         fragment_size: Maximum fragment size in characters
-        recover: If True, scrape ChatGPT conversation to recover fragments
+        recover: If True, keep the fragments an earlier run finished and translate the rest
+        client: Command that reads a prompt on standard input and prints the reply
     """
     input_path = Path(input_file)
 
-    if not input_path.exists():
-        print(f"ERROR: File not found: {input_file}", file=sys.stderr)
-        sys.exit(1)
-
     # Read the chapter content
-    with open(input_path, 'r', encoding='utf-8') as f:
-        content = f.read()
+    english = input_path.read_bytes()
+    source_sha256 = hashlib.sha256(english).hexdigest()
+    content = english.decode("utf-8").replace("\r\n", "\n")
 
     print(f"\nTranslating {input_path.name} to {target_lang}...", file=sys.stderr)
     print(f"  Original size: {len(content)} characters", file=sys.stderr)
@@ -972,26 +803,13 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
 
     # Check for cached fragments if recovering
     if recover:
-        # First, scrape ChatGPT conversation to recover any translated fragments
-        print(f"  Scraping ChatGPT conversation to recover fragments...", file=sys.stderr)
-        recovered_count = scrape_conversation_to_cache(cache_dir, fragments)
-        print(f"  Recovered {recovered_count} fragments from conversation", file=sys.stderr)
-
-        # Now load from cache (includes both previously cached and just-recovered)
         translated_fragments, resume_from = load_cached_fragments(cache_dir, fragments)
 
         if resume_from > len(fragments):
             print(f"  All {len(fragments)} fragments already cached!", file=sys.stderr)
-        elif recovered_count == 0:
-            # Recovery failed completely - do NOT start fresh translation
-            print(f"\n  ERROR: Recovery failed - 0 fragments recovered from conversation", file=sys.stderr)
-            print(f"  Will NOT start fresh translation (would overwrite existing work)", file=sys.stderr)
-            print(f"  Check that ChatGPT conversation is open and contains the translation", file=sys.stderr)
-            sys.exit(1)
         else:
             missing = [i+1 for i, t in enumerate(translated_fragments) if t is None]
-            print(f"  Missing fragments: {missing}", file=sys.stderr)
-            print(f"  Will translate {len(missing)} missing fragments", file=sys.stderr)
+            print(f"  Will translate {len(missing)} missing fragments: {missing}", file=sys.stderr)
     else:
         # Clear any existing cache and start fresh
         clear_cache(cache_dir)
@@ -1004,7 +822,12 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
             # Already have this fragment cached
             continue
 
-        translated = translate_fragment(fragment, target_lang, i, len(fragments))
+        try:
+            translated = translate_fragment(fragment, target_lang, i, len(fragments), client)
+        except SendError as e:
+            print(f"  ERROR: Fragment {i} was not translated: {e}", file=sys.stderr)
+            print("  Re-run with --recover to continue from this fragment.", file=sys.stderr)
+            sys.exit(1)
 
         # Validate: 100% or reject
         src_fp = extract_fingerprints(fragment)
@@ -1036,7 +859,8 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
         sys.exit(1)
 
     # Join translated fragments
-    translated_content = "\n\n".join(translated_fragments)
+    translated_content = point_images_at(input_path.parent, Path(output_dir),
+                                         "\n\n".join(translated_fragments))
 
     # Create output filename
     lang_code = target_lang.lower()[:2]
@@ -1047,9 +871,12 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
     os.makedirs(output_dir, exist_ok=True)
 
     # Write translated content
-    with open(output_path, 'w', encoding='utf-8') as f:
-        f.write(translated_content)
-    record_generated_translation(output_path, input_path)
+    try:
+        write_generated_translation(output_path, translated_content, input_path, source_sha256)
+    except TimeoutError as e:
+        print(f"  ERROR: The translation was not written: {e}", file=sys.stderr)
+        print("  Re-run with --recover to write it from the finished fragments.", file=sys.stderr)
+        sys.exit(1)
 
     print(f"  Written to: {output_path}", file=sys.stderr)
     print(f"  Recorded in: {output_path.parent / GENERATED_MANIFEST}", file=sys.stderr)
@@ -1074,7 +901,7 @@ def get_all_chapters(base_dir: str) -> List[str]:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Translate LaTeX book chapters using ChatGPT"
+        description="Translate LaTeX book chapters with a language model's command-line client"
     )
     parser.add_argument(
         "input",
@@ -1109,7 +936,13 @@ def main():
     parser.add_argument(
         "--recover",
         action="store_true",
-        help="Recover fragments from ChatGPT conversation and continue translating"
+        help="Keep the fragments an earlier run finished and translate the rest"
+    )
+    parser.add_argument(
+        "--client",
+        default=DEFAULT_CLIENT,
+        help="Command that reads a prompt on standard input and prints the reply. It runs in an empty "
+             "directory, so give the full path of any file it names (default: %(default)s)"
     )
     parser.add_argument(
         "--clear-cache",
@@ -1123,6 +956,11 @@ def main():
     )
 
     args = parser.parse_args()
+    try:
+        if not shlex.split(args.client):
+            parser.error("--client names no command")
+    except ValueError as e:
+        parser.error(f"--client cannot be read as a command: {e}")
 
     # Normalize language
     target_lang = normalize_language(args.lang)
@@ -1139,33 +977,60 @@ def main():
         output_dir = output_dir / target_lang.lower()
 
     if args.all:
-        # Translate all chapters
         chapters = get_all_chapters(base_dir)
 
         # Handle --start-from
         if args.start_from:
-            start_idx = None
-            for i, ch in enumerate(chapters):
-                if args.start_from in ch:
-                    start_idx = i
-                    break
-            if start_idx is not None:
-                chapters = chapters[start_idx:]
-                print(f"Starting from: {chapters[0]}", file=sys.stderr)
-            else:
-                print(f"WARNING: --start-from '{args.start_from}' not found, translating all", file=sys.stderr)
+            named = [i for i, chapter in enumerate(chapters) if args.start_from in Path(chapter).name]
+            if not named:
+                parser.error(f"--start-from names no chapter: {args.start_from}")
+            chapters = chapters[named[0]:]
+            print(f"Starting from: {chapters[0]}", file=sys.stderr)
+    elif args.input:
+        input_path = Path(args.input)
+        if not input_path.is_absolute():
+            input_path = base_dir / args.input
+        if not input_path.is_file():
+            print(f"ERROR: File not found: {input_path}", file=sys.stderr)
+            sys.exit(1)
+        chapters = [str(input_path)]
+    else:
+        print("ERROR: Specify input file or use --all", file=sys.stderr)
+        parser.print_help()
+        sys.exit(1)
 
+    if args.status:
+        for chapter in chapters:
+            show_cache_status(chapter, str(output_dir), args.fragment_size)
+        sys.exit(0)
+
+    if args.clear_cache:
+        for chapter in chapters:
+            cache_dir = get_cache_dir(str(output_dir), Path(chapter).stem)
+            with only_run_of(cache_dir):
+                clear_cache(cache_dir)
+        if not args.recover:
+            print("Cache cleared. Run again without --clear-cache to translate.", file=sys.stderr)
+            sys.exit(0)
+
+    if args.all:
         print(f"Translating {len(chapters)} chapters to {target_lang}...", file=sys.stderr)
 
         translated = []
         for chapter in chapters:
             try:
-                output = translate_chapter(chapter, target_lang, str(output_dir),
-                                          args.fragment_size, recover=args.recover)
+                with only_run_of(get_cache_dir(str(output_dir), Path(chapter).stem)):
+                    output = translate_chapter(chapter, target_lang, str(output_dir),
+                                              args.fragment_size, recover=args.recover,
+                                              client=args.client)
                 translated.append(output)
-            except Exception as e:
-                print(f"ERROR translating {chapter}: {e}", file=sys.stderr)
-                print(f"Stopping. Recover with: --all --start-from {Path(chapter).name} --recover", file=sys.stderr)
+            except (Exception, SystemExit) as e:
+                # translate_chapter() exits once it has printed why it stopped
+                if not isinstance(e, SystemExit):
+                    print(f"ERROR translating {chapter}: {e}", file=sys.stderr)
+                without = " and without --clear-cache" if args.clear_cache else ""
+                print(f"Stopping. To go on, run the same command with --start-from {Path(chapter).name} --recover "
+                      f"at its end{without}.", file=sys.stderr)
                 sys.exit(1)
 
         print(f"\n{'='*60}", file=sys.stderr)
@@ -1173,32 +1038,10 @@ def main():
         print(f"Output directory: {output_dir}", file=sys.stderr)
         print(f"{'='*60}", file=sys.stderr)
 
-    elif args.input:
-        # Translate single file
-        input_path = Path(args.input)
-        if not input_path.is_absolute():
-            input_path = base_dir / args.input
-
-        # Handle --status
-        if args.status:
-            show_cache_status(str(input_path), str(output_dir), args.fragment_size)
-            sys.exit(0)
-
-        # Handle --clear-cache
-        if args.clear_cache:
-            cache_dir = get_cache_dir(str(output_dir), input_path.stem)
-            clear_cache(cache_dir)
-            if not args.recover:
-                print("Cache cleared. Run again without --clear-cache to translate.", file=sys.stderr)
-                sys.exit(0)
-
-        translate_chapter(str(input_path), target_lang, str(output_dir),
-                         args.fragment_size, recover=args.recover)
-
     else:
-        print("ERROR: Specify input file or use --all", file=sys.stderr)
-        parser.print_help()
-        sys.exit(1)
+        with only_run_of(get_cache_dir(str(output_dir), Path(chapters[0]).stem)):
+            translate_chapter(chapters[0], target_lang, str(output_dir),
+                              args.fragment_size, recover=args.recover, client=args.client)
 
 
 if __name__ == "__main__":
