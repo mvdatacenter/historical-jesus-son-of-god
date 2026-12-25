@@ -54,7 +54,7 @@ def extract_fingerprints(text: str) -> dict:
           translated sentence may open with a word that stood inside the English one
         - hebrew_strings: how often each Hebrew word stands (preserved exactly)
         - numbers: set of significant numbers (years, verses, etc.)
-        - command_counts: dict of LaTeX command counts
+        - command_counts: how often each other LaTeX command stands
     """
     fingerprints = {
         'labels': set(),
@@ -66,7 +66,7 @@ def extract_fingerprints(text: str) -> dict:
         'greek_strings': Counter(),
         'hebrew_strings': Counter(),
         'numbers': set(),
-        'command_counts': {},
+        'command_counts': Counter(),
     }
 
     # \label{...} - never translated
@@ -115,13 +115,11 @@ def extract_fingerprints(text: str) -> dict:
     for match in re.finditer(r'\b(\d{1,4})\s*(?:BCE|CE|BC|AD)\b', text, re.IGNORECASE):
         fingerprints['numbers'].add(match.group(1))
 
-    # Command counts - count occurrences of key LaTeX commands
-    commands_to_count = ['section', 'subsection', 'subsubsection',
-                         'footnote', 'emph', 'textit', 'textbf', 'textgreek']
-    for cmd in commands_to_count:
-        count = len(re.findall(rf'\\{cmd}\{{', text))
-        if count > 0:
-            fingerprints['command_counts'][cmd] = count
+    # LaTeX commands, apart from the \cite{} above. In `\\Text` the line break is read first, so the
+    # word after it is no command.
+    for match in re.finditer(r'\\(?:([A-Za-z]+)|.)', text):
+        if match.group(1) not in (None, 'cite'):
+            fingerprints['command_counts'][match.group(1)] += 1
 
     return fingerprints
 
@@ -163,7 +161,7 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     - urls: URLs in \href{} are never translated.
     - images: \includegraphics{} paths are never translated.
     - greek, hebrew: the same words in each script, each as often.
-    - command counts: \emph{}, \textit{}, etc.
+    - command counts: every other LaTeX command stands as often as in the English.
     - label attachment: \label{sec:...} must be on same line as \section{}.
 
     BAD VALIDATORS (not used):
@@ -197,11 +195,9 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     # Command counts must match
     src_counts = source_fp['command_counts']
     tgt_counts = translated_fp['command_counts']
-    for cmd in set(src_counts.keys()) | set(tgt_counts.keys()):
-        src_count = src_counts.get(cmd, 0)
-        tgt_count = tgt_counts.get(cmd, 0)
-        if src_count != tgt_count:
-            errors.append(f"{cmd}: {src_count}→{tgt_count}")
+    for cmd in sorted(src_counts.keys() | tgt_counts.keys()):
+        if src_counts[cmd] != tgt_counts[cmd]:
+            errors.append(f"{cmd}: {src_counts[cmd]}→{tgt_counts[cmd]}")
 
     if verbose and errors:
         for err in errors:
@@ -792,24 +788,14 @@ def translate_fragment(fragment: str, target_lang: str, fragment_num: int, total
 
     print(f"  Translating fragment {fragment_num}/{total} ({len(fragment)} chars)...", file=sys.stderr)
 
-    result = send_prompt(prompt, client)
-    if result.count('```') == 1:
-        raise SendError("the reply has one ``` mark instead of the two around a whole translation, "
-                        "so it was probably cut off")
-
-    # Extract content from code block if present
-    code_block_match = re.search(r'```(?:latex)?\s*\n(.*?)\n```', result, re.DOTALL)
-    if code_block_match:
-        result = code_block_match.group(1)
-    else:
-        # Fallback: remove code block markers if they exist but pattern didn't match
-        result = re.sub(r'^```(?:latex)?\s*\n?', '', result)
-        result = re.sub(r'\n?```\s*$', '', result)
+    parts = send_prompt(prompt, client).split('```')
+    translated = parts[1].partition('\n')[2].strip() if len(parts) == 3 else ""
+    if not translated:
+        raise SendError("the reply does not hold one text between two ``` marks, as the prompt asks, "
+                        "so it was cut off or is no translation")
 
     # Fix section/label formatting issues
-    result = fix_section_label_formatting(result)
-
-    return result.strip()
+    return fix_section_label_formatting(translated).strip()
 
 
 def translate_chapter(input_file: str, target_lang: str, output_dir: str,
@@ -833,9 +819,9 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
         sys.exit(1)
 
     # Read the chapter content
-    source_sha256 = sha256_of(input_path)
-    with open(input_path, 'r', encoding='utf-8') as f:
+    with open(input_path, 'r', encoding='utf-8', newline='') as f:
         content = f.read()
+    source_sha256 = sha256_of_text(content)
 
     print(f"\nTranslating {input_path.name} to {target_lang}...", file=sys.stderr)
     print(f"  Original size: {len(content)} characters", file=sys.stderr)

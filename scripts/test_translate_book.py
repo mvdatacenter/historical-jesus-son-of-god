@@ -162,6 +162,14 @@ class TestValidateFingerprints:
         assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie (πόλεμος).") == [
             "greek: missing ['πόλις'], added ['πόλεμος']"]
 
+    @pytest.mark.parametrize("english, translated, errors", [
+        ("\\begin{quote}Text\\end{quote}", "\\begin{quote}Tekst", ["end: 1→0"]),
+        ("\\paragraph{One} Text", "Tekst", ["paragraph: 1→0"]),
+        ("Text\\\\Second", "Tekst\\\\Druga", []),
+    ])
+    def test_every_command_stands_as_often_as_in_the_english(self, english, translated, errors):
+        assert validate_fingerprints(extract_fingerprints(english), extract_fingerprints(translated))[1] == errors
+
     def test_a_greek_word_that_stands_twice_is_kept_twice(self):
         assert self._errors("Mapa ἐκκλησίαι. Były greckie (πόλις).") == ["greek: missing ['ἐκκλησίαι'], added []"]
 
@@ -429,6 +437,11 @@ class TestTranslateChapter:
         assert written.read_text(encoding="utf-8").count("Tekst") == 3
         assert check_generated_translations(book) == ([], [])
 
+    def test_a_reply_in_a_block_with_another_name_leaves_no_trace_of_the_name(self, book):
+        client = book / "bin" / "claude"
+        client.write_text(client.read_text(encoding="utf-8").replace("```latex", "Tak:\\n```tex"), encoding="utf-8")
+        assert _translate(book).read_text(encoding="utf-8").startswith("\\section{One}")
+
     def test_an_image_path_reaches_the_image_from_the_translations_directory(self, book):
         text = _translate(book).read_text(encoding="utf-8")
         assert "\\includegraphics[width=1cm]{../../assets/map}" in text
@@ -455,7 +468,8 @@ class TestTranslateChapter:
     @pytest.mark.parametrize("program, reason", [
         ("import time; time.sleep(60)", "gave no reply within 0.1 seconds"),
         ("", "printed an empty reply"),
-        ("print('```latex\\nTekst')", "it was probably cut off"),
+        ("print('```latex\\nTekst')", "so it was cut off or is no translation"),
+        ("print('You have reached your limit.')", "so it was cut off or is no translation"),
         ("import sys; sys.stdout.buffer.write(b'Tre\\xb6\\xe6')", "printed a reply that is not UTF-8 text"),
     ])
     def test_a_client_that_gives_no_reply_stops_the_run_with_the_reason(self, book, monkeypatch, capsys,

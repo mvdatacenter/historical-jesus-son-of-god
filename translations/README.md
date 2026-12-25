@@ -31,7 +31,6 @@
 
 3. **Read the output for stitching artifacts** - The script splits chapters into fragments. Read for:
    - Duplicate `\section{}` or `\subsection{}` headers at fragment boundaries
-   - Stray ` ```latex` or ` ``` ` markers from the translator's formatting
    - Incomplete sentences at fragment joins
    - Missing or doubled text where fragments overlap
    - `\href{}` links - URL must stay intact, display text can be translated
@@ -40,7 +39,8 @@
 4. **Read the grammar report** - LanguageTool flags many false positives (LaTeX, proper nouns), so review each.
 
 5. **Fix in the script, then rerun** - A fix to a generated file goes into the script
-   or the prompt, and the chapter is rerun. A stitching artifact is fixed in
+   or the prompt, and the chapter is rerun without `--recover`, which would keep the
+   fragments made with the old prompt. A stitching artifact is fixed in
    `translate_book.py`, where `fix_section_label_formatting()` fixes the split label;
    a wording or grammar pattern is fixed in the language's prompt in
    `create_translation_prompt()`.
@@ -70,8 +70,8 @@ same three-part reference list as the English edition. The pipeline leaves it al
 so edit it directly.
 
 The Polish chapters were translated from an English draft that predated the
-manuscript's citations, so they carry few of the 341 the English edition now holds,
-and they were edited by hand afterwards. Their eight entries in `polish/generated.json`
+manuscript's citations, so they carry few of the citations the English edition now
+holds, and they were edited by hand afterwards. Their eight entries in `polish/generated.json`
 therefore carry `"source_sha256": null` and a `written_by` naming the commit they were
 recorded from, since the English they were translated from is not known. Rerunning
 the pipeline against the current English chapters closes the citation gap and
