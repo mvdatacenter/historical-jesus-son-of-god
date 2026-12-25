@@ -2085,11 +2085,31 @@ SOURCES = {
             "full": "https://www.gutenberg.org/cache/epub/46469/pg46469.txt",
         },
         "note": (
-            "A traveler's account of Syria in the 1780s. Page 118 says of the stones at Baalbek that no cement "
-            "joins them and that the blade of a knife does not go into the joints. Page 122 says that the temples "
-            "there were the sun's, that its cult existed at Baalbek from the highest antiquity, and that the town's "
-            "name means the city of Bal, the sun. Pages 121 and 123 put the standing temple in the second century "
-            "CE, which the mason's date of 60 CE in magli:baalbek corrects."
+            "A traveler's account of Syria in the 1780s. Page 122 says that the temples at Baalbek were the sun's, "
+            "that its cult existed there from the highest antiquity, and that the town's name means the city of Bal, "
+            "the sun. Pages 121 and 123 put the standing temple in the second century CE, which the mason's date of "
+            "60 CE in magli:baalbek corrects."
+        ),
+    },
+
+    "alouf:baalbek": {
+        "title": "History of Baalbek",
+        "author": "Michel M. Alouf",
+        "category": MODERN,
+        "year": 1905,
+        "publisher": "Imprimerie des Belles-Lettres, Beirut (seventh edition)",
+        "obtain": (
+            "Scan and text of the seventh edition, in English, free to read at "
+            "https://archive.org/details/historybaalbek00alou . Printed pages 113 and 114 are leaves 131 and 132 "
+            "of the scan."
+        ),
+        "urls": {
+            "full": "https://archive.org/download/historybaalbek00alou/historybaalbek00alou_djvu.txt",
+        },
+        "note": (
+            "A guide to the ruins by a man of the town. Page 113 gives each of the three great stones of the "
+            "platform about 720 tons, and pages 113 and 114 say that they are so carefully joined that it would be "
+            "almost impossible to put a needle between them."
         ),
     },
 
