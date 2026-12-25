@@ -651,8 +651,8 @@ ZASADY:
 1. PRIORYTET: Tekst musi brzmieć naturalnie po polsku. Możesz zmieniać szyk zdania, dzielić lub łączyć zdania, jeśli to pomoże w naturalnym brzmieniu. Lepsza naturalna polszczyzna niż dosłowna wierność.
 2. Zachowaj STRUKTURĘ poleceń LaTeX (\\section{{}}, \\textit{{}}, \\footnote{{}}, itd.) — ale TŁUMACZ tekst wewnątrz nawiasów klamrowych. Na przykład: \\section{{Crucifixion of Jesus}} → \\section{{Ukrzyżowanie Jezusa}}. Każde polecenie ma wystąpić tyle razy, ile w oryginale, a tytuł, który w oryginale jest zwykłym tekstem, pozostaje zwykłym tekstem
 3. Słowa zapisane alfabetem greckim, hebrajskim, koptyjskim, ormiańskim lub gruzińskim pozostaw dokładnie tak jak są - NIE tłumacz ich i NIE zapisuj innym alfabetem
-4. NIE zmieniaj etykiet w \\ref{{}} i \\hyperref[], kluczy w \\cite{{}} i liczb w jego nawiasach kwadratowych (słowa w nich przetłumacz), adresów URL w \\href{{}} ani ścieżek w \\includegraphics{{}}
-5. NIE zmieniaj etykiet \\label{{}} - pozostaw je dokładnie tak jak są. Etykieta MUSI być na tej samej linii co \\section{{}}, \\subsection{{}}, lub \\paragraph{{}}, np: \\section{{Tytuł}}\\label{{sec:id}}
+4. Przepisz bez zmian etykiety w \\ref{{}} i \\hyperref[], klucze w \\cite{{}} i liczby w jego nawiasach kwadratowych (słowa w nich przetłumacz), adresy URL w \\href{{}} oraz ścieżki w \\includegraphics{{}}
+5. Etykiety \\label{{}} pozostaw dokładnie tak jak są. Etykieta MUSI być na tej samej linii co \\section{{}}, \\subsection{{}}, lub \\paragraph{{}}, np: \\section{{Tytuł}}\\label{{sec:id}}
 6. Tłumacz nazwy własne na polskie odpowiedniki (Jesus → Jezus, Mary → Maria, itd.)
 7. Zachowaj strukturę akapitów i podziały wierszy
 8. Wynik umieść w bloku kodu ```latex
@@ -670,7 +670,7 @@ Fragment {fragment_num}/{total}:
 RULES:
 1. Preserve ALL LaTeX commands exactly (\\section, \\textit, \\footnote, etc.), each as many times as in the source; a title that is plain text in the source stays plain text
 2. Keep words in Greek, Hebrew, Coptic, Armenian or Georgian letters exactly as they are - do NOT translate or transliterate them
-3. Do NOT change the labels in \\label{{}}, \\ref{{}} and \\hyperref[], the keys in \\cite{{}} and the numbers in its square brackets (translate the words there), the URLs in \\href{{}} or the paths in \\includegraphics{{}}. Keep each \\label{{}} on the line of its \\section{{}}, \\subsection{{}} or \\paragraph{{}}
+3. Copy unchanged the labels in \\label{{}}, \\ref{{}} and \\hyperref[], the keys in \\cite{{}} and the numbers in its square brackets (translate the words there), the URLs in \\href{{}} and the paths in \\includegraphics{{}}. Keep each \\label{{}} on the line of its \\section{{}}, \\subsection{{}} or \\paragraph{{}}
 4. Translate proper nouns to {target_lang} equivalents
 5. Keep paragraph structure and line breaks
 6. Output the translation inside a ```latex code block
