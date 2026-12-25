@@ -509,9 +509,9 @@ def test_eusebius_pe_is_registered_and_locates_chapter_18_over_endnotes():
     assert "395 B" not in snippet
 
 
-def test_wave1_primary_sources_are_registered_in_bib_and_locate_passages():
-    """Wave 1 primary sources added for upcoming manuscript work must be present
-    in both references.bib and SOURCES and locate their target passages."""
+def test_added_ancient_and_patristic_sources_locate_passages():
+    """New ancient and patristic registry entries appear in references.bib and
+    SOURCES and locate their target passages."""
     bib_text = (PROJECT_ROOT / "references.bib").read_text(encoding="utf-8")
     bib_keys = set(BIB_KEY_PATTERN.findall(bib_text))
 
