@@ -220,6 +220,25 @@ SOURCES = {
         },
     },
 
+    "plutarch:antony": {
+        "title": "Life of Antony",
+        "author": "Plutarch",
+        "category": ANCIENT,
+        "translation": "Bernadotte Perrin (Loeb, 1920)",
+        "urls": {
+            "chapter61": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D61",
+            "chapter66": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D66",
+        },
+        "alt_urls": {
+            "full": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Antony*.html",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            61: [r"Of subject kings who fought with him"],
+            66: [r"the sixty ships of Cleopatra"],
+        },
+    },
+
     "plutarch:deiside": {
         "title": "Isis and Osiris (De Iside et Osiride)",
         "author": "Plutarch",
@@ -2244,6 +2263,28 @@ SOURCES = {
                 "full Syrian/Byzantine reading. OCR of the Greek is rough.",
     },
 
+    "moultongeden:concordance": {
+        "title": "A Concordance to the Greek Testament",
+        "author": "W. F. Moulton and A. S. Geden (editors)",
+        "category": MODERN,
+        "year": 1897,
+        "publisher": "T. & T. Clark",
+        "urls": {
+            "full": "https://archive.org/download/aconcordanceto00mouluoft/"
+                    "aconcordanceto00mouluoft_djvu.txt",
+        },
+        # The scanned text prints page numbers only in some running heads, so
+        # each cited page is located by the heading of its entry. The scan reads
+        # the heading of the Christ entry as Latin letters.
+        "passage_hints": {
+            631: [r"^\s*ΜΕΣΣΙΑΣ"],
+            1011: [r"^\s*XPIZTO"],
+        },
+        "note": "Public domain. Page 631 lists the two places of the Greek word "
+                "for Messiah, John 1:41 (numbered 1:42 there) and 4:25. Pages "
+                "1011-1018 list the places of the Greek word for Christ.",
+    },
+
     "metzger:textual": {
         "title": "A Textual Commentary on the Greek New Testament",
         "author": "Bruce M. Metzger",
@@ -3087,6 +3128,21 @@ SOURCES = {
                   "Print: Clarendon Press, Oxford 1940 (9th ed.).",
     },
 
+    "rose:mass": {
+        "title": "Clothes Don't Make the Mass (U.S. Catholic 77, no. 7, July 2012, pp. 23-27)",
+        "author": "Molly Jo Rose",
+        "category": MODERN,
+        "year": 2012,
+        "publisher": "U.S. Catholic",
+        "obtain": (
+            "Article and survey at https://uscatholic.org/articles/201206/clothes-dont-make-the-mass/ , readable "
+            "without an account. Statement 5 of the survey, 'I admit to sometimes being judgmental of what other "
+            "people wear to Mass', has 72% agree, 22% disagree and 6% other. Statement 4, 'I have felt judged by other "
+            "parishioners for what I'm wearing in church', has 17% agree, 78% disagree and 5% other. The page does not "
+            "say who answered, how many they were or how they were chosen."
+        ),
+    },
+
     "deboer:magdalene": {
         "title": "The Gospel of Mary: Beyond a Gnostic and a Biblical Mary Magdalene",
         "author": "Esther A. de Boer",
@@ -3505,6 +3561,20 @@ SOURCES = {
             "the third century BCE, calls the Dead Sea Scrolls of the second and first centuries BCE 'the oldest "
             "extant manuscripts of the biblical text', and says the text of the Torah 'was still not totally fixed "
             "in this period'."
+        ),
+    },
+
+    "bernard:greekkingdoms": {
+        "title": "The Greek Kingdoms of Central Asia (History of Civilizations of Central Asia, Vol. 2)",
+        "author": "Paul Bernard",
+        "category": MODERN,
+        "year": 1994,
+        "publisher": "UNESCO Publishing",
+        "obtain": (
+            "Academic libraries. ISBN 92-3-102846-4. A scan of the volume is on archive.org "
+            "(history-of-civilizations-of-central-asia-volume-2_202301). Page 102 names 'the last Indo-Greek king "
+            "Strato II (A.D. 10)', and page 103 says that between the Chenab and Sutlej rivers 'the Greek power "
+            "survived, with Strato II, until A.D. 5-10'. Page 126 gives 'Strato II (c. 55 B.C.)'."
         ),
     },
 
