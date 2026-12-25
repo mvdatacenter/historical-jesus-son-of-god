@@ -549,6 +549,18 @@ REGISTERED_PAGES = [
         "sulla.txt",
         "Cinna and Carbo",
     ),
+    (
+        "plutarch:antony",
+        "68",
+        {
+            "chapter66.txt": "[\n3\n]\nsuddenly the sixty ships of Cleopatra were seen hoisting their sails for "
+            "flight and making off through the midst of the combatants\n",
+            "chapter68.txt": "This, then, was the situation of Antony. There were not more than five thousand "
+            "dead, but three hundred ships were captured, as Caesar himself has written.\n[\n2\n]\n",
+        },
+        "chapter68.txt",
+        "three hundred ships were captured",
+    ),
     ("appian:romanhistory", "Syrian Wars 56", APPIAN_PAGES, "syrianwars_12.txt", "ruler of a larger part"),
     ("appian:romanhistory", "Syrian~Wars~56", APPIAN_PAGES, "syrianwars_12.txt", "ruler of a larger part"),
     (
@@ -577,8 +589,10 @@ def write_pages(tmp_path, monkeypatch, key, pages, category="ancient"):
 def test_the_registry_places_each_registered_passage_on_its_page(
     tmp_path, monkeypatch, key, passage, pages, expected, cited
 ):
-    """Annals Book XV is two pages, the Lives of the Caesars and Plutarch's
-    Lives are one page per Life, and Seneca's letters are one page per letter.
+    """Annals Book XV is two pages, the Lives of the Caesars are one page per
+    Life, Plutarch's Life of Sulla is one page and his Life of Antony one page
+    per chapter, and Seneca's letters are one page per letter. The page of
+    Antony 68 does not print its chapter number, so only the hint locates it.
     Each letter numbers its sections from 1, so Letters 90 and 101 both carry a
     line reading "14.". Appian's Syrian Wars 56 sits on a Livius page that lists
     its sections 56 to 60 on lines of their own above the text, and written with
