@@ -2065,6 +2065,11 @@ SOURCES = {
         "urls": {
             "full": "https://gizapyramids.org/static/pdf%20library/holscher_grabdkml_chephren.pdf",
         },
+        # The bare number 52 lands on figure 52 of the scan's text, so the page
+        # is located by its wording.
+        "passage_hints": {
+            52: [r"wesentlich\s+schwerer,\s+z\.\s*B\.\s+einer"],
+        },
         "note": (
             "The excavator's report on the temples of Khafre's pyramid at Giza. Page 52 gives one stone in the "
             "core walls of the mortuary temple at least 170 cubic meters and at least 425,000 kg."
@@ -2083,6 +2088,11 @@ SOURCES = {
         ),
         "urls": {
             "full": "https://www.gutenberg.org/cache/epub/46469/pg46469.txt",
+        },
+        # The text numbers its footnotes and not its pages, so the page is
+        # located by its wording.
+        "passage_hints": {
+            118: [r"la\s+lame\s+d.un\s+couteau"],
         },
         "note": (
             "A traveler's account of Syria in the 1780s. Page 118 says of the stones at Baalbek that no cement "
