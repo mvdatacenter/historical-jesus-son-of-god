@@ -21,6 +21,7 @@ from translate_book import (
     generated_translation_files,
     main,
     record_generated_translation,
+    show_cache_status,
     translate_chapter,
     DEFAULT_FRAGMENT_SIZE,
     GENERATED_MANIFEST,
@@ -377,6 +378,19 @@ class TestTranslateChapter:
         assert "`no-such-client` is not installed; install it, or name another client with --client" in (
             capsys.readouterr().err)
 
+    @pytest.mark.parametrize("program, reason", [
+        ("import time; time.sleep(60)", "gave no reply within 0.1 seconds"),
+        ("", "printed an empty reply"),
+    ])
+    def test_a_client_that_gives_no_reply_stops_the_run_with_the_reason(self, book, monkeypatch, capsys,
+                                                                       program, reason):
+        monkeypatch.setattr("translate_book.SEND_TIMEOUT_SECONDS", 0.1 if program else 60)
+        with pytest.raises(SystemExit) as stopped:
+            _translate(book, client=shlex.join([sys.executable, "-c", program]))
+        assert stopped.value.code == 1
+        assert reason in capsys.readouterr().err
+        assert not (book / "translations" / "polish" / "chapter1_po.tex").exists()
+
     def test_a_run_the_client_stopped_goes_on_from_the_fragments_it_finished(self, book, capsys):
         (book / "refuse").write_text("Two")
         with pytest.raises(SystemExit) as stopped:
@@ -391,7 +405,7 @@ class TestTranslateChapter:
         assert _sent(book) == ["Two", "Three"]
         assert check_generated_translations(book) == ([], [])
 
-    def test_a_finished_fragment_whose_english_changed_by_a_word_is_sent_again(self, book):
+    def test_a_finished_fragment_whose_english_changed_by_a_word_is_sent_again(self, book, capsys):
         (book / "refuse").write_text("Three")
         with pytest.raises(SystemExit):
             _translate(book)
@@ -399,6 +413,8 @@ class TestTranslateChapter:
 
         (book / "refuse").unlink()
         (book / "chapter1.tex").write_text(CHAPTER.replace("of two", "of 2"), encoding="utf-8")
+        show_cache_status(str(book / "chapter1.tex"), str(book / "translations" / "polish"), FRAGMENT_SIZE)
+        assert "Summary: 1 OK, 1 invalid, 1 missing" in capsys.readouterr().err
         assert "of 2" in _translate(book, recover=True).read_text(encoding="utf-8")
         assert _sent(book) == ["Two", "Three"]
 
