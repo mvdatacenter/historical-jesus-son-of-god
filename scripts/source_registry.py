@@ -228,6 +228,7 @@ SOURCES = {
         "urls": {
             "chapter61": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D61",
             "chapter66": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D66",
+            "chapter68": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D68",
         },
         "alt_urls": {
             "full": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Antony*.html",
@@ -236,6 +237,7 @@ SOURCES = {
         "passage_hints": {
             61: [r"Of subject kings who fought with him"],
             66: [r"the sixty ships of Cleopatra"],
+            68: [r"three hundred ships were captured"],
         },
     },
 
