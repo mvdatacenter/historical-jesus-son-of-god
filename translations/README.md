@@ -10,8 +10,9 @@
    To use another client, name with `--client` a command that reads a prompt on standard input and prints the reply,
    such as `--client "codex exec --ignore-user-config --skip-git-repo-check --ephemeral --sandbox read-only --model gpt-6.3-astra -"`.
    A run stops when the client fails, when a fragment does not keep the labels, references, citations with the
-   numbers of their passages, links, images, Greek and Hebrew words, and number of LaTeX commands of the English, or
-   when another run is translating the same chapter, or keeps the output directory locked, for more than 30 seconds.
+   numbers of their passages, links, images, words in Greek, Hebrew, Coptic, Armenian or Georgian letters, and
+   number of LaTeX commands of the English, or when another run is translating the same chapter, or keeps the output
+   directory locked, for more than 30 seconds.
    Run the same command again with `--recover`, which keeps the finished fragments whose English has not changed. A run
    of `--all` that stops prints the chapter to start from as well.
    Without a client, change the script or its prompt in your pull request, and ask there for a rerun.

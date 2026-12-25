@@ -33,6 +33,7 @@ from translate_book import (
     show_cache_status,
     translate_chapter,
     write_generated_translation,
+    write_whole,
     DEFAULT_FRAGMENT_SIZE,
     GENERATED_MANIFEST,
 )
@@ -145,6 +146,12 @@ class TestCreateTranslationPrompt:
         prompt = create_translation_prompt(content, "Polish", 1, 1)
         assert content in prompt
 
+    @pytest.mark.parametrize("language", ["Polish", "German"])
+    @pytest.mark.parametrize("command", [
+        "\\label{}", "\\ref{}", "\\hyperref[]", "\\cite{}", "\\href{}", "\\includegraphics{}"])
+    def test_the_prompt_names_what_the_reply_is_refused_for(self, language, command):
+        assert command in create_translation_prompt("Text", language, 1, 1)
+
 
 class TestValidateFingerprints:
     ENGLISH = "The map of the ἐκκλησίαι. The ἐκκλησίαι were Greek (πόλις)."
@@ -157,11 +164,12 @@ class TestValidateFingerprints:
         assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie (πόλις).") == []
 
     def test_a_greek_word_the_translation_dropped_is_refused(self):
-        assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie.") == ["greek: missing ['πόλις'], added []"]
+        assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie.") == [
+            "foreign words: missing ['πόλις'], added []"]
 
     def test_a_greek_word_put_in_place_of_another_is_refused(self):
         assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie (πόλεμος).") == [
-            "greek: missing ['πόλις'], added ['πόλεμος']"]
+            "foreign words: missing ['πόλις'], added ['πόλεμος']"]
 
     @pytest.mark.parametrize("english, translated, errors", [
         ("\\begin{quote}Text\\end{quote}", "\\begin{quote}Tekst", ["end{quote}: 1→0"]),
@@ -190,7 +198,20 @@ class TestValidateFingerprints:
             "refs: missing ['par:the-tomb'], added ['par:grób']"]
 
     def test_a_greek_word_that_stands_twice_is_kept_twice(self):
-        assert self._errors("Mapa ἐκκλησίαι. Były greckie (πόλις).") == ["greek: missing ['ἐκκλησίαι'], added []"]
+        assert self._errors("Mapa ἐκκλησίαι. Były greckie (πόλις).") == [
+            "foreign words: missing ['ἐκκλησίαι'], added []"]
+
+    @pytest.mark.parametrize("english, translated, errors", [
+        ("opens on \\coptic{ⲁ}", "zaczyna się od \\coptic{a}", ["foreign words: missing ['ⲁ'], added []"]),
+        ("Armenian շինարար", "ormiańskie szinarar", ["foreign words: missing ['շինարար'], added []"]),
+        ("Georgian მშენებელი", "gruzińskie მშენებელ", [
+            "foreign words: missing ['მშენებელი'], added ['მშენებელ']"]),
+        ("the letter Χ and שלום", "litera X i שלום", ["foreign words: missing ['χ'], added []"]),
+        ("\\emph{xšāyaθiya}", "\\emph{xszajathija}", []),
+        ("The carpenter", "Плотник", []),
+    ])
+    def test_words_in_other_letters_are_kept_and_transliterations_may_change(self, english, translated, errors):
+        assert self._errors(translated, english) == errors
 
     def test_the_words_around_a_cited_passage_may_be_translated(self):
         polish = self.CITING.replace("line 3", "wiersz 3")
@@ -419,6 +440,14 @@ def _at_the_same_moment(action, items):
         list(pool.map(act, items))
 
 
+def test_a_write_that_fails_leaves_the_old_file_and_nothing_else(tmp_path):
+    target = tmp_path / "chapter1_po.tex"
+    write_whole(target, "Tekst.")
+    with pytest.raises(UnicodeEncodeError):
+        write_whole(target, "Nowy tekst \udc80")
+    assert [(path, path.read_text(encoding="utf-8")) for path in tmp_path.iterdir()] == [(target, "Tekst.")]
+
+
 class TestRunsAtTheSameMoment:
     ROUNDS = 20
 
@@ -427,7 +456,7 @@ class TestRunsAtTheSameMoment:
         for attempt in range(self.ROUNDS):
             cache = tmp_path / str(attempt)
             _at_the_same_moment(lambda i: save_fragment_to_cache(cache, i + 1, sources[i], sources[i]), range(8))
-            assert load_cached_fragments(cache, sources)[0] == sources
+            assert load_cached_fragments(cache, sources) == sources
 
     def test_chapters_written_together_all_keep_their_entries(self, tmp_path):
         for attempt in range(self.ROUNDS):

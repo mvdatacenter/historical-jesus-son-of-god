@@ -35,6 +35,15 @@ import json
 import shutil
 
 
+KEPT_ALPHABETS = {
+    "Greek": r"\u0370-\u03FF\u1F00-\u1FFF",
+    "Hebrew": r"\u0590-\u05FF",
+    "Coptic": r"\u2C80-\u2CFF",
+    "Armenian": r"\u0530-\u058F",
+    "Georgian": r"\u10A0-\u10FF",
+}
+
+
 def extract_fingerprints(text: str) -> dict:
     """Extract structural fingerprints from LaTeX text.
 
@@ -50,9 +59,9 @@ def extract_fingerprints(text: str) -> dict:
         - urls: how often each URL of an \\href{} stands (never translated)
         - images: how often each \\includegraphics{} path stands (never translated), without the
           leading ../ that point_images_at() adds
-        - greek_strings: how often each Greek word stands (preserved exactly), in lower case because the
-          translated sentence may open with a word that stood inside the English one
-        - hebrew_strings: how often each Hebrew word stands (preserved exactly)
+        - foreign_words: how often each word in Greek, Hebrew, Coptic, Armenian or Georgian letters
+          stands (never translated), in lower case because the translated sentence may open with a
+          word that stood inside the English one
         - command_counts: how often each other LaTeX command stands, a \\begin{} or \\end{} with its name
     """
     fingerprints = {
@@ -62,8 +71,7 @@ def extract_fingerprints(text: str) -> dict:
         'cited_passages': Counter(),
         'urls': Counter(),
         'images': Counter(),
-        'greek_strings': Counter(),
-        'hebrew_strings': Counter(),
+        'foreign_words': Counter(),
         'command_counts': Counter(),
     }
 
@@ -90,13 +98,11 @@ def extract_fingerprints(text: str) -> dict:
     for match in re.finditer(r'\\includegraphics(?:\[[^\]]*\])?\{(?:\.\./)*([^}]+)\}', text):
         fingerprints['images'][match.group(1)] += 1
 
-    # Greek Unicode text (U+0370-03FF basic, U+1F00-1FFF extended)
-    for match in re.finditer(r'[\u0370-\u03FF\u1F00-\u1FFF]{2,}', text):
-        fingerprints['greek_strings'][match.group(0).lower()] += 1
-
-    # Hebrew Unicode text (U+0590-05FF)
-    for match in re.finditer(r'[\u0590-\u05FF]{2,}', text):
-        fingerprints['hebrew_strings'][match.group(0)] += 1
+    # KEPT_ALPHABETS leaves out Cyrillic, because a Russian edition is written in it. A letter inside
+    # a transliterated word, such as the θ of xšāyaθiya, may change with the transliteration.
+    letters = f"[{''.join(KEPT_ALPHABETS.values())}]"
+    for match in re.finditer(rf'(?<!\w){letters}+(?!\w)', text):
+        fingerprints['foreign_words'][match.group(0).lower()] += 1
 
     # LaTeX commands, apart from the \cite{} above. In `\\Text` the line break is read first, so the
     # word after it is no command.
@@ -141,7 +147,7 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     - labels, refs, urls, images: the same \label{}, \ref{} and \hyperref[] values, \href{} URLs
       and \includegraphics{} paths, each as often.
     - cites: the same \cite{} keys with the same numbers in their brackets, each as often.
-    - greek, hebrew: the same words in each script, each as often.
+    - foreign words: the same words in Greek, Hebrew, Coptic, Armenian and Georgian letters, each as often.
     - command counts: every other LaTeX command, and each \begin{} and \end{} with its name,
       stands as often as in the English.
     - label attachment: \label{sec:...} must be on same line as \section{}.
@@ -162,7 +168,7 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
         errors.extend(attachment_errors)
 
     for name, key in [('labels', 'labels'), ('refs', 'refs'), ('urls', 'urls'), ('images', 'images'),
-                      ('cites', 'cited_passages'), ('greek', 'greek_strings'), ('hebrew', 'hebrew_strings')]:
+                      ('cites', 'cited_passages'), ('foreign words', 'foreign_words')]:
         missing = sorted((source_fp[key] - translated_fp[key]).elements())
         added = sorted((translated_fp[key] - source_fp[key]).elements())
         if missing or added:
@@ -199,8 +205,11 @@ def sha256_of_text(text: str) -> str:
 def write_whole(path: Path, text: str) -> None:
     """Write a file so that its name never leads to a part of the text."""
     unfinished = path.with_suffix(f".{os.getpid()}")
-    unfinished.write_text(text, encoding="utf-8")
-    unfinished.replace(path)
+    try:
+        unfinished.write_text(text, encoding="utf-8")
+        unfinished.replace(path)
+    finally:
+        unfinished.unlink(missing_ok=True)
 
 
 def load_manifest(directory: Path) -> dict:
@@ -427,16 +436,10 @@ def normalize_language(lang: str) -> str:
 
 
 def split_into_fragments(content: str, max_size: int = DEFAULT_FRAGMENT_SIZE) -> List[str]:
-    """Split LaTeX content into fragments at natural boundaries.
+    """Split LaTeX content into fragments of at most max_size characters.
 
-    Tries to split at:
-    1. Section boundaries (\\section, \\subsection, etc.)
-    2. Paragraph boundaries (blank lines)
-    3. Sentence boundaries (. followed by space/newline)
-
-    Never splits in the middle of:
-    - LaTeX commands
-    - Greek/Hebrew text blocks
+    Splits in front of section headers, and at blank lines where a section is longer than
+    max_size. A paragraph longer than max_size stays whole.
 
     A header stays in one fragment with its \\label{}: validate_label_attachment()
     refuses a fragment that opens with the label alone.
@@ -515,14 +518,9 @@ def save_fragment_to_cache(cache_dir: Path, fragment_num: int, source: str, tran
     print(f"  [Cache] Saved fragment {fragment_num} ({len(translated)} chars)", file=sys.stderr)
 
 
-def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> Tuple[List[Optional[str]], int]:
-    """Load cached fragments and determine resume point.
-
-    Returns:
-        Tuple of (list of translated fragments or None for missing, first fragment to translate)
-    """
+def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> List[Optional[str]]:
+    """The finished translation of each fragment, or None where it is missing or invalid."""
     translated = []
-    resume_from = len(source_fragments) + 1  # Default: all done
 
     for i, source in enumerate(source_fragments, 1):
         fragment_path = cached_fragment_path(cache_dir, source)
@@ -545,14 +543,10 @@ def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> Tuple
                 print(f"  [Cache] Fragment {i}: INVALID - needs re-translation:", file=sys.stderr)
                 validate_fingerprints(src_fp, tgt_fp, verbose=True, translated_text=cached_translation)
                 translated.append(None)
-                if resume_from > i:
-                    resume_from = i
         else:
             translated.append(None)
-            if resume_from > i:
-                resume_from = i
 
-    return translated, resume_from
+    return translated
 
 
 @contextlib.contextmanager
@@ -656,8 +650,8 @@ Przetłumacz poniższy tekst naukowy LaTeX na język polski.
 ZASADY:
 1. PRIORYTET: Tekst musi brzmieć naturalnie po polsku. Możesz zmieniać szyk zdania, dzielić lub łączyć zdania, jeśli to pomoże w naturalnym brzmieniu. Lepsza naturalna polszczyzna niż dosłowna wierność.
 2. Zachowaj STRUKTURĘ poleceń LaTeX (\\section{{}}, \\textit{{}}, \\footnote{{}}, itd.) — ale TŁUMACZ tekst wewnątrz nawiasów klamrowych. Na przykład: \\section{{Crucifixion of Jesus}} → \\section{{Ukrzyżowanie Jezusa}}. Każde polecenie ma wystąpić tyle razy, ile w oryginale, a tytuł, który w oryginale jest zwykłym tekstem, pozostaje zwykłym tekstem
-3. Zachowaj tekst grecki w \\textgreek{{}} - NIE tłumacz
-4. Zachowaj tekst hebrajski - NIE tłumacz
+3. Słowa zapisane alfabetem greckim, hebrajskim, koptyjskim, ormiańskim lub gruzińskim pozostaw dokładnie tak jak są - NIE tłumacz ich i NIE zapisuj innym alfabetem
+4. NIE zmieniaj etykiet w \\ref{{}} i \\hyperref[], kluczy w \\cite{{}} i liczb w jego nawiasach kwadratowych (słowa w nich przetłumacz), adresów URL w \\href{{}} ani ścieżek w \\includegraphics{{}}
 5. NIE zmieniaj etykiet \\label{{}} - pozostaw je dokładnie tak jak są. Etykieta MUSI być na tej samej linii co \\section{{}}, \\subsection{{}}, lub \\paragraph{{}}, np: \\section{{Tytuł}}\\label{{sec:id}}
 6. Tłumacz nazwy własne na polskie odpowiedniki (Jesus → Jezus, Mary → Maria, itd.)
 7. Zachowaj strukturę akapitów i podziały wierszy
@@ -675,8 +669,8 @@ Fragment {fragment_num}/{total}:
 
 RULES:
 1. Preserve ALL LaTeX commands exactly (\\section, \\textit, \\footnote, etc.), each as many times as in the source; a title that is plain text in the source stays plain text
-2. Preserve Greek text in \\textgreek{{}} - do NOT translate
-3. Preserve Hebrew text - do NOT translate
+2. Keep words in Greek, Hebrew, Coptic, Armenian or Georgian letters exactly as they are - do NOT translate or transliterate them
+3. Do NOT change the labels in \\label{{}}, \\ref{{}} and \\hyperref[], the keys in \\cite{{}} and the numbers in its square brackets (translate the words there), the URLs in \\href{{}} or the paths in \\includegraphics{{}}. Keep each \\label{{}} on the line of its \\section{{}}, \\subsection{{}} or \\paragraph{{}}
 4. Translate proper nouns to {target_lang} equivalents
 5. Keep paragraph structure and line breaks
 6. Output the translation inside a ```latex code block
@@ -803,18 +797,16 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
 
     # Check for cached fragments if recovering
     if recover:
-        translated_fragments, resume_from = load_cached_fragments(cache_dir, fragments)
-
-        if resume_from > len(fragments):
-            print(f"  All {len(fragments)} fragments already cached!", file=sys.stderr)
-        else:
-            missing = [i+1 for i, t in enumerate(translated_fragments) if t is None]
+        translated_fragments = load_cached_fragments(cache_dir, fragments)
+        missing = [i+1 for i, t in enumerate(translated_fragments) if t is None]
+        if missing:
             print(f"  Will translate {len(missing)} missing fragments: {missing}", file=sys.stderr)
+        else:
+            print(f"  All {len(fragments)} fragments already cached!", file=sys.stderr)
     else:
         # Clear any existing cache and start fresh
         clear_cache(cache_dir)
         translated_fragments = [None] * len(fragments)
-        resume_from = 1
 
     # Translate missing fragments
     for i, fragment in enumerate(fragments, 1):
