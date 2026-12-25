@@ -2051,6 +2051,45 @@ SOURCES = {
         ),
     },
 
+    "hoelscher:chephren": {
+        "title": "Das Grabdenkmal des Königs Chephren",
+        "author": "Uvo Hölscher",
+        "category": MODERN,
+        "year": 1912,
+        "publisher": "J. C. Hinrichs, Leipzig (Veröffentlichungen der Ernst von Sieglin Expedition in Ägypten 1)",
+        "obtain": (
+            "Scan of the whole volume, in German, free to read at "
+            "https://gizapyramids.org/static/pdf%20library/holscher_grabdkml_chephren.pdf . "
+            "Printed page 52 is page 63 of the file."
+        ),
+        "urls": {
+            "full": "https://gizapyramids.org/static/pdf%20library/holscher_grabdkml_chephren.pdf",
+        },
+        "note": (
+            "The excavator's report on the temples of Khafre's pyramid at Giza. Page 52 gives one stone in the "
+            "core walls of the mortuary temple at least 170 cubic meters and at least 425,000 kg."
+        ),
+    },
+
+    "volney:voyage": {
+        "title": "Voyage en Égypte et en Syrie, pendant les années 1783, 1784 et 1785",
+        "author": "Constantin-François Volney",
+        "category": MODERN,
+        "year": 1825,
+        "publisher": "Parmantier and Froment, Paris (first published in 1787), volume 2",
+        "obtain": (
+            "Text of the 1825 volume, in French, free to read at "
+            "https://www.gutenberg.org/ebooks/46469 . The HTML version marks the printed pages."
+        ),
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/46469/pg46469.txt",
+        },
+        "note": (
+            "A traveler's account of Syria in the 1780s. Page 118 says of the stones at Baalbek that no cement "
+            "joins them and that the blade of a knife does not go into the joints."
+        ),
+    },
+
     "lichtheim:ael3": {
         "title": "Ancient Egyptian Literature, Volume III: The Late Period",
         "author": "Miriam Lichtheim",
