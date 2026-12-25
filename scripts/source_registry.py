@@ -2104,9 +2104,6 @@ SOURCES = {
             "https://www.taylorfrancis.com/books/9780203430231/chapters/10.4324/9780203430231-21 . "
             "It is on printed page 179, where a search inside the book on Google Books finds the sentence cited."
         ),
-        "urls": {
-            "chapter7_opening": "https://www.taylorfrancis.com/books/9780203430231/chapters/10.4324/9780203430231-21",
-        },
         "note": (
             "Tests with copies of the tools how the Egyptians worked stone. Page 179 says that the way in which the "
             "masons made truly flat surfaces on stone blocks \"has never fully been understood\"."
