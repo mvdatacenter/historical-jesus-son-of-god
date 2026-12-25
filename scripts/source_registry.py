@@ -227,6 +227,7 @@ SOURCES = {
         "translation": "Bernadotte Perrin (Loeb, 1920)",
         "urls": {
             "chapter61": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D61",
+            "chapter66": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D66",
         },
         "alt_urls": {
             "full": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Antony*.html",
@@ -234,6 +235,7 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             61: [r"Of subject kings who fought with him"],
+            66: [r"the sixty ships of Cleopatra"],
         },
     },
 
