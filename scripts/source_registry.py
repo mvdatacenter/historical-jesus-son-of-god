@@ -2139,6 +2139,28 @@ SOURCES = {
                 "full Syrian/Byzantine reading. OCR of the Greek is rough.",
     },
 
+    "moultongeden:concordance": {
+        "title": "A Concordance to the Greek Testament",
+        "author": "W. F. Moulton and A. S. Geden (editors)",
+        "category": MODERN,
+        "year": 1897,
+        "publisher": "T. & T. Clark",
+        "urls": {
+            "full": "https://archive.org/download/aconcordanceto00mouluoft/"
+                    "aconcordanceto00mouluoft_djvu.txt",
+        },
+        # The scanned text prints page numbers only in some running heads, so
+        # each cited page is located by the heading of its entry. The scan reads
+        # the heading of the Christ entry as Latin letters.
+        "passage_hints": {
+            631: [r"^\s*ΜΕΣΣΙΑΣ"],
+            1011: [r"^\s*XPIZTO"],
+        },
+        "note": "Public domain. Page 631 lists the two places of the Greek word "
+                "for Messiah, John 1:41 (numbered 1:42 there) and 4:25. Pages "
+                "1011-1018 list the places of the Greek word for Christ.",
+    },
+
     "metzger:textual": {
         "title": "A Textual Commentary on the Greek New Testament",
         "author": "Bruce M. Metzger",
