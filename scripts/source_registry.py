@@ -2065,11 +2065,6 @@ SOURCES = {
         "urls": {
             "full": "https://gizapyramids.org/static/pdf%20library/holscher_grabdkml_chephren.pdf",
         },
-        # The bare number 52 lands on figure 52 of the scan's text, so the page
-        # is located by its wording.
-        "passage_hints": {
-            52: [r"wesentlich\s+schwerer,\s+z\.\s*B\.\s+einer"],
-        },
         "note": (
             "The excavator's report on the temples of Khafre's pyramid at Giza. Page 52 gives one stone in the "
             "core walls of the mortuary temple at least 170 cubic meters and at least 425,000 kg."
@@ -2089,14 +2084,50 @@ SOURCES = {
         "urls": {
             "full": "https://www.gutenberg.org/cache/epub/46469/pg46469.txt",
         },
-        # The text numbers its footnotes and not its pages, so the page is
-        # located by its wording.
-        "passage_hints": {
-            118: [r"la\s+lame\s+d.un\s+couteau"],
-        },
         "note": (
             "A traveler's account of Syria in the 1780s. Page 118 says of the stones at Baalbek that no cement "
-            "joins them and that the blade of a knife does not go into the joints."
+            "joins them and that the blade of a knife does not go into the joints. Page 122 says that the temples "
+            "there were the sun's, that its cult existed at Baalbek from the highest antiquity, and that the town's "
+            "name means the city of Bal, the sun. It puts the standing temple in the second century CE, which the "
+            "mason's date of 60 CE in magli:baalbek corrects."
+        ),
+    },
+
+    "dash:razor": {
+        "title": "Occam's Egyptian razor: the equinox and the alignment of the pyramids",
+        "author": "Glen Dash",
+        "category": MODERN,
+        "year": 2017,
+        "publisher": "The Journal of Ancient Egyptian Architecture 2, pages 1-8",
+        "obtain": (
+            "Open-access article, free to read at "
+            "https://mqtrinh.github.io/other/egyptian/dash_occam-s-egyptian-razor.pdf . "
+            "Printed page 7 is page 8 of the file."
+        ),
+        "urls": {
+            "full": "https://mqtrinh.github.io/other/egyptian/dash_occam-s-egyptian-razor.pdf",
+        },
+        "note": (
+            "Tests one method by which the Egyptians could have aligned their pyramids. Page 7 says that they left "
+            "few clues to the methods they did use, and that no documents or plans have been found that explain how "
+            "they aligned any of their temples or pyramids."
+        ),
+    },
+
+    "magli:baalbek": {
+        "title": "Archaeoastronomy and the chronology of the Temple of Jupiter at Baalbek",
+        "author": "Giulio Magli",
+        "category": MODERN,
+        "year": 2016,
+        "publisher": "arXiv 1606.05888",
+        "obtain": "Preprint, free to read at https://arxiv.org/abs/1606.05888 . Pages are those of the file.",
+        "urls": {
+            "full": "https://arxiv.org/pdf/1606.05888.pdf",
+        },
+        "note": (
+            "Page 1 gives the largest blocks of the podium about 4 by 4 by 20 meters. Page 2 dates the first podium "
+            "to about 15 BCE by its likeness to Herod's buildings, reports the usual date of the temple as "
+            "40-60 CE, and gives the date that a mason left on top of a column shaft, 2 August 60 CE."
         ),
     },
 
