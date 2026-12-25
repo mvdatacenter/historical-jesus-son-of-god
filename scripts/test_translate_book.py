@@ -164,7 +164,8 @@ class TestValidateFingerprints:
             "greek: missing ['πόλις'], added ['πόλεμος']"]
 
     @pytest.mark.parametrize("english, translated, errors", [
-        ("\\begin{quote}Text\\end{quote}", "\\begin{quote}Tekst", ["end: 1→0"]),
+        ("\\begin{quote}Text\\end{quote}", "\\begin{quote}Tekst", ["end{quote}: 1→0"]),
+        ("\\end{quote}", "\\end{cytat}", ["end{cytat}: 0→1", "end{quote}: 1→0"]),
         ("\\paragraph{One} Text", "Tekst", ["paragraph: 1→0"]),
         ("Text\\\\Second", "Tekst\\\\Druga", []),
     ])
@@ -182,6 +183,11 @@ class TestValidateFingerprints:
         english, translated = "\\ref{sec:a}, \\ref{sec:a}, \\ref{sec:b}", "\\ref{sec:a}, \\ref{sec:b}, \\ref{sec:b}"
         assert validate_fingerprints(extract_fingerprints(english), extract_fingerprints(translated))[1] == [
             "refs: missing ['sec:a'], added ['sec:b']"]
+
+    def test_a_link_to_another_label_is_refused(self):
+        english = "\\hyperref[par:the-tomb]{the tomb}"
+        assert self._errors("\\hyperref[par:grób]{grób}", english) == [
+            "refs: missing ['par:the-tomb'], added ['par:grób']"]
 
     def test_a_greek_word_that_stands_twice_is_kept_twice(self):
         assert self._errors("Mapa ἐκκλησίαι. Były greckie (πόλις).") == ["greek: missing ['ἐκκλησίαι'], added []"]
@@ -634,18 +640,24 @@ class TestTranslateChapter:
         assert stopped.value.code == 1
         assert f"run the same command {advice}" in capsys.readouterr().err
 
-    @pytest.mark.parametrize("client, reason", [
-        ("", "--client names no command"),
-        ("claude -p 'open", "--client cannot be read as a command: No closing quotation"),
+    @pytest.mark.parametrize("options, status, reason", [
+        (["--all", "--client", ""], 2, "--client names no command"),
+        (["--all", "--client", "claude -p 'open"], 2, "--client cannot be read as a command: No closing quotation"),
+        (["--all", "--start-from", "chaptr5"], 2, "--start-from names no chapter: chaptr5"),
+        (["chaptr1.tex"], 1, "ERROR: File not found: "),
     ])
-    def test_a_client_that_names_no_command_is_refused_before_the_run(self, book, monkeypatch, capsys,
-                                                                      client, reason):
+    def test_a_mistyped_option_or_file_is_refused_before_anything_is_written_or_cleared(
+            self, book, monkeypatch, capsys, options, status, reason):
+        finished = book / "translations" / "polish" / ".fragments" / "chapter1" / "fragment.tex"
+        finished.parent.mkdir(parents=True)
+        finished.touch()
         monkeypatch.setattr("translate_book.__file__", str(book / "scripts" / "translate_book.py"))
-        monkeypatch.setattr(sys, "argv", ["translate_book.py", "--all", "--lang", "polish", "--client", client])
+        monkeypatch.setattr(sys, "argv", ["translate_book.py", "--lang", "polish", "--clear-cache", *options])
         with pytest.raises(SystemExit) as stopped:
             main()
-        assert stopped.value.code == 2
+        assert stopped.value.code == status
         assert reason in capsys.readouterr().err
+        assert [path for path in (book / "translations").rglob("*") if path.is_file()] == [finished]
 
 
 if __name__ == "__main__":

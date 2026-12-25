@@ -43,7 +43,7 @@ def extract_fingerprints(text: str) -> dict:
 
     Returns dict with:
         - labels: how often each \\label{} value stands (never translated)
-        - refs: how often each \\ref{} value stands (never translated)
+        - refs: how often each label stands in a \\ref{} or \\hyperref[] (never translated)
         - cites: set of \\cite{} keys (never translated)
         - cited_passages: how often each \\cite{} key stands with the same numbers in its brackets,
           whose words are translated ("line 3" → "wiersz 3")
@@ -53,8 +53,7 @@ def extract_fingerprints(text: str) -> dict:
         - greek_strings: how often each Greek word stands (preserved exactly), in lower case because the
           translated sentence may open with a word that stood inside the English one
         - hebrew_strings: how often each Hebrew word stands (preserved exactly)
-        - numbers: set of significant numbers (years, verses, etc.)
-        - command_counts: how often each other LaTeX command stands
+        - command_counts: how often each other LaTeX command stands, a \\begin{} or \\end{} with its name
     """
     fingerprints = {
         'labels': Counter(),
@@ -65,7 +64,6 @@ def extract_fingerprints(text: str) -> dict:
         'images': Counter(),
         'greek_strings': Counter(),
         'hebrew_strings': Counter(),
-        'numbers': set(),
         'command_counts': Counter(),
     }
 
@@ -73,8 +71,8 @@ def extract_fingerprints(text: str) -> dict:
     for match in re.finditer(r'\\label\{([^}]+)\}', text):
         fingerprints['labels'][match.group(1)] += 1
 
-    # \ref{...} - never translated
-    for match in re.finditer(r'\\ref\{([^}]+)\}', text):
+    # \ref{...} or \hyperref[...]{...} - label never translated
+    for match in re.finditer(r'\\(?:ref\{|hyperref\[)([^}\]]+)', text):
         fingerprints['refs'][match.group(1)] += 1
 
     # \cite{...} or \cite[...]{...} - keys never translated (may have multiple keys)
@@ -100,24 +98,9 @@ def extract_fingerprints(text: str) -> dict:
     for match in re.finditer(r'[\u0590-\u05FF]{2,}', text):
         fingerprints['hebrew_strings'][match.group(0)] += 1
 
-    # Significant numbers: years (4 digits), verse refs (N:N), standalone numbers
-    # Years: 4-digit numbers that look like years (70-2100 range plausible)
-    for match in re.finditer(r'\b(\d{4})\b', text):
-        year = int(match.group(1))
-        if 1 <= year <= 2100:
-            fingerprints['numbers'].add(match.group(1))
-
-    # Verse references: N:N or N:N-N patterns
-    for match in re.finditer(r'\b(\d{1,3}:\d{1,3}(?:-\d{1,3})?)\b', text):
-        fingerprints['numbers'].add(match.group(1))
-
-    # BCE/CE years: "N BCE" or "N CE"
-    for match in re.finditer(r'\b(\d{1,4})\s*(?:BCE|CE|BC|AD)\b', text, re.IGNORECASE):
-        fingerprints['numbers'].add(match.group(1))
-
     # LaTeX commands, apart from the \cite{} above. In `\\Text` the line break is read first, so the
     # word after it is no command.
-    for match in re.finditer(r'\\(?:([A-Za-z]+)|.)', text):
+    for match in re.finditer(r'\\(?:((?:begin|end)\{[^}]*\}|[A-Za-z]+)|.)', text):
         if match.group(1) not in (None, 'cite'):
             fingerprints['command_counts'][match.group(1)] += 1
 
@@ -155,11 +138,12 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     An uncertain validator creates false positives and wastes effort.
 
     VALIDATORS:
-    - labels, refs, urls, images: the same \label{} and \ref{} values, \href{} URLs and
-      \includegraphics{} paths, each as often.
+    - labels, refs, urls, images: the same \label{}, \ref{} and \hyperref[] values, \href{} URLs
+      and \includegraphics{} paths, each as often.
     - cites: the same \cite{} keys with the same numbers in their brackets, each as often.
     - greek, hebrew: the same words in each script, each as often.
-    - command counts: every other LaTeX command stands as often as in the English.
+    - command counts: every other LaTeX command, and each \begin{} and \end{} with its name,
+      stands as often as in the English.
     - label attachment: \label{sec:...} must be on same line as \section{}.
 
     BAD VALIDATORS (not used):
@@ -598,10 +582,6 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
     """Show the status of cached fragments for a chapter."""
     input_path = Path(input_file)
 
-    if not input_path.exists():
-        print(f"ERROR: File not found: {input_file}", file=sys.stderr)
-        sys.exit(1)
-
     with open(input_path, 'r', encoding='utf-8') as f:
         content = f.read()
 
@@ -806,10 +786,6 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
     """
     input_path = Path(input_file)
 
-    if not input_path.exists():
-        print(f"ERROR: File not found: {input_file}", file=sys.stderr)
-        sys.exit(1)
-
     # Read the chapter content
     english = input_path.read_bytes()
     source_sha256 = hashlib.sha256(english).hexdigest()
@@ -1005,20 +981,18 @@ def main():
 
         # Handle --start-from
         if args.start_from:
-            start_idx = None
-            for i, ch in enumerate(chapters):
-                if args.start_from in ch:
-                    start_idx = i
-                    break
-            if start_idx is not None:
-                chapters = chapters[start_idx:]
-                print(f"Starting from: {chapters[0]}", file=sys.stderr)
-            else:
-                print(f"WARNING: --start-from '{args.start_from}' not found, using all chapters", file=sys.stderr)
+            named = [i for i, chapter in enumerate(chapters) if args.start_from in Path(chapter).name]
+            if not named:
+                parser.error(f"--start-from names no chapter: {args.start_from}")
+            chapters = chapters[named[0]:]
+            print(f"Starting from: {chapters[0]}", file=sys.stderr)
     elif args.input:
         input_path = Path(args.input)
         if not input_path.is_absolute():
             input_path = base_dir / args.input
+        if not input_path.is_file():
+            print(f"ERROR: File not found: {input_path}", file=sys.stderr)
+            sys.exit(1)
         chapters = [str(input_path)]
     else:
         print("ERROR: Specify input file or use --all", file=sys.stderr)
