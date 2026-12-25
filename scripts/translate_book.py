@@ -1019,7 +1019,7 @@ def main():
                                           client=args.client)
                 translated.append(output)
             except (Exception, SystemExit) as e:
-                # translate_chapter() exits once it has printed why a fragment stopped it
+                # translate_chapter() exits once it has printed why it stopped
                 if not isinstance(e, SystemExit):
                     print(f"ERROR translating {chapter}: {e}", file=sys.stderr)
                 print(f"Stopping. Recover with: --all --start-from {Path(chapter).name} --recover", file=sys.stderr)
