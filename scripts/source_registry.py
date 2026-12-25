@@ -206,10 +206,12 @@ SOURCES = {
             "pompey": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Pompey*.html",
             "lysander": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Lysander*.html",
             "sulla": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Sulla*.html",
+            "pyrrhus": "https://en.wikisource.org/wiki/Lives_(Dryden_translation)/Pyrrhus",
         },
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0002",
         },
+        "note": "Thayer pages carry Bernadotte Perrin's Loeb translation; pyrrhus uses the public-domain Dryden/Clough translation on Wikisource.",
         "section_pattern": r"\b(\d+)\.\s",
         # Thayer pages print Loeb page numbers beside the chapter numbers, so
         # a bare chapter number lands on the wrong passage. Every bare [27]
@@ -217,6 +219,8 @@ SOURCES = {
         "passage_hints": {
             27: [r"salutation from the god as from a father"],
             "Lysander 28.4": [r"spring called Cissusa"],
+            "Pyrrhus 3.4": [r"cure the spleen, by sacrificing a white cock"],
+            "Pyrrhus 3.4--5": [r"cure the spleen, by sacrificing a white cock"],
         },
     },
 
@@ -578,6 +582,37 @@ SOURCES = {
         "passage_hints": {
             "line 3": [r"the living image of"],
             3: [r"the living image of"],
+            "lines 12--14": [r"some he has wholly remitted and others he has lightened"],
+            "12--14": [r"some he has wholly remitted and others he has lightened"],
+            12: [r"some he has wholly remitted and others he has lightened"],
+            13: [r"he has remitted the debts to the crown"],
+            14: [r"those who were in prison and those who were under accusation"],
+            "lines 19--20": [r"those who return of the warrior class"],
+            "19--20": [r"those who return of the warrior class"],
+        },
+    },
+
+    "ptebt:1.5": {
+        "title": "Amnesty Decrees of 118 BC (P.Tebt. I 5 / C.Ord.Ptol. 53)",
+        "author": "Ptolemy VIII Euergetes II, Cleopatra II, and Cleopatra III",
+        "category": ANCIENT,
+        "translation": "A. S. Hunt and C. C. Edgar (Select Papyri Vol. 2, Loeb 1934, no. 210)",
+        "urls": {
+            "full": "https://www.attalus.org/docs/select2/p210.html",
+        },
+        "note": "Attalus.org English translation (Select Papyri 2.210) of P.Tebt. I 5 (28 April 118 BC, C.Ord.Ptol. 53), royal philanthrōpa amnesty decree.",
+        "section_pattern": r"\b(\d+)\b",
+        "passage_hints": {
+            "lines 1--5": [r"proclaim an amnesty to all their subjects"],
+            "1--5": [r"proclaim an amnesty to all their subjects"],
+            "lines 1--9": [r"proclaim an amnesty to all their subjects"],
+            "1--9": [r"proclaim an amnesty to all their subjects"],
+            "lines 1--21": [r"proclaim an amnesty to all their subjects"],
+            "1--21": [r"proclaim an amnesty to all their subjects"],
+            1: [r"proclaim an amnesty to all their subjects"],
+            "lines 10--21": [r"remit to all persons the arrears"],
+            "10--21": [r"remit to all persons the arrears"],
+            10: [r"remit to all persons the arrears"],
         },
     },
 
@@ -1312,6 +1347,43 @@ SOURCES = {
         "section_pattern": r"(?:Homily\s+[IVXLC]+|\b(\d+)\.\s)",
     },
 
+    "chrysostom:homrom": {
+        "title": "Homilies on the Epistle to the Romans",
+        "author": "John Chrysostom",
+        "category": PATRISTIC,
+        "translation": "J. B. Morris and W. H. Simcox, rev. G. B. Stevens (NPNF1 Vol. 11, 1889)",
+        "urls": {
+            "homily31": "https://www.newadvent.org/fathers/210231.htm",
+        },
+        "note": "Only Homily 31 (on Romans 16:7, praising Junia as a woman counted "
+                "worthy of the title of apostle) is registered; the full series is thirty-two homilies.",
+        "section_pattern": r"(?:Homily\s+[IVXLC]+|\b(\d+)\.\s)",
+        "passage_hints": {
+            31: [r"appellation of apostle"],
+            "Homily 31": [r"appellation of apostle"],
+            "31.2": [r"appellation of apostle"],
+            "Rom 16:7": [r"appellation of apostle"],
+        },
+    },
+
+    "gregory:homevang": {
+        "title": "Homiliae in Evangelia",
+        "author": "Gregory the Great",
+        "category": PATRISTIC,
+        "translation": "Latin text: J.-P. Migne, Patrologia Latina 76, col. 1239A (Wikisource)",
+        "urls": {
+            "homily33": "https://la.wikisource.org/wiki/Homiliarum_in_Evangelia/XXXIII",
+        },
+        "note": "Only Homily 33 (delivered September 591 AD on Luke 7:36--50, conflating "
+                "the unnamed sinner, Mary of Bethany, and Mary Magdalene) is registered.",
+        "section_pattern": r"(?:HOMILIA\s+[IVXLC]+|\b(\d+)\.\s)",
+        "passage_hints": {
+            33: [r"Hanc vero quam Lucas peccatricem mulierem"],
+            "Homily 33": [r"Hanc vero quam Lucas peccatricem mulierem"],
+            "33.1": [r"Hanc vero quam Lucas peccatricem mulierem"],
+        },
+    },
+
     "origen:contracels": {
         "title": "Contra Celsum (Against Celsus)",
         "author": "Origen of Alexandria",
@@ -1796,14 +1868,19 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "J. H. MacMahon (ANF Vol. 5, 1886)",
         "urls": {
+            "book5": "https://www.newadvent.org/fathers/050105.htm",
             "book7": "https://www.newadvent.org/fathers/050107.htm",
             "book9": "https://www.newadvent.org/fathers/050109.htm",
         },
-        "note": "Greek 7.22 (Basilides quoting John 1:9) is ANF Book VII, chapter 10. "
+        "note": "Greek 5.7 (Naassenes citing discourses handed down by James the brother "
+                "of the Lord to Mariamne) is ANF Book V, chapter 2. "
+                "Greek 7.22 (Basilides quoting John 1:9) is ANF Book VII, chapter 10. "
                 "Greek 9.9 (Heraclitus fragments B1, B50) is ANF Book IX, chapter 4; "
                 "ANF renders logos as 'Reason'.",
         "section_pattern": r"Chapter\s+(\d+)",
         "passage_hints": {
+            "5.7": [r"handed down to Mariamne"],
+            "5.7.1": [r"handed down to Mariamne"],
             9: [r"which always exists"],
             22: [r"which lights every man that comes into the world"],
         },

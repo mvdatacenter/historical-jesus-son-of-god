@@ -507,3 +507,78 @@ def test_eusebius_pe_is_registered_and_locates_chapter_18_over_endnotes():
     snippet = search_passage_in_text(sample, "11.18", "eusebius:pe")
     assert "free from all kinds of work and reigns as king" in snippet
     assert "395 B" not in snippet
+
+
+def test_wave1_primary_sources_are_registered_in_bib_and_locate_passages():
+    """Wave 1 primary sources added for upcoming manuscript work must be present
+    in both references.bib and SOURCES and locate their target passages."""
+    bib_text = (PROJECT_ROOT / "references.bib").read_text(encoding="utf-8")
+    bib_keys = set(BIB_KEY_PATTERN.findall(bib_text))
+
+    for key in ("chrysostom:homrom", "gregory:homevang", "ptebt:1.5"):
+        assert key in bib_keys, f"{key} missing from references.bib"
+        assert key in SOURCES, f"{key} missing from SOURCES"
+
+    assert "pyrrhus" in SOURCES["plutarch:lives"]["urls"]
+    pyrrhus_sample = "\n".join([
+        "3",
+        "Unrelated early chapter text.",
+        "4",
+        "It was a general belief he could cure the spleen, by sacrificing a white cock, "
+        "and gently pressing with his right foot on the spleen.",
+    ])
+    assert "cure the spleen" in search_passage_in_text(
+        pyrrhus_sample, "Pyrrhus 3.4--5", "plutarch:lives"
+    )
+
+    assert "book5" in SOURCES["hippolytus:refutatio"]["urls"]
+    hipp_sample = "\n".join([
+        "Chapter 1. Introduction.",
+        "Chapter 2. Naasseni Ascribe Their System, Through Mariamne, to James.",
+        "These are the heads of very numerous discourses which (the Naassene) asserts "
+        "James the brother of the Lord handed down to Mariamne.",
+    ])
+    assert "handed down to Mariamne" in search_passage_in_text(
+        hipp_sample, "5.7", "hippolytus:refutatio"
+    )
+
+    chrys_sample = "\n".join([
+        "Homily XXXI.",
+        "Oh! How great is the devotion of this woman, that she should be even "
+        "counted worthy of the appellation of apostle!",
+    ])
+    assert "appellation of apostle" in search_passage_in_text(
+        chrys_sample, "Homily 31", "chrysostom:homrom"
+    )
+
+    greg_sample = "\n".join([
+        "HOMILIA XXXIII.",
+        "Hanc vero quam Lucas peccatricem mulierem, Joannes Mariam nominat, "
+        "illam esse Mariam credimus de qua Marcus septem daemonia ejecta fuisse testatur.",
+    ])
+    assert "septem daemonia" in search_passage_in_text(
+        greg_sample, "Homily 33", "gregory:homevang"
+    )
+
+    ptebt_sample = "\n".join([
+        "Select Papyri, 2.210",
+        "King Ptolemy and Queen Cleopatra the sister and Queen Cleopatra the wife "
+        "proclaim an amnesty to all their subjects for errors, crimes, accusations.",
+        "And they remit to all persons the arrears for the said period.",
+    ])
+    assert "proclaim an amnesty" in search_passage_in_text(
+        ptebt_sample, "lines 1--5", "ptebt:1.5"
+    )
+    assert "remit to all persons the arrears" in search_passage_in_text(
+        ptebt_sample, "lines 10--21", "ptebt:1.5"
+    )
+
+    rosetta_sample = "\n".join([
+        "of the revenues and taxes levied in Egypt some he has wholly remitted and others he has lightened;",
+        "and whereas he has remitted the debts to the crown being many in number;",
+        "and whereas those who were in prison and those who were under accusation for a long time, he has freed;",
+    ])
+    assert "wholly remitted" in search_passage_in_text(
+        rosetta_sample, "lines 12--14", "rosetta:decree"
+    )
+
