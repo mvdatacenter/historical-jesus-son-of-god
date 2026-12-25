@@ -152,6 +152,14 @@ class TestCreateTranslationPrompt:
     def test_the_prompt_names_what_the_reply_is_refused_for(self, language, command):
         assert command in create_translation_prompt("Text", language, 1, 1)
 
+    @pytest.mark.parametrize("language, alphabets", [
+        ("Polish", ["greckim", "hebrajskim", "koptyjskim", "ormiańskim", "gruzińskim"]),
+        ("German", ["Greek", "Hebrew", "Coptic", "Armenian", "Georgian"]),
+    ])
+    def test_the_prompt_names_every_alphabet_whose_words_are_kept(self, language, alphabets):
+        prompt = create_translation_prompt("Text", language, 1, 1)
+        assert [alphabet for alphabet in alphabets if alphabet not in prompt] == []
+
 
 class TestValidateFingerprints:
     ENGLISH = "The map of the ἐκκλησίαι. The ἐκκλησίαι were Greek (πόλις)."
