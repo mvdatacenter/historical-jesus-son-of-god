@@ -581,4 +581,3 @@ def test_wave1_primary_sources_are_registered_in_bib_and_locate_passages():
     assert "wholly remitted" in search_passage_in_text(
         rosetta_sample, "lines 12--14", "rosetta:decree"
     )
-
