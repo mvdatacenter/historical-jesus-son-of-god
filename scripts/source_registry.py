@@ -2993,7 +2993,7 @@ SOURCES = {
             "without an account. Statement 5 of the survey, 'I admit to sometimes being judgmental of what other "
             "people wear to Mass', has 72% agree, 22% disagree and 6% other. Statement 4, 'I have felt judged by other "
             "parishioners for what I'm wearing in church', has 17% agree, 78% disagree and 5% other. The page does not "
-            "say how many people answered or how they were chosen."
+            "say who answered, how many they were or how they were chosen."
         ),
     },
 
