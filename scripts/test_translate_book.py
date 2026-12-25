@@ -414,12 +414,18 @@ class TestTranslateChapter:
         _translate(book, client=client)
         assert _sent(book) == ["One", "Two", "Three"]
 
-    def test_a_missing_client_is_named_with_the_option_that_replaces_it(self, book, capsys):
+    @pytest.mark.parametrize("client, reason", [
+        ("no-such-client", "No such file or directory"),
+        ("{book}/chapter1.tex", "Permission denied"),
+    ])
+    def test_a_client_that_does_not_start_is_named_with_the_reason_and_the_remedy(self, book, capsys,
+                                                                                 client, reason):
+        client = client.format(book=book)
         with pytest.raises(SystemExit) as stopped:
-            _translate(book, client="no-such-client -p")
+            _translate(book, client=f"{client} -p")
         assert stopped.value.code == 1
-        assert "`no-such-client` is not installed; install it, or name another client with --client" in (
-            capsys.readouterr().err)
+        assert (f"`{client}` did not start ({reason}); install it, give its full path, or name another client "
+                "with --client") in capsys.readouterr().err
 
     @pytest.mark.parametrize("program, reason", [
         ("import time; time.sleep(60)", "gave no reply within 0.1 seconds"),
@@ -461,6 +467,18 @@ class TestTranslateChapter:
         assert "of 2" in _translate(book, recover=True).read_text(encoding="utf-8")
         assert _sent(book) == ["Two", "Three"]
 
+    def test_a_finished_fragment_is_kept_when_a_new_section_moves_it(self, book):
+        (book / "refuse").write_text("Three")
+        with pytest.raises(SystemExit):
+            _translate(book)
+        assert _sent(book) == ["One", "Two", "Three"]
+
+        (book / "refuse").unlink()
+        new = "\\section{New}\\label{sec:new}\nText of a section that takes a fragment for itself.\n\n"
+        (book / "chapter1.tex").write_text(new + CHAPTER, encoding="utf-8")
+        _translate(book, recover=True)
+        assert _sent(book) == ["New", "Three"]
+
     def test_a_translation_of_english_that_was_edited_during_the_run_is_reported_unverified(self, book, monkeypatch):
         def edit_the_english_then_send(prompt, client):
             (book / "chapter1.tex").write_text(CHAPTER + "\nA later sentence.\n", encoding="utf-8")
@@ -486,6 +504,30 @@ class TestTranslateChapter:
         _translate(book, recover=True)
         assert _sent(book) == []
         assert check_generated_translations(book) == ([], [])
+
+    @pytest.mark.parametrize("option, said", [
+        ("--status", "Summary: 1 OK, 0 invalid, 2 missing"),
+        ("--clear-cache", "Cache cleared."),
+    ])
+    def test_asking_about_the_cache_of_all_chapters_translates_none(self, book, monkeypatch, capsys, option, said):
+        written = _translate(book)
+        before = written.read_text(encoding="utf-8")
+        (book / "refuse").write_text("Two")
+        with pytest.raises(SystemExit):
+            _translate(book)
+        (book / "refuse").unlink()
+        _sent(book)
+
+        monkeypatch.setattr("translate_book.__file__", str(book / "scripts" / "translate_book.py"))
+        monkeypatch.setattr(sys, "argv", ["translate_book.py", "--all", "--lang", "polish", option,
+                                          "--fragment-size", str(FRAGMENT_SIZE)])
+        with pytest.raises(SystemExit) as stopped:
+            main()
+        assert stopped.value.code == 0
+        assert said in capsys.readouterr().err
+        assert _sent(book) == []
+        assert written.read_text(encoding="utf-8") == before
+        assert (book / "translations" / "polish" / ".fragments" / "chapter1").exists() == (option == "--status")
 
     def test_a_run_of_all_chapters_that_stops_names_the_chapter_to_start_from(self, book, monkeypatch, capsys):
         (book / "chapter2.tex").write_text(CHAPTER.replace("{Two}", "{Second}"), encoding="utf-8")

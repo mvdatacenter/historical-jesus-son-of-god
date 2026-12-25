@@ -463,8 +463,8 @@ def split_into_fragments(content: str, max_size: int = DEFAULT_FRAGMENT_SIZE) ->
     - LaTeX commands
     - Greek/Hebrew text blocks
 
-    A header stays in one fragment with its \\label{} and the text under it:
-    validate_label_attachment() refuses a fragment that opens with the label alone.
+    A header stays in one fragment with its \\label{}: validate_label_attachment()
+    refuses a fragment that opens with the label alone.
     """
     fragments = []
 
@@ -527,16 +527,16 @@ def get_cache_dir(output_dir: str, chapter_name: str) -> Path:
     return Path(output_dir) / ".fragments" / chapter_name
 
 
-def cached_fragment_path(cache_dir: Path, fragment_num: int, source: str) -> Path:
-    """Where the translation of a fragment is kept. The name carries the sha256 of the English,
-    so the translation of an earlier text is not taken for this one's."""
-    return cache_dir / f"fragment_{fragment_num:03d}_{sha256_of_text(source)}.tex"
+def cached_fragment_path(cache_dir: Path, source: str) -> Path:
+    """Where the translation of a fragment is kept. The name is the sha256 of the English, so a
+    fragment is found again wherever it stands in the chapter, and only while its text is the same."""
+    return cache_dir / f"fragment_{sha256_of_text(source)}.tex"
 
 
 def save_fragment_to_cache(cache_dir: Path, fragment_num: int, source: str, translated: str) -> None:
     """Save a translated fragment to cache."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-    write_whole(cached_fragment_path(cache_dir, fragment_num, source), translated)
+    write_whole(cached_fragment_path(cache_dir, source), translated)
     print(f"  [Cache] Saved fragment {fragment_num} ({len(translated)} chars)", file=sys.stderr)
 
 
@@ -550,7 +550,7 @@ def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> Tuple
     resume_from = len(source_fragments) + 1  # Default: all done
 
     for i, source in enumerate(source_fragments, 1):
-        fragment_path = cached_fragment_path(cache_dir, i, source)
+        fragment_path = cached_fragment_path(cache_dir, source)
 
         if fragment_path.exists():
             # Load and validate using fingerprints
@@ -617,7 +617,7 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
     missing = 0
 
     for i, source in enumerate(fragments, 1):
-        fragment_path = cached_fragment_path(cache_dir, i, source)
+        fragment_path = cached_fragment_path(cache_dir, source)
         source_len = len(source)
 
         if fragment_path.exists():
@@ -751,9 +751,9 @@ def send_prompt(prompt: str, client: str = DEFAULT_CLIENT) -> str:
         try:
             result = subprocess.run(command, input=prompt, capture_output=True, encoding="utf-8",
                                     cwd=empty_dir, timeout=SEND_TIMEOUT_SECONDS)
-        except FileNotFoundError:
-            raise SendError(f"the command `{command[0]}` is not installed; install it, or name another "
-                            "client with --client") from None
+        except OSError as e:
+            raise SendError(f"the command `{command[0]}` did not start ({e.strerror}); install it, give its "
+                            "full path, or name another client with --client") from None
         except subprocess.TimeoutExpired:
             raise SendError(f"`{command[0]}` gave no reply within {SEND_TIMEOUT_SECONDS} seconds") from None
     if result.returncode != 0:
@@ -963,7 +963,8 @@ def main():
     parser.add_argument(
         "--client",
         default=DEFAULT_CLIENT,
-        help="Command that reads a prompt on standard input and prints the reply (default: %(default)s)"
+        help="Command that reads a prompt on standard input and prints the reply. It runs in an empty "
+             "directory, so give the full path of any file it names (default: %(default)s)"
     )
     parser.add_argument(
         "--clear-cache",
@@ -993,7 +994,6 @@ def main():
         output_dir = output_dir / target_lang.lower()
 
     if args.all:
-        # Translate all chapters
         chapters = get_all_chapters(base_dir)
 
         # Handle --start-from
@@ -1007,8 +1007,30 @@ def main():
                 chapters = chapters[start_idx:]
                 print(f"Starting from: {chapters[0]}", file=sys.stderr)
             else:
-                print(f"WARNING: --start-from '{args.start_from}' not found, translating all", file=sys.stderr)
+                print(f"WARNING: --start-from '{args.start_from}' not found, using all chapters", file=sys.stderr)
+    elif args.input:
+        input_path = Path(args.input)
+        if not input_path.is_absolute():
+            input_path = base_dir / args.input
+        chapters = [str(input_path)]
+    else:
+        print("ERROR: Specify input file or use --all", file=sys.stderr)
+        parser.print_help()
+        sys.exit(1)
 
+    if args.status:
+        for chapter in chapters:
+            show_cache_status(chapter, str(output_dir), args.fragment_size)
+        sys.exit(0)
+
+    if args.clear_cache:
+        for chapter in chapters:
+            clear_cache(get_cache_dir(str(output_dir), Path(chapter).stem))
+        if not args.recover:
+            print("Cache cleared. Run again without --clear-cache to translate.", file=sys.stderr)
+            sys.exit(0)
+
+    if args.all:
         print(f"Translating {len(chapters)} chapters to {target_lang}...", file=sys.stderr)
 
         translated = []
@@ -1030,32 +1052,9 @@ def main():
         print(f"Output directory: {output_dir}", file=sys.stderr)
         print(f"{'='*60}", file=sys.stderr)
 
-    elif args.input:
-        # Translate single file
-        input_path = Path(args.input)
-        if not input_path.is_absolute():
-            input_path = base_dir / args.input
-
-        # Handle --status
-        if args.status:
-            show_cache_status(str(input_path), str(output_dir), args.fragment_size)
-            sys.exit(0)
-
-        # Handle --clear-cache
-        if args.clear_cache:
-            cache_dir = get_cache_dir(str(output_dir), input_path.stem)
-            clear_cache(cache_dir)
-            if not args.recover:
-                print("Cache cleared. Run again without --clear-cache to translate.", file=sys.stderr)
-                sys.exit(0)
-
-        translate_chapter(str(input_path), target_lang, str(output_dir),
-                         args.fragment_size, recover=args.recover, client=args.client)
-
     else:
-        print("ERROR: Specify input file or use --all", file=sys.stderr)
-        parser.print_help()
-        sys.exit(1)
+        translate_chapter(chapters[0], target_lang, str(output_dir),
+                         args.fragment_size, recover=args.recover, client=args.client)
 
 
 if __name__ == "__main__":
