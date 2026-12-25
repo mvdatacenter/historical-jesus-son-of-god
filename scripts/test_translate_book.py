@@ -146,15 +146,33 @@ class TestCreateTranslationPrompt:
 
 class TestValidateFingerprints:
     ENGLISH = "The map of the ἐκκλησίαι. The ἐκκλησίαι were Greek (πόλις)."
+    CITING = "Text \\cite[line 3]{key:a}, again \\cite[line 3]{key:a} and \\cite[12.4]{key:a, key:b}."
 
-    def _errors(self, polish):
-        return validate_fingerprints(extract_fingerprints(self.ENGLISH), extract_fingerprints(polish))[1]
+    def _errors(self, polish, english=ENGLISH):
+        return validate_fingerprints(extract_fingerprints(english), extract_fingerprints(polish))[1]
 
     def test_a_greek_word_that_opens_the_translated_sentence_takes_a_capital(self):
         assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie (πόλις).") == []
 
     def test_a_greek_word_the_translation_dropped_is_refused(self):
-        assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie.") == ["greek: count 2→1"]
+        assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie.") == ["greek: missing ['πόλις'], added []"]
+
+    def test_a_greek_word_put_in_place_of_another_is_refused(self):
+        assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie (πόλεμος).") == [
+            "greek: missing ['πόλις'], added ['πόλεμος']"]
+
+    def test_the_words_around_a_cited_passage_may_be_translated(self):
+        polish = self.CITING.replace("line 3", "wiersz 3")
+        assert self._errors(polish, self.CITING) == []
+
+    @pytest.mark.parametrize("kept, translated, error", [
+        (", again \\cite[line 3]{key:a}", "", "cites: missing key:a [3]"),
+        ("[12.4]{key:a, key:b}", "[12.4]{key:a}", "cites: missing key:b [12 4]"),
+        ("[12.4]", "[12.5]", "cites: missing key:a [12 4], key:b [12 4]"),
+        ("[12.4]", "", "cites: missing key:a [12 4], key:b [12 4]"),
+    ])
+    def test_a_citation_the_translation_dropped_or_changed_is_refused(self, kept, translated, error):
+        assert self._errors(self.CITING.replace(kept, translated), self.CITING) == [error]
 
 
 class TestOutputDirectoryLogic:
@@ -430,10 +448,11 @@ class TestTranslateChapter:
     @pytest.mark.parametrize("program, reason", [
         ("import time; time.sleep(60)", "gave no reply within 0.1 seconds"),
         ("", "printed an empty reply"),
+        ("print('```latex\\nTekst')", "it was probably cut off"),
     ])
     def test_a_client_that_gives_no_reply_stops_the_run_with_the_reason(self, book, monkeypatch, capsys,
                                                                        program, reason):
-        monkeypatch.setattr("translate_book.SEND_TIMEOUT_SECONDS", 0.1 if program else 60)
+        monkeypatch.setattr("translate_book.SEND_TIMEOUT_SECONDS", 0.1 if "sleep" in program else 60)
         with pytest.raises(SystemExit) as stopped:
             _translate(book, client=shlex.join([sys.executable, "-c", program]))
         assert stopped.value.code == 1
@@ -538,7 +557,21 @@ class TestTranslateChapter:
         with pytest.raises(SystemExit) as stopped:
             main()
         assert stopped.value.code == 1
-        assert "Recover with: --all --start-from chapter2.tex --recover" in capsys.readouterr().err
+        assert ("run the same command with --start-from chapter2.tex --recover at its end"
+                in capsys.readouterr().err)
+
+    @pytest.mark.parametrize("client, reason", [
+        ("", "--client names no command"),
+        ("claude -p 'open", "--client cannot be read as a command: No closing quotation"),
+    ])
+    def test_a_client_that_names_no_command_is_refused_before_the_run(self, book, monkeypatch, capsys,
+                                                                      client, reason):
+        monkeypatch.setattr("translate_book.__file__", str(book / "scripts" / "translate_book.py"))
+        monkeypatch.setattr(sys, "argv", ["translate_book.py", "--all", "--lang", "polish", "--client", client])
+        with pytest.raises(SystemExit) as stopped:
+            main()
+        assert stopped.value.code == 2
+        assert reason in capsys.readouterr().err
 
 
 if __name__ == "__main__":

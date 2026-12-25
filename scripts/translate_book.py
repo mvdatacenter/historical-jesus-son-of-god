@@ -28,6 +28,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from pathlib import Path
 from typing import List, NamedTuple, Tuple, Optional
 import json
@@ -44,6 +45,8 @@ def extract_fingerprints(text: str) -> dict:
         - labels: set of \\label{} values (never translated)
         - refs: set of \\ref{} values (never translated)
         - cites: set of \\cite{} keys (never translated)
+        - cited_passages: how often each \\cite{} key stands with the same numbers in its brackets,
+          whose words are translated ("line 3" → "wiersz 3")
         - urls: set of URLs from \\href{} (never translated)
         - images: set of \\includegraphics{} paths (never translated), without the leading ../
           that point_images_at() adds
@@ -57,6 +60,7 @@ def extract_fingerprints(text: str) -> dict:
         'labels': set(),
         'refs': set(),
         'cites': set(),
+        'cited_passages': Counter(),
         'urls': set(),
         'images': set(),
         'greek_strings': set(),
@@ -73,10 +77,12 @@ def extract_fingerprints(text: str) -> dict:
     for match in re.finditer(r'\\ref\{([^}]+)\}', text):
         fingerprints['refs'].add(match.group(1))
 
-    # \cite{...} - never translated (may have multiple keys)
-    for match in re.finditer(r'\\cite\{([^}]+)\}', text):
-        for key in match.group(1).split(','):
+    # \cite{...} or \cite[...]{...} - keys never translated (may have multiple keys)
+    for match in re.finditer(r'\\cite(?:\[([^\]]*)\])?\{([^}]+)\}', text):
+        numbers = tuple(re.findall(r'\d+', match.group(1) or ''))
+        for key in match.group(2).split(','):
             fingerprints['cites'].add(key.strip())
+            fingerprints['cited_passages'][key.strip(), numbers] += 1
 
     # \href{URL}{...} - URL never translated
     for match in re.finditer(r'\\href\{([^}]+)\}\{', text):
@@ -153,11 +159,10 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     VALIDATORS:
     - labels: \label{} tags are never translated. Missing = missing section.
     - refs: \ref{} references are never translated.
-    - cites: \cite{} keys are never translated.
+    - cited passages: each \cite{} is kept, with its key and the numbers in its brackets.
     - urls: URLs in \href{} are never translated.
     - images: \includegraphics{} paths are never translated.
-    - greek count: Greek text count.
-    - hebrew count: Hebrew text count.
+    - greek, hebrew: the translation holds the same words in each script.
     - command counts: \emph{}, \textit{}, etc.
     - label attachment: \label{sec:...} must be on same line as \section{}.
 
@@ -172,24 +177,27 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     errors = []
 
     # String identifiers must match exactly
-    for name, key in [('labels', 'labels'), ('refs', 'refs'), ('cites', 'cites'),
-                      ('urls', 'urls'), ('images', 'images')]:
+    for name, key in [('labels', 'labels'), ('refs', 'refs'), ('urls', 'urls'), ('images', 'images')]:
         if source_fp[key]:
             missing = source_fp[key] - translated_fp[key]
             if missing:
                 errors.append(f"{name}: missing {list(missing)}")
+
+    lost = source_fp['cited_passages'] - translated_fp['cited_passages']
+    if lost:
+        errors.append("cites: missing " + ", ".join(
+            f"{key} [{' '.join(numbers)}]" if numbers else key for key, numbers in lost.elements()))
 
     # Check label attachment if translated text is provided
     if translated_text:
         attachment_errors = validate_label_attachment(translated_text)
         errors.extend(attachment_errors)
 
-    # Counts must match
     for name, key in [('greek', 'greek_strings'), ('hebrew', 'hebrew_strings')]:
-        src_count = len(source_fp[key])
-        tgt_count = len(translated_fp[key])
-        if src_count != tgt_count:
-            errors.append(f"{name}: count {src_count}→{tgt_count}")
+        missing = sorted(source_fp[key] - translated_fp[key])
+        added = sorted(translated_fp[key] - source_fp[key])
+        if missing or added:
+            errors.append(f"{name}: missing {missing}, added {added}")
 
     # Command counts must match
     src_counts = source_fp['command_counts']
@@ -609,8 +617,8 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
         print(f"  Status: No cache exists", file=sys.stderr)
         return
 
-    print(f"\n  {'Frag':<6} {'Source':<10} {'Cached':<10} {'Match':<8} {'Status':<12}", file=sys.stderr)
-    print(f"  {'-'*6} {'-'*10} {'-'*10} {'-'*8} {'-'*12}", file=sys.stderr)
+    print(f"\n  {'Frag':<6} {'Source':<10} {'Cached':<10} {'Status':<12}", file=sys.stderr)
+    print(f"  {'-'*6} {'-'*10} {'-'*10} {'-'*12}", file=sys.stderr)
 
     good = 0
     bad = 0
@@ -644,7 +652,7 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
                 validate_fingerprints(src_fp, tgt_fp, verbose=True, translated_text=cached_translation)
         else:
             missing += 1
-            print(f"  {i:<6} {source_len:<10} {'—':<10} {'—':<8} {'✗ MISSING':<12}", file=sys.stderr)
+            print(f"  {i:<6} {source_len:<10} {'—':<10} {'✗ MISSING':<12}", file=sys.stderr)
 
     print(f"\n  Summary: {good} OK, {bad} invalid, {missing} missing", file=sys.stderr)
     if bad > 0 or missing > 0:
@@ -740,7 +748,7 @@ SEND_TIMEOUT_SECONDS = 300
 
 
 class SendError(Exception):
-    """The client gave no reply to a prompt; the message says why."""
+    """The client gave no whole reply to a prompt; the message says why."""
 
 
 def send_prompt(prompt: str, client: str = DEFAULT_CLIENT) -> str:
@@ -772,6 +780,9 @@ def translate_fragment(fragment: str, target_lang: str, fragment_num: int, total
     print(f"  Translating fragment {fragment_num}/{total} ({len(fragment)} chars)...", file=sys.stderr)
 
     result = send_prompt(prompt, client)
+    if result.count('```') == 1:
+        raise SendError("the reply has one ``` mark instead of the two around a whole translation, "
+                        "so it was probably cut off")
 
     # Extract content from code block if present
     code_block_match = re.search(r'```(?:latex)?\s*\n(.*?)\n```', result, re.DOTALL)
@@ -978,6 +989,11 @@ def main():
     )
 
     args = parser.parse_args()
+    try:
+        if not shlex.split(args.client):
+            parser.error("--client names no command")
+    except ValueError as e:
+        parser.error(f"--client cannot be read as a command: {e}")
 
     # Normalize language
     target_lang = normalize_language(args.lang)
@@ -1044,7 +1060,8 @@ def main():
                 # translate_chapter() exits once it has printed why it stopped
                 if not isinstance(e, SystemExit):
                     print(f"ERROR translating {chapter}: {e}", file=sys.stderr)
-                print(f"Stopping. Recover with: --all --start-from {Path(chapter).name} --recover", file=sys.stderr)
+                print(f"Stopping. To go on, run the same command with --start-from {Path(chapter).name} --recover "
+                      "at its end.", file=sys.stderr)
                 sys.exit(1)
 
         print(f"\n{'='*60}", file=sys.stderr)
