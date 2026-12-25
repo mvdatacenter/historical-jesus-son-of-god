@@ -2088,8 +2088,8 @@ SOURCES = {
             "A traveler's account of Syria in the 1780s. Page 118 says of the stones at Baalbek that no cement "
             "joins them and that the blade of a knife does not go into the joints. Page 122 says that the temples "
             "there were the sun's, that its cult existed at Baalbek from the highest antiquity, and that the town's "
-            "name means the city of Bal, the sun. It puts the standing temple in the second century CE, which the "
-            "mason's date of 60 CE in magli:baalbek corrects."
+            "name means the city of Bal, the sun. Pages 121 and 123 put the standing temple in the second century "
+            "CE, which the mason's date of 60 CE in magli:baalbek corrects."
         ),
     },
 
