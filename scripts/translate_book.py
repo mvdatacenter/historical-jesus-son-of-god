@@ -2,14 +2,14 @@
 """
 translate_book.py
 
-Translate LaTeX book chapters to another language using ChatGPT Desktop App.
+Translate LaTeX book chapters to another language with a language model's command-line client.
 
 Features:
   - Reads LaTeX chapters and splits them into manageable fragments
-  - Sends each fragment to ChatGPT for translation
+  - Sends each fragment to the client (Claude Code, or the one --client names)
   - Preserves LaTeX formatting and commands
   - Writes translated output to new files
-  - Supports recovering fragments from ChatGPT conversation (--recover)
+  - Continues a run that stopped, from the fragments it had finished (--recover)
 
 Usage:
   uv run python scripts/translate_book.py chapter1.tex --lang Polish
@@ -21,7 +21,10 @@ import argparse
 import hashlib
 import os
 import re
+import shlex
+import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import List, NamedTuple, Tuple, Optional
@@ -40,8 +43,10 @@ def extract_fingerprints(text: str) -> dict:
         - refs: set of \\ref{} values (never translated)
         - cites: set of \\cite{} keys (never translated)
         - urls: set of URLs from \\href{} (never translated)
-        - images: set of \\includegraphics{} paths (never translated)
-        - greek_strings: set of Greek Unicode text (preserved exactly)
+        - images: set of \\includegraphics{} paths (never translated), without the leading ../
+          that point_images_at() adds
+        - greek_strings: set of Greek Unicode text (preserved exactly), in lower case because the
+          translated sentence may open with a word that stood inside the English one
         - hebrew_strings: set of Hebrew Unicode text (preserved exactly)
         - numbers: set of significant numbers (years, verses, etc.)
         - command_counts: dict of LaTeX command counts
@@ -76,12 +81,12 @@ def extract_fingerprints(text: str) -> dict:
         fingerprints['urls'].add(match.group(1))
 
     # \includegraphics{...} or \includegraphics[...]{...} - path never translated
-    for match in re.finditer(r'\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}', text):
+    for match in re.finditer(r'\\includegraphics(?:\[[^\]]*\])?\{(?:\.\./)*([^}]+)\}', text):
         fingerprints['images'].add(match.group(1))
 
     # Greek Unicode text (U+0370-03FF basic, U+1F00-1FFF extended)
     for match in re.finditer(r'[\u0370-\u03FF\u1F00-\u1FFF]{2,}', text):
-        fingerprints['greek_strings'].add(match.group(0))
+        fingerprints['greek_strings'].add(match.group(0).lower())
 
     # Hebrew Unicode text (U+0590-05FF)
     for match in re.finditer(r'[\u0590-\u05FF]{2,}', text):
@@ -113,51 +118,11 @@ def extract_fingerprints(text: str) -> dict:
     return fingerprints
 
 
-def fingerprint_similarity(source_fp: dict, translated_fp: dict) -> float:
-    """Calculate similarity score for MATCHING translations to sources.
-
-    PURPOSE: Find which translation belongs to which source fragment.
-    This is a matching heuristic only - NOT acceptance criteria.
-
-    WHY THIS IS NOT VALIDATION:
-    An approximate validator is not a good validator. If you accept
-    "90% match", you're accepting 10% missing content. That's not
-    validation - that's guessing. Validation must be binary: valid or not.
-
-    Returns 0.0-1.0 based on fingerprint overlap.
-    """
-    total = 0
-    matched = 0
-
-    # Labels are AUTHORITATIVE - if source has labels but none match, reject immediately
-    if source_fp['labels']:
-        label_matches = len(source_fp['labels'] & translated_fp['labels'])
-        if label_matches == 0:
-            return 0.0  # Wrong fragment - labels don't match at all
-        total += len(source_fp['labels'])
-        matched += label_matches
-
-    # Greek/Hebrew/Numbers - count similarity
-    for key in ['greek_strings', 'hebrew_strings', 'numbers']:
-        src_count = len(source_fp[key])
-        tgt_count = len(translated_fp[key])
-        if src_count > 0:
-            total += src_count
-            matched += min(src_count, tgt_count)
-
-    # Commands - count similarity
-    for cmd, count in source_fp['command_counts'].items():
-        total += count
-        matched += min(count, translated_fp['command_counts'].get(cmd, 0))
-
-    return matched / total if total > 0 else 0.0
-
-
 def validate_label_attachment(text: str) -> List[str]:
     r"""Validate that section/paragraph labels are attached to their headers.
 
     A lone \label{sec:...}, \label{subsec:...}, or \label{par:...} on its own line
-    (not preceded by corresponding command on same line) indicates ChatGPT split them.
+    (not preceded by corresponding command on same line) indicates the translator split them.
 
     Returns list of errors (empty if valid).
     """
@@ -240,53 +205,6 @@ def validate_fingerprints(source_fp: dict, translated_fp: dict, verbose: bool = 
     return len(errors) == 0, errors
 
 
-def match_translations_to_sources(
-    source_fragments: List[str],
-    translated_texts: List[str]
-) -> List[Tuple[int, str, float]]:
-    """Match translated texts to source fragments using fingerprinting.
-
-    Args:
-        source_fragments: List of source LaTeX fragments
-        translated_texts: List of translated texts (order unknown)
-
-    Returns:
-        List of (fragment_index, translated_text, confidence) tuples.
-        fragment_index is 1-based. Only includes matches with confidence > 0.5.
-    """
-    # Extract fingerprints for all sources
-    source_fps = [(i+1, extract_fingerprints(frag)) for i, frag in enumerate(source_fragments)]
-
-    # Extract fingerprints for all translations
-    translated_fps = [(text, extract_fingerprints(text)) for text in translated_texts]
-
-    matches = []
-    used_sources = set()
-    used_translations = set()
-
-    # Find best matches greedily (highest similarity first)
-    all_pairs = []
-    for src_idx, src_fp in source_fps:
-        for t_idx, (t_text, t_fp) in enumerate(translated_fps):
-            similarity = fingerprint_similarity(src_fp, t_fp)
-            if similarity > 0:  # Any match at all
-                all_pairs.append((similarity, src_idx, t_idx, t_text))
-
-    # Sort by score descending
-    all_pairs.sort(reverse=True, key=lambda x: x[0])
-
-    # Greedy matching - fingerprint score is the validation
-    for score, src_idx, t_idx, t_text in all_pairs:
-        if src_idx in used_sources or t_idx in used_translations:
-            continue
-
-        used_sources.add(src_idx)
-        used_translations.add(t_idx)
-        matches.append((src_idx, t_text, score))
-
-    return sorted(matches, key=lambda x: x[0])
-
-
 # Written beside the files translate_chapter() produces and read by
 # test_translate_book.py; translations/README.md describes the record.
 GENERATED_MANIFEST = "generated.json"
@@ -295,6 +213,10 @@ GENERATED_IDENTIFIER_KEYS = ("labels", "refs", "cites", "urls", "images")
 
 def sha256_of(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def sha256_of_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def load_manifest(directory: Path) -> dict:
@@ -462,7 +384,6 @@ def check_generated_translations(repo_root: Path) -> GeneratedCheck:
     return GeneratedCheck(problems, unverified)
 
 
-# Fragment size in characters (~500 lines, ChatGPT handles large context well)
 DEFAULT_FRAGMENT_SIZE = 15000
 
 # Languages supported
@@ -508,12 +429,14 @@ def split_into_fragments(content: str, max_size: int = DEFAULT_FRAGMENT_SIZE) ->
     Never splits in the middle of:
     - LaTeX commands
     - Greek/Hebrew text blocks
+
+    A header stays in one fragment with its \\label{} and the text under it:
+    validate_label_attachment() refuses a fragment that opens with the label alone.
     """
     fragments = []
 
     # First, try to split at major section boundaries
-    section_pattern = r'(\\(?:sub)*section\{[^}]+\})'
-    parts = re.split(section_pattern, content)
+    parts = re.split(r'(?=\\(?:sub)*section\*?\{)', content)
 
     current_fragment = ""
 
@@ -525,7 +448,7 @@ def split_into_fragments(content: str, max_size: int = DEFAULT_FRAGMENT_SIZE) ->
                 # Split at paragraph boundaries
                 sub_fragments = split_at_paragraphs(current_fragment, max_size)
                 fragments.extend(sub_fragments[:-1])
-                current_fragment = sub_fragments[-1] if sub_fragments else ""
+                current_fragment = sub_fragments[-1] + "\n\n" if sub_fragments else ""
             else:
                 fragments.append(current_fragment.strip())
                 current_fragment = ""
@@ -596,7 +519,7 @@ def save_fragment_to_cache(cache_dir: Path, fragment_num: int, source: str, tran
         metadata["fragments"] = {}
 
     metadata["fragments"][str(fragment_num)] = {
-        "source_length": len(source),
+        "source_sha256": sha256_of_text(source),
         "translated_length": len(translated),
         "timestamp": time.time()
     }
@@ -630,14 +553,7 @@ def load_cached_fragments(cache_dir: Path, source_fragments: List[str]) -> Tuple
         cache_info = cached_fragments.get(str(i))
 
         if fragment_path.exists() and cache_info:
-            # Validate: check if source length matches and translation isn't suspiciously short
-            source_len = len(source)
-            cached_source_len = cache_info.get("source_length", 0)
-
-            # Source must match (within 5% to account for minor edits)
-            source_match = abs(source_len - cached_source_len) / max(source_len, 1) < 0.05
-
-            if not source_match:
+            if cache_info.get("source_sha256") != sha256_of_text(source):
                 print(f"  [Cache] Fragment {i} source changed, needs re-translation", file=sys.stderr)
                 translated.append(None)
                 if resume_from > i:
@@ -676,82 +592,6 @@ def clear_cache(cache_dir: Path) -> None:
     if cache_dir.exists():
         shutil.rmtree(cache_dir)
         print(f"  [Cache] Cleared cache: {cache_dir}", file=sys.stderr)
-
-
-def scrape_conversation_to_cache(cache_dir: Path, source_fragments: List[str]) -> int:
-    """Scrape ChatGPT conversation and save translated fragments to cache.
-
-    Uses fingerprint matching to correctly identify which translation
-    corresponds to which source fragment, regardless of conversation order.
-
-    Returns the number of fragments recovered.
-    """
-    from chatgpt_desktop import find_chatgpt_app, collect_turns_incrementally
-    import tempfile
-
-    ax_app, ns_app = find_chatgpt_app()
-    if not ax_app:
-        print("  [Scrape] ChatGPT app not found, skipping conversation recovery", file=sys.stderr)
-        return 0
-
-    # Collect turns
-    temp_dir = tempfile.mkdtemp(prefix="translate_recover_")
-    turns = []
-
-    try:
-        # Request more turns than fragments to handle conversation noise
-        num_turns = len(source_fragments) + 5
-        turns = collect_turns_incrementally(ax_app, ns_app, num_turns, temp_dir, debug=False)
-        print(f"  [Scrape] Collected {len(turns)} turns from conversation", file=sys.stderr)
-    except Exception as e:
-        print(f"  [Scrape] Collection stopped: {e}", file=sys.stderr)
-        if os.path.exists(temp_dir):
-            shutil.rmtree(temp_dir)
-        return 0
-    finally:
-        if os.path.exists(temp_dir):
-            shutil.rmtree(temp_dir)
-
-    # Extract translated texts from assistant messages
-    translated_texts = []
-    for turn in turns:
-        assistant_msg = turn.get('assistant', '')
-
-        # Extract LaTeX from response
-        code_match = re.search(r'```(?:latex)?\s*\n(.*?)\n```', assistant_msg, re.DOTALL)
-        if code_match:
-            translated = code_match.group(1).strip()
-        else:
-            translated = re.sub(r'^```(?:latex)?\s*\n?', '', assistant_msg)
-            translated = re.sub(r'\n?```\s*$', '', translated).strip()
-
-        if len(translated) > 100:  # Skip very short responses
-            # Fix section/label formatting issues
-            translated = fix_section_label_formatting(translated)
-            translated_texts.append(translated)
-
-    print(f"  [Scrape] Extracted {len(translated_texts)} candidate translations", file=sys.stderr)
-
-    # Match translations to sources using fingerprinting
-    matches = match_translations_to_sources(source_fragments, translated_texts)
-
-    print(f"  [Scrape] Matched {len(matches)} fragments by fingerprint", file=sys.stderr)
-
-    # Save matched fragments to cache
-    recovered = 0
-    for frag_idx, translated, confidence in matches:
-        source = source_fragments[frag_idx - 1]
-        print(f"  [Scrape] Fragment {frag_idx}: matched with {confidence:.0%} confidence ({len(translated)} chars)", file=sys.stderr)
-        save_fragment_to_cache(cache_dir, frag_idx, source, translated)
-        recovered += 1
-
-    # Report unmatched fragments
-    matched_indices = {m[0] for m in matches}
-    unmatched = [i+1 for i in range(len(source_fragments)) if i+1 not in matched_indices]
-    if unmatched:
-        print(f"  [Scrape] Unmatched fragments: {unmatched}", file=sys.stderr)
-
-    return recovered
 
 
 def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> None:
@@ -799,13 +639,9 @@ def show_cache_status(input_file: str, output_dir: str, fragment_size: int) -> N
         source_len = len(source)
 
         if fragment_path.exists() and cache_info:
-            cached_source_len = cache_info.get("source_length", 0)
             translated_len = cache_info.get("translated_length", 0)
 
-            # Check if source changed
-            source_match = abs(source_len - cached_source_len) / max(source_len, 1) < 0.05
-
-            if not source_match:
+            if cache_info.get("source_sha256") != sha256_of_text(source):
                 status = "⚠ SRC CHANGED"
                 bad += 1
                 print(f"  {i:<6} {source_len:<10} {translated_len:<10} {'—':<8} {status:<12}", file=sys.stderr)
@@ -893,7 +729,7 @@ Fragment {fragment_num}/{total}:
 def fix_section_label_formatting(text: str) -> str:
     r"""Fix \section{}/\paragraph{} and \label{} that got split onto separate lines.
 
-    ChatGPT sometimes produces:
+    The translator sometimes produces:
         \section{Title}
 
         \label{sec:id}
@@ -910,18 +746,57 @@ def fix_section_label_formatting(text: str) -> str:
     return fixed
 
 
-def translate_fragment(fragment: str, target_lang: str, fragment_num: int, total: int) -> str:
-    """Send a fragment to ChatGPT for translation."""
-    # chatgpt_desktop drives the macOS ChatGPT app and lives outside this repo, so it
-    # is imported at call time to keep the rest of this module importable elsewhere.
-    from chatgpt_desktop import send_prompt
+def point_images_at(source_dir: Path, output_dir: Path, text: str) -> str:
+    """Make each \\includegraphics{} path of the source reach the same image from output_dir,
+    the directory the translated edition is built in."""
+    prefix = Path(os.path.relpath(source_dir, output_dir)).as_posix()
+    return re.sub(r'(\\includegraphics(?:\[[^\]]*\])?\{)(?:\.\./)*',
+                  lambda match: f"{match.group(1)}{prefix}/", text)
 
+
+# The options leave out the user's own settings, tools and session history, so that a run depends
+# on the prompt alone.
+DEFAULT_CLIENT = (
+    'claude -p --model claude-opus-5-6 --effort high --tools "" --setting-sources "" '
+    '--strict-mcp-config --no-session-persistence '
+    '--system-prompt "Follow the user prompt completely and return only the requested output."'
+)
+SEND_TIMEOUT_SECONDS = 900
+
+
+class SendError(Exception):
+    """The client gave no reply to a prompt; the message says why."""
+
+
+def send_prompt(prompt: str, client: str = DEFAULT_CLIENT) -> str:
+    """Send a prompt to the command-line client and return its reply."""
+    command = shlex.split(client)
+    # An empty working directory, because a client may add the files of the one it runs in to the prompt.
+    with tempfile.TemporaryDirectory() as empty_dir:
+        try:
+            result = subprocess.run(command, input=prompt, capture_output=True, encoding="utf-8",
+                                    cwd=empty_dir, timeout=SEND_TIMEOUT_SECONDS)
+        except FileNotFoundError:
+            raise SendError(f"the command `{command[0]}` is not installed; install it, or name another "
+                            "client with --client") from None
+        except subprocess.TimeoutExpired:
+            raise SendError(f"`{command[0]}` gave no reply within {SEND_TIMEOUT_SECONDS} seconds") from None
+    if result.returncode != 0:
+        said = result.stderr.strip() or result.stdout.strip() or "nothing"
+        raise SendError(f"`{command[0]}` exited with status {result.returncode} and said: {said}")
+    if not result.stdout.strip():
+        raise SendError(f"`{command[0]}` printed an empty reply")
+    return result.stdout
+
+
+def translate_fragment(fragment: str, target_lang: str, fragment_num: int, total: int,
+                       client: str = DEFAULT_CLIENT) -> str:
+    """Send a fragment to the client for translation."""
     prompt = create_translation_prompt(fragment, target_lang, fragment_num, total)
 
     print(f"  Translating fragment {fragment_num}/{total} ({len(fragment)} chars)...", file=sys.stderr)
 
-    # Send to ChatGPT with longer timeout for translation
-    result = send_prompt(prompt, wait_for_reply=True, wait_seconds=300)
+    result = send_prompt(prompt, client)
 
     # Extract content from code block if present
     code_block_match = re.search(r'```(?:latex)?\s*\n(.*?)\n```', result, re.DOTALL)
@@ -940,7 +815,8 @@ def translate_fragment(fragment: str, target_lang: str, fragment_num: int, total
 
 def translate_chapter(input_file: str, target_lang: str, output_dir: str,
                       fragment_size: int = DEFAULT_FRAGMENT_SIZE,
-                      recover: bool = False) -> str:
+                      recover: bool = False,
+                      client: str = DEFAULT_CLIENT) -> str:
     """Translate a complete chapter file.
 
     Args:
@@ -948,7 +824,8 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
         target_lang: Target language name
         output_dir: Directory for output files
         fragment_size: Maximum fragment size in characters
-        recover: If True, scrape ChatGPT conversation to recover fragments
+        recover: If True, keep the fragments an earlier run finished and translate the rest
+        client: Command that reads a prompt on standard input and prints the reply
     """
     input_path = Path(input_file)
 
@@ -972,26 +849,13 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
 
     # Check for cached fragments if recovering
     if recover:
-        # First, scrape ChatGPT conversation to recover any translated fragments
-        print(f"  Scraping ChatGPT conversation to recover fragments...", file=sys.stderr)
-        recovered_count = scrape_conversation_to_cache(cache_dir, fragments)
-        print(f"  Recovered {recovered_count} fragments from conversation", file=sys.stderr)
-
-        # Now load from cache (includes both previously cached and just-recovered)
         translated_fragments, resume_from = load_cached_fragments(cache_dir, fragments)
 
         if resume_from > len(fragments):
             print(f"  All {len(fragments)} fragments already cached!", file=sys.stderr)
-        elif recovered_count == 0:
-            # Recovery failed completely - do NOT start fresh translation
-            print(f"\n  ERROR: Recovery failed - 0 fragments recovered from conversation", file=sys.stderr)
-            print(f"  Will NOT start fresh translation (would overwrite existing work)", file=sys.stderr)
-            print(f"  Check that ChatGPT conversation is open and contains the translation", file=sys.stderr)
-            sys.exit(1)
         else:
             missing = [i+1 for i, t in enumerate(translated_fragments) if t is None]
-            print(f"  Missing fragments: {missing}", file=sys.stderr)
-            print(f"  Will translate {len(missing)} missing fragments", file=sys.stderr)
+            print(f"  Will translate {len(missing)} missing fragments: {missing}", file=sys.stderr)
     else:
         # Clear any existing cache and start fresh
         clear_cache(cache_dir)
@@ -1004,7 +868,12 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
             # Already have this fragment cached
             continue
 
-        translated = translate_fragment(fragment, target_lang, i, len(fragments))
+        try:
+            translated = translate_fragment(fragment, target_lang, i, len(fragments), client)
+        except SendError as e:
+            print(f"  ERROR: Fragment {i} was not translated: {e}", file=sys.stderr)
+            print("  Re-run with --recover to continue from this fragment.", file=sys.stderr)
+            sys.exit(1)
 
         # Validate: 100% or reject
         src_fp = extract_fingerprints(fragment)
@@ -1036,7 +905,8 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
         sys.exit(1)
 
     # Join translated fragments
-    translated_content = "\n\n".join(translated_fragments)
+    translated_content = point_images_at(input_path.parent, Path(output_dir),
+                                         "\n\n".join(translated_fragments))
 
     # Create output filename
     lang_code = target_lang.lower()[:2]
@@ -1074,7 +944,7 @@ def get_all_chapters(base_dir: str) -> List[str]:
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Translate LaTeX book chapters using ChatGPT"
+        description="Translate LaTeX book chapters with a language model's command-line client"
     )
     parser.add_argument(
         "input",
@@ -1109,7 +979,12 @@ def main():
     parser.add_argument(
         "--recover",
         action="store_true",
-        help="Recover fragments from ChatGPT conversation and continue translating"
+        help="Keep the fragments an earlier run finished and translate the rest"
+    )
+    parser.add_argument(
+        "--client",
+        default=DEFAULT_CLIENT,
+        help="Command that reads a prompt on standard input and prints the reply (default: %(default)s)"
     )
     parser.add_argument(
         "--clear-cache",
@@ -1161,10 +1036,13 @@ def main():
         for chapter in chapters:
             try:
                 output = translate_chapter(chapter, target_lang, str(output_dir),
-                                          args.fragment_size, recover=args.recover)
+                                          args.fragment_size, recover=args.recover,
+                                          client=args.client)
                 translated.append(output)
-            except Exception as e:
-                print(f"ERROR translating {chapter}: {e}", file=sys.stderr)
+            except (Exception, SystemExit) as e:
+                # translate_chapter() exits once it has printed why a fragment stopped it
+                if not isinstance(e, SystemExit):
+                    print(f"ERROR translating {chapter}: {e}", file=sys.stderr)
                 print(f"Stopping. Recover with: --all --start-from {Path(chapter).name} --recover", file=sys.stderr)
                 sys.exit(1)
 
@@ -1193,7 +1071,7 @@ def main():
                 sys.exit(0)
 
         translate_chapter(str(input_path), target_lang, str(output_dir),
-                         args.fragment_size, recover=args.recover)
+                         args.fragment_size, recover=args.recover, client=args.client)
 
     else:
         print("ERROR: Specify input file or use --all", file=sys.stderr)

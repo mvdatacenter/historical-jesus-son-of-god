@@ -6,10 +6,13 @@
    ```bash
    uv run python scripts/translate_book.py chapter1.tex --lang polish --output-dir translations/polish
    ```
-   This uses the ChatGPT Desktop app via macOS Accessibility API.
-   Before you start the script, open the app and give your terminal or IDE the Accessibility permission.
-   The script imports the module `chatgpt_desktop`, which is not part of this repository.
-   Without it, change the script or its prompt in your pull request, and ask there for a rerun.
+   The script sends each fragment to [Claude Code](https://code.claude.com), so install `claude` and sign in first.
+   To use another client, name with `--client` a command that reads a prompt on standard input and prints the reply,
+   such as `--client "codex exec --ignore-user-config --skip-git-repo-check --ephemeral --sandbox read-only --model gpt-6.3-astra -"`.
+   When a run stops, because the client failed or a fragment came back without one of its labels, citations or
+   commands, run the same command with `--recover`: it keeps the finished fragments whose English has not changed.
+   A run of `--all` that stops prints the chapter to start from as well.
+   Without a client, change the script or its prompt in your pull request, and ask there for a rerun.
 
 2. **Run grammar checker**
    ```bash
@@ -26,11 +29,11 @@
 
 3. **Read the output for stitching artifacts** - The script splits chapters into fragments. Read for:
    - Duplicate `\section{}` or `\subsection{}` headers at fragment boundaries
-   - Stray ` ```latex` or ` ``` ` markers from ChatGPT formatting
+   - Stray ` ```latex` or ` ``` ` markers from the translator's formatting
    - Incomplete sentences at fragment joins
    - Missing or doubled text where fragments overlap
    - `\href{}` links - URL must stay intact, display text can be translated
-   - `\includegraphics{}` paths - need the `../../` prefix (e.g., `assets/map` → `../../assets/map`)
+   - `\includegraphics{}` paths - the script adds the `../../` prefix (e.g., `assets/map` → `../../assets/map`)
 
 4. **Read the grammar report** - LanguageTool flags many false positives (LaTeX, proper nouns), so review each.
 
@@ -78,7 +81,7 @@ registry entries the English edition uses (#175).
 
 ## Polish (polish/)
 
-Common errors after ChatGPT translation:
+Common errors after translation:
 
 | Error Type | Wrong | Correct |
 |------------|-------|---------|

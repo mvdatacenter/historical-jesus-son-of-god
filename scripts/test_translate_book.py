@@ -4,6 +4,8 @@ Tests for translate_book.py
 """
 
 import json
+import shlex
+import sys
 import warnings
 
 import pytest
@@ -13,9 +15,13 @@ from translate_book import (
     split_at_paragraphs,
     normalize_language,
     create_translation_prompt,
+    extract_fingerprints,
+    validate_fingerprints,
     check_generated_translations,
     generated_translation_files,
+    main,
     record_generated_translation,
+    translate_chapter,
     DEFAULT_FRAGMENT_SIZE,
     GENERATED_MANIFEST,
 )
@@ -92,6 +98,15 @@ Text two.
         fragments = split_into_fragments(content, max_size=50)
         assert len(fragments) >= 1
 
+    def test_a_header_stays_with_its_label_and_text(self):
+        first = "\\section{One}\\label{sec:one}\n" + "a" * 50
+        second = "\\subsection{Two}\\label{subsec:two}\n" + "b" * 60
+        assert split_into_fragments(f"{first}\n\n{second}", max_size=100) == [first, second]
+
+    def test_the_fragments_join_into_the_words_of_the_source(self):
+        content = "a" * 60 + "\n\n" + "b" * 60 + "\n\n\\section{One}\\label{sec:one}\n" + "c" * 20
+        assert "\n\n".join(split_into_fragments(content, max_size=100)).split() == content.split()
+
     def test_empty_content(self):
         fragments = split_into_fragments("", max_size=100)
         assert fragments == []
@@ -118,6 +133,19 @@ class TestCreateTranslationPrompt:
         content = "This is the LaTeX content to translate."
         prompt = create_translation_prompt(content, "Polish", 1, 1)
         assert content in prompt
+
+
+class TestValidateFingerprints:
+    ENGLISH = "The map of the ἐκκλησίαι. The ἐκκλησίαι were Greek (πόλις)."
+
+    def _errors(self, polish):
+        return validate_fingerprints(extract_fingerprints(self.ENGLISH), extract_fingerprints(polish))[1]
+
+    def test_a_greek_word_that_opens_the_translated_sentence_takes_a_capital(self):
+        assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie (πόλις).") == []
+
+    def test_a_greek_word_the_translation_dropped_is_refused(self):
+        assert self._errors("Mapa ἐκκλησίαι. Ἐκκλησίαι były greckie.") == ["greek: count 2→1"]
 
 
 class TestOutputDirectoryLogic:
@@ -273,6 +301,117 @@ class TestGeneratedTranslationsAreHeldToTheirManifest:
         root, out, target = _written_by_the_script(tmp_path)
         (out / "manuscript_po.tex").write_text("edited master\n", encoding="utf-8")
         assert check_generated_translations(root) == ([], [])
+
+
+CHAPTER = (
+    "\\section{One}\\label{sec:one}\nText \\cite{key:a} of one.\n\n"
+    "\\section{Two}\\label{sec:two}\nText of two.\n\n"
+    "\\section{Three}\\label{sec:three}\nText of three.\n\n"
+    "\\includegraphics[width=1cm]{assets/map}\n"
+)
+FRAGMENT_SIZE = 95  # one section of CHAPTER to a fragment
+
+STAND_IN_CLIENT = r"""#!{python}
+import re, sys
+from pathlib import Path
+home = Path({home!r})
+fragment = re.split(r"Fragment \d+/\d+:\n\n", sys.stdin.read())[1]
+section = re.search(r"section{{(\w+)}}", fragment).group(1)
+with open(home / "sent", "a") as log:
+    print(section, file=log)
+if (home / "refuse").exists() and (home / "refuse").read_text() == section:
+    sys.exit("usage limit reached")
+print("```latex\n" + fragment.replace("Text", "Tekst") + "\n```")
+"""
+
+
+@pytest.fixture
+def book(tmp_path, monkeypatch):
+    """A book of one chapter, on a machine whose only client is the stand-in, installed as `claude`."""
+    monkeypatch.setattr("translate_book.time.sleep", lambda seconds: None)
+    (tmp_path / ".gitattributes").write_text(GITATTRIBUTES, encoding="utf-8")
+    (tmp_path / "chapter1.tex").write_text(CHAPTER, encoding="utf-8")
+    client = tmp_path / "bin" / "claude"
+    client.parent.mkdir()
+    client.write_text(STAND_IN_CLIENT.format(python=sys.executable, home=str(tmp_path)), encoding="utf-8")
+    client.chmod(0o755)
+    monkeypatch.setenv("PATH", str(client.parent))
+    return tmp_path
+
+
+def _translate(book, **options):
+    return Path(translate_chapter(str(book / "chapter1.tex"), "Polish", str(book / "translations" / "polish"),
+                                  FRAGMENT_SIZE, **options))
+
+
+def _sent(book):
+    """The sections the client was sent since the last call."""
+    log = book / "sent"
+    sections = log.read_text().split() if log.exists() else []
+    log.unlink(missing_ok=True)
+    return sections
+
+
+class TestTranslateChapter:
+    def test_a_run_sends_each_fragment_and_writes_a_file_that_passes_the_check(self, book):
+        written = _translate(book)
+        assert _sent(book) == ["One", "Two", "Three"]
+        assert written.name == "chapter1_po.tex"
+        assert written.read_text(encoding="utf-8").count("Tekst") == 3
+        assert check_generated_translations(book) == ([], [])
+
+    def test_an_image_path_reaches_the_image_from_the_translations_directory(self, book):
+        text = _translate(book).read_text(encoding="utf-8")
+        assert "\\includegraphics[width=1cm]{../../assets/map}" in text
+
+    def test_another_client_can_be_named(self, book, monkeypatch):
+        client = shlex.join([sys.executable, str(book / "bin" / "claude")])
+        monkeypatch.setenv("PATH", "")
+        _translate(book, client=client)
+        assert _sent(book) == ["One", "Two", "Three"]
+
+    def test_a_missing_client_is_named_with_the_option_that_replaces_it(self, book, capsys):
+        with pytest.raises(SystemExit) as stopped:
+            _translate(book, client="no-such-client -p")
+        assert stopped.value.code == 1
+        assert "`no-such-client` is not installed; install it, or name another client with --client" in (
+            capsys.readouterr().err)
+
+    def test_a_run_the_client_stopped_goes_on_from_the_fragments_it_finished(self, book, capsys):
+        (book / "refuse").write_text("Two")
+        with pytest.raises(SystemExit) as stopped:
+            _translate(book)
+        assert stopped.value.code == 1
+        assert "usage limit reached" in capsys.readouterr().err
+        assert not (book / "translations" / "polish" / "chapter1_po.tex").exists()
+        assert _sent(book) == ["One", "Two"]
+
+        (book / "refuse").unlink()
+        _translate(book, recover=True)
+        assert _sent(book) == ["Two", "Three"]
+        assert check_generated_translations(book) == ([], [])
+
+    def test_a_finished_fragment_whose_english_changed_by_a_word_is_sent_again(self, book):
+        (book / "refuse").write_text("Three")
+        with pytest.raises(SystemExit):
+            _translate(book)
+        assert _sent(book) == ["One", "Two", "Three"]
+
+        (book / "refuse").unlink()
+        (book / "chapter1.tex").write_text(CHAPTER.replace("of two", "of 2"), encoding="utf-8")
+        assert "of 2" in _translate(book, recover=True).read_text(encoding="utf-8")
+        assert _sent(book) == ["Two", "Three"]
+
+    def test_a_run_of_all_chapters_that_stops_names_the_chapter_to_start_from(self, book, monkeypatch, capsys):
+        (book / "chapter2.tex").write_text(CHAPTER.replace("{Two}", "{Second}"), encoding="utf-8")
+        (book / "refuse").write_text("Second")
+        monkeypatch.setattr("translate_book.__file__", str(book / "scripts" / "translate_book.py"))
+        monkeypatch.setattr(sys, "argv", ["translate_book.py", "--all", "--lang", "polish",
+                                          "--fragment-size", str(FRAGMENT_SIZE)])
+        with pytest.raises(SystemExit) as stopped:
+            main()
+        assert stopped.value.code == 1
+        assert "Recover with: --all --start-from chapter2.tex --recover" in capsys.readouterr().err
 
 
 if __name__ == "__main__":
