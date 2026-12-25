@@ -589,12 +589,12 @@ def write_pages(tmp_path, monkeypatch, key, pages, category="ancient"):
 def test_the_registry_places_each_registered_passage_on_its_page(
     tmp_path, monkeypatch, key, passage, pages, expected, cited
 ):
-    """Annals Book XV is two pages, the Lives of the Caesars and Plutarch's
-    Lives are one page per Life, and Seneca's letters are one page per letter.
+    """Annals Book XV is two pages, the Lives of the Caesars are one page per
+    Life, Plutarch's Life of Sulla is one page and his Life of Antony one page
+    per chapter, and Seneca's letters are one page per letter. The page of
+    Antony 68 does not print its chapter number, so only the hint locates it.
     Each letter numbers its sections from 1, so Letters 90 and 101 both carry a
-    line reading "14.". Plutarch's Life of Antony is one page per chapter, and
-    the page of chapter 68 does not print its number, so the chapter is located
-    by its hint alone. Appian's Syrian Wars 56 sits on a Livius page that lists
+    line reading "14.". Appian's Syrian Wars 56 sits on a Livius page that lists
     its sections 56 to 60 on lines of their own above the text, and written with
     LaTeX ties it reaches the same page and hint. Each New American Bible page
     lists its book's chapters near its top, one number to a line. The note on
