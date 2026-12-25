@@ -24,10 +24,13 @@ from translate_book import (
     load_cached_fragments,
     load_manifest,
     main,
-    record_generated_translation,
+    locked,
     save_fragment_to_cache,
+    send_prompt,
+    sha256_of,
     show_cache_status,
     translate_chapter,
+    write_generated_translation,
     DEFAULT_FRAGMENT_SIZE,
     GENERATED_MANIFEST,
 )
@@ -217,11 +220,11 @@ def _repo(tmp_path):
     return tmp_path, out
 
 
-def _written_by_the_script(tmp_path):
+def _written_by_the_script(tmp_path, text=TRANSLATION):
     root, out = _repo(tmp_path)
     target = out / "chapter1_po.tex"
-    target.write_text(TRANSLATION, encoding="utf-8")
-    record_generated_translation(target, root / "chapter1.tex")
+    source = root / "chapter1.tex"
+    write_generated_translation(target, text, source, sha256_of(source))
     return root, out, target
 
 
@@ -273,10 +276,7 @@ class TestGeneratedTranslationsAreHeldToTheirManifest:
         ]
 
     def test_a_translation_missing_a_cite_of_its_unchanged_source_fails(self, tmp_path):
-        root, out = _repo(tmp_path)
-        target = out / "chapter1_po.tex"
-        target.write_text(TRANSLATION.replace(" \\cite{key:a}", ""), encoding="utf-8")
-        record_generated_translation(target, root / "chapter1.tex")
+        root, out, target = _written_by_the_script(tmp_path, TRANSLATION.replace(" \\cite{key:a}", ""))
         assert check_generated_translations(root).problems == [
             "translations/polish/chapter1_po.tex: cites: missing ['key:a'] against chapter1.tex"
         ]
@@ -290,10 +290,7 @@ class TestGeneratedTranslationsAreHeldToTheirManifest:
         ])
 
     def test_an_entry_with_no_source_sha256_is_reported_unverified(self, tmp_path):
-        root, out = _repo(tmp_path)
-        target = out / "chapter1_po.tex"
-        target.write_text(TRANSLATION.replace(" \\cite{key:a}", ""), encoding="utf-8")
-        record_generated_translation(target, root / "chapter1.tex")
+        root, out, target = _written_by_the_script(tmp_path, TRANSLATION.replace(" \\cite{key:a}", ""))
         manifest = json.loads((out / GENERATED_MANIFEST).read_text(encoding="utf-8"))
         manifest["chapter1_po.tex"]["source_sha256"] = None
         (out / GENERATED_MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
@@ -380,16 +377,23 @@ class TestRunsAtTheSameMoment:
             _at_the_same_moment(lambda i: save_fragment_to_cache(cache, i + 1, sources[i], sources[i]), range(8))
             assert load_cached_fragments(cache, sources)[0] == sources
 
-    def test_chapters_recorded_together_are_all_kept(self, tmp_path):
-        source = tmp_path / "chapter1.tex"
-        source.write_text("Text.", encoding="utf-8")
+    def test_chapters_written_together_all_keep_their_entries(self, tmp_path):
         for attempt in range(self.ROUNDS):
-            written = [tmp_path / str(attempt) / f"chapter{i}_po.tex" for i in range(8)]
-            written[0].parent.mkdir()
-            for path in written:
-                path.write_text("Tekst.", encoding="utf-8")
-            _at_the_same_moment(lambda path: record_generated_translation(path, source), written)
-            assert sorted(load_manifest(written[0].parent)) == [path.name for path in written]
+            out = tmp_path / str(attempt)
+            out.mkdir()
+            names = [f"chapter{i}_po.tex" for i in range(8)]
+            _at_the_same_moment(lambda name: write_generated_translation(out / name, "Tekst.", "chapter.tex", ""),
+                                names)
+            assert sorted(load_manifest(out)) == names
+
+    def test_a_chapter_written_twice_together_keeps_the_entry_of_the_text_that_stays(self, tmp_path):
+        target = tmp_path / "chapter1_po.tex"
+        for attempt in range(self.ROUNDS):
+            _at_the_same_moment(lambda text: write_generated_translation(target, text, "chapter1.tex", text),
+                                [f"Tekst {i}." for i in range(8)])
+            entry = load_manifest(tmp_path)[target.name]
+            assert entry["source_sha256"] == target.read_text(encoding="utf-8")
+            assert entry["sha256"] == sha256_of(target)
 
 
 class TestTranslateChapter:
@@ -456,6 +460,32 @@ class TestTranslateChapter:
         assert "Summary: 1 OK, 0 invalid, 2 missing" in capsys.readouterr().err
         assert "of 2" in _translate(book, recover=True).read_text(encoding="utf-8")
         assert _sent(book) == ["Two", "Three"]
+
+    def test_a_translation_of_english_that_was_edited_during_the_run_is_reported_unverified(self, book, monkeypatch):
+        def edit_the_english_then_send(prompt, client):
+            (book / "chapter1.tex").write_text(CHAPTER + "\nA later sentence.\n", encoding="utf-8")
+            return send_prompt(prompt, client)
+
+        monkeypatch.setattr("translate_book.send_prompt", edit_the_english_then_send)
+        _translate(book)
+        problems, unverified = check_generated_translations(book)
+        assert problems == []
+        assert len(unverified) == 1 and "the source changed after the translation was written" in unverified[0]
+
+    def test_a_run_kept_from_writing_stops_and_recover_writes_what_it_finished(self, book, monkeypatch, capsys):
+        monkeypatch.setattr("translate_book.LOCK_TIMEOUT_SECONDS", 0.1)
+        out = book / "translations" / "polish"
+        out.mkdir(parents=True)
+        with locked(out), pytest.raises(SystemExit) as stopped:
+            _translate(book)
+        assert stopped.value.code == 1
+        assert f"another run has been writing in {out} for more than 0.1 seconds" in capsys.readouterr().err
+        assert not (out / "chapter1_po.tex").exists()
+        assert _sent(book) == ["One", "Two", "Three"]
+
+        _translate(book, recover=True)
+        assert _sent(book) == []
+        assert check_generated_translations(book) == ([], [])
 
     def test_a_run_of_all_chapters_that_stops_names_the_chapter_to_start_from(self, book, monkeypatch, capsys):
         (book / "chapter2.tex").write_text(CHAPTER.replace("{Two}", "{Second}"), encoding="utf-8")

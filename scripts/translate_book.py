@@ -18,6 +18,7 @@ Usage:
 """
 
 import argparse
+import contextlib
 import fcntl
 import hashlib
 import os
@@ -235,30 +236,49 @@ def load_manifest(directory: Path) -> dict:
         return json.load(f)
 
 
-def record_generated_translation(output_path: Path, source_path: Path) -> None:
-    """Record a translation this script wrote in its directory's manifest.
+LOCK_TIMEOUT_SECONDS = 30
 
-    The entry carries the sha256 of the written file and of the English source it
-    was translated from, so a later edit to the file is detectable and the source
-    it was translated from is known. The directory is locked from the read to the
-    write, so runs that finish together keep each other's entries.
+
+@contextlib.contextmanager
+def locked(directory: Path):
+    """Let one run at a time write in a directory. The lock ends with the run that holds it."""
+    descriptor = os.open(directory, os.O_RDONLY)
+    try:
+        deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
+        while True:
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() > deadline:
+                    raise TimeoutError(f"another run has been writing in {directory} for more than "
+                                       f"{LOCK_TIMEOUT_SECONDS} seconds") from None
+                time.sleep(0.01)
+        yield
+    finally:
+        os.close(descriptor)
+
+
+def write_generated_translation(output_path: Path, text: str, source_path: Path, source_sha256: str) -> None:
+    """Write a translation and its entry in the directory's manifest.
+
+    The entry carries the sha256 of the written file and of the English text it was
+    translated from, so a later edit to either is detectable. Both are written under
+    one lock, so runs that finish together keep each other's entries, and an entry
+    describes the file that is there.
     """
     output_path = Path(output_path)
-    source_path = Path(source_path)
-    directory = os.open(output_path.parent, os.O_RDONLY)
-    try:
-        fcntl.flock(directory, fcntl.LOCK_EX)
+    with locked(output_path.parent):
+        write_whole(output_path, text)
         manifest = load_manifest(output_path.parent)
         manifest[output_path.name] = {
-            "source": source_path.name,
-            "source_sha256": sha256_of(source_path),
+            "source": Path(source_path).name,
+            "source_sha256": source_sha256,
             "sha256": sha256_of(output_path),
             "written_by": "scripts/translate_book.py",
         }
         write_whole(output_path.parent / GENERATED_MANIFEST,
                     json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
-    finally:
-        os.close(directory)
 
 
 def generated_patterns(repo_root: Path) -> List[str]:
@@ -789,6 +809,7 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
         sys.exit(1)
 
     # Read the chapter content
+    source_sha256 = sha256_of(input_path)
     with open(input_path, 'r', encoding='utf-8') as f:
         content = f.read()
 
@@ -872,9 +893,12 @@ def translate_chapter(input_file: str, target_lang: str, output_dir: str,
     os.makedirs(output_dir, exist_ok=True)
 
     # Write translated content
-    with open(output_path, 'w', encoding='utf-8') as f:
-        f.write(translated_content)
-    record_generated_translation(output_path, input_path)
+    try:
+        write_generated_translation(output_path, translated_content, input_path, source_sha256)
+    except TimeoutError as e:
+        print(f"  ERROR: The translation was not written: {e}", file=sys.stderr)
+        print("  Re-run with --recover to write it from the finished fragments.", file=sys.stderr)
+        sys.exit(1)
 
     print(f"  Written to: {output_path}", file=sys.stderr)
     print(f"  Recorded in: {output_path.parent / GENERATED_MANIFEST}", file=sys.stderr)
