@@ -3119,6 +3119,21 @@ SOURCES = {
                   "Print: Clarendon Press, Oxford 1940 (9th ed.).",
     },
 
+    "rose:mass": {
+        "title": "Clothes Don't Make the Mass (U.S. Catholic 77, no. 7, July 2012, pp. 23-27)",
+        "author": "Molly Jo Rose",
+        "category": MODERN,
+        "year": 2012,
+        "publisher": "U.S. Catholic",
+        "obtain": (
+            "Article and survey at https://uscatholic.org/articles/201206/clothes-dont-make-the-mass/ , readable "
+            "without an account. Statement 5 of the survey, 'I admit to sometimes being judgmental of what other "
+            "people wear to Mass', has 72% agree, 22% disagree and 6% other. Statement 4, 'I have felt judged by other "
+            "parishioners for what I'm wearing in church', has 17% agree, 78% disagree and 5% other. The page does not "
+            "say who answered, how many they were or how they were chosen."
+        ),
+    },
+
     "deboer:magdalene": {
         "title": "The Gospel of Mary: Beyond a Gnostic and a Biblical Mary Magdalene",
         "author": "Esther A. de Boer",
