@@ -1709,3 +1709,145 @@ def test_chapter_colon_section_markers_locate_exact_chapter_and_skip_wrong_chapt
     )
     verify_citations.verify_citation(three_part)
     assert three_part.status == "NOT_FOUND"
+
+
+@pytest.mark.parametrize(
+    ("passage", "expected"),
+    [
+        ("25:1--5", {"chapter": 25, "section": 1, "section_end": 5}),
+        ("25:3--4", {"chapter": 25, "section": 3, "section_end": 4}),
+        ("6:24", {"chapter": 6, "section": 24}),
+        ("11:40--42", {"chapter": 11, "section": 40, "section_end": 42}),
+        ("12:11", {"chapter": 12, "section": 11}),
+    ],
+)
+def test_normalize_ref_parses_chapter_verse_ranges_as_chapter_and_section(passage, expected):
+    assert normalize_ref(passage) == expected
+
+
+@pytest.mark.parametrize("passage", ["25:1--5", "25:3--4"])
+def test_clement_chapter_verse_ranges_locate_chapter_25_without_hints(monkeypatch, passage):
+    clement_entry = dict(verify_citations.SOURCES["clement:firstclement"])
+    clement_entry.pop("passage_hints", None)
+    monkeypatch.setitem(verify_citations.SOURCES, "clement:firstclement", clement_entry)
+
+    text = (
+        "Chapter 1. Salutation.\nPraise of the Corinthians.\n"
+        + SNIPPET_GAP
+        + "Chapter 3. Sedition.\nThe sad state of the Corinthian church.\n"
+        + SNIPPET_GAP
+        + "Chapter 25. The Phœnix an Emblem of Our Resurrection.\n"
+        "Let us consider that wonderful sign which takes place in eastern lands.\n"
+        "It places them on the altar of the sun.\n"
+    )
+
+    snippet = search_passage_in_text(text, passage, "clement:firstclement")
+
+    assert "Chapter 25." in snippet
+    assert "that wonderful sign" in snippet
+    assert "Salutation" not in snippet
+    assert "Sedition" not in snippet
+
+    truncated = "Chapter 1. Salutation.\nChapter 3. Sedition.\n"
+    assert search_passage_in_text(truncated, passage, "clement:firstclement") == ""
+
+
+def test_chapter_verse_narrows_to_bare_bracketed_chapters_and_colon_headings(
+    tmp_path, monkeypatch
+):
+    ezra_text = (
+        "4Ezra.1\n[\n11\n] I have destroyed all nations before them.\n"
+        + SNIPPET_GAP
+        + "[\n40\n] and Nahum and Habakkuk, Zephaniah, Haggai, Zechariah.\n"
+        + SNIPPET_GAP
+        + "11\n[\n1\n] On the second night I had a dream.\n"
+        + SNIPPET_GAP
+        + "[\n40\n] You, the fourth that has come, have held sway with grievous oppression.\n"
+        + SNIPPET_GAP
+        + "12\n[\n1\n] While the lion was saying these words to the eagle.\n"
+        + SNIPPET_GAP
+        + "[\n11\n] The eagle is the fourth kingdom seen by your brother Daniel.\n"
+    )
+
+    ezra_11 = search_passage_in_text(ezra_text, "11:40--42", "fourezdras")
+    assert "grievous oppression" in ezra_11
+    assert "Habakkuk" not in ezra_11
+
+    ezra_12 = search_passage_in_text(ezra_text, "12:11", "fourezdras")
+    assert "fourth kingdom" in ezra_12
+    assert "destroyed all nations" not in ezra_12
+
+    assert search_passage_in_text(ezra_text, "99:1", "fourezdras") == ""
+
+    barnabas_dir = tmp_path / "patristic" / "barnabas_epistle"
+    barnabas_dir.mkdir(parents=True)
+    (barnabas_dir / "full.txt").write_text(
+        "Barnabas 1:7\nWrong opening chapter.\n"
+        + SNIPPET_GAP
+        + "Barnabas 9:7\nAnd Abraham circumcised eighteen males and three hundred.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+    barnabas = verify_citations.Citation(
+        file="chapter6.tex", line_num=18, key="barnabas:epistle", passage="9:7--8", context=""
+    )
+    verify_citations.verify_citation(barnabas)
+    assert barnabas.status == "LOCATED"
+    assert "eighteen males and three hundred" in barnabas.snippet
+    assert "Wrong opening chapter" not in barnabas.snippet
+
+    peter_text = (
+        "VI. 21 They plucked the nails.\n"
+        "which 24 he did. And he brought him unto the Garden of Joseph.\n"
+    )
+    peter_snippet = search_passage_in_text(peter_text, "6:24", "gospelpeter")
+    assert "Garden of Joseph" in peter_snippet
+
+
+def test_standalone_page_number_line_beats_inline_section_reference_without_hints(monkeypatch):
+    lightfoot_entry = dict(verify_citations.SOURCES["lightfoot:clement"])
+    lightfoot_entry.pop("passage_hints", None)
+    monkeypatch.setitem(verify_citations.SOURCES, "lightfoot:clement", lightfoot_entry)
+
+    text = (
+        "Earlier note citing Il. p. 87), apparently not classical.\n"
+        + SNIPPET_GAP
+        + "TO THE CORINTHIANS. \n\n87 \n\n"
+        "Thus the phoenix was a symbol from the very beginning.\n"
+        "This Apostolic father however confines the symbolism to man.\n"
+        + SNIPPET_GAP
+        + "note). Polybius (i. 87. 1, xviii. 35.\n6) has the proverb.\n"
+        + SNIPPET_GAP
+        + "1881, p. 87. Another trailing page reference.\n"
+    )
+
+    snippet = search_passage_in_text(text, "87", "lightfoot:clement")
+
+    assert "TO THE CORINTHIANS." in snippet
+    assert "confines the symbolism" in snippet
+    assert "Il. p. 87)" not in snippet
+    assert "Polybius" not in snippet
+
+    range_text = (
+        "note). Polybius (i. 87. 1, xviii. 35.\n"
+        + SNIPPET_GAP
+        + "88\nContinuation of the phoenix commentary on page 88.\n"
+    )
+    range_snippet = search_passage_in_text(range_text, "87--88", "lightfoot:clement")
+    assert "page 88" in range_snippet
+    assert "Polybius" not in range_snippet
+
+    chapter_text = (
+        "Chapter 5. Earlier Chapter.\n"
+        "19. After speaking of some other things, Josephus proceeds.\n"
+        + SNIPPET_GAP
+        + "Chapter 19. Domitian commands the Descendants of David to be slain.\n"
+    )
+    chapter_snippet = search_passage_in_text(chapter_text, "3.19--20", "eusebius:he")
+    assert "Descendants of David" in chapter_snippet
+    assert "Josephus proceeds" not in chapter_snippet
+
+    inline_only = "Preface line.\nText citing 87. Inline-only fallback target.\n"
+    assert "Inline-only fallback target." in search_passage_in_text(
+        inline_only, "87", "example:source"
+    )
