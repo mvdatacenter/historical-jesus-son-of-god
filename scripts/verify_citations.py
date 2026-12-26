@@ -374,6 +374,7 @@ def normalize_ref(passage):
         "18.1--10"    -> book=18, section=1
         "2.117--118"  -> book=2, section=117
         "5.19.4"      -> book=5, chapter=19, section=4
+        "25:1--5"     -> chapter=25, section=1, section_end=5
         "3.39"        -> book=3, section=39
         "§14"         -> section=14
         "83--84"      -> section=83
@@ -453,8 +454,12 @@ def normalize_ref(passage):
         result["chapter"] = int(parts[1])
         result["section"] = int(parts[2])
     elif len(parts) == 2:
-        result["book"] = int(parts[0])
-        result["section"] = int(parts[1])
+        if re.search(r"\d+:\d+", clean):
+            result["chapter"] = int(parts[0])
+            result["section"] = int(parts[1])
+        else:
+            result["book"] = int(parts[0])
+            result["section"] = int(parts[1])
     elif len(parts) == 1:
         result["section"] = int(parts[0])
 
@@ -500,15 +505,26 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
 
     if chapter:
         ch_span = _narrow_to_chapter(lines, search_start, search_end, chapter)
+        if ch_span is None and not book:
+            ch_span = _narrow_to_bare_chapter(lines, search_start, search_end, chapter)
         if ch_span is not None:
             ch_start, ch_end = ch_span
-            ch_lines = lines[ch_start:ch_end]
+            body_lines = lines[ch_start + 1 : ch_end]
             if section:
-                sec_patterns = _section_patterns(section, ref.get("section_end", section))
-                rel = _find_pattern_line(ch_lines, sec_patterns)
+                sec_end = ref.get("section_end", section)
+                sec_patterns = [
+                    rf"^\s*{chapter}:{candidate}\b"
+                    for candidate in range(section, min(sec_end, section + 50) + 1)
+                ]
+                sec_patterns.extend(_section_patterns(section, sec_end))
+                rel = _find_pattern_line(body_lines, sec_patterns)
                 if rel is not None:
-                    return _extract_snippet(lines, ch_start + rel, max_snippet, deep)
+                    return _extract_snippet(lines, ch_start + 1 + rel, max_snippet, deep)
             return _extract_snippet(lines, ch_start, max_snippet, deep)
+        if _has_chapter_headings(lines, search_start, search_end) or (
+            not book and chapter > 1 and _has_bare_chapter_headings(lines, search_start, search_end)
+        ):
+            return ""
     elif book and section and (search_start, search_end) == (0, len(lines)):
         # Single-book texts like suetonius:claudius (full.txt) use bare chapter
         # headings ("25" followed by "1"); when citing "25.4" (parsed as book=25,
@@ -548,16 +564,17 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
             if ord_word:
                 search_patterns.append(rf"{ord_word}\s+{ek}")
 
-    if book and section and not chapter and (search_start, search_end) == (0, len(lines)):
+    major = book if (book and not chapter) else (chapter if (chapter and not book) else None)
+    if major and section and (search_start, search_end) == (0, len(lines)):
         registered_pattern = source_info.get("section_pattern", "")
         has_colon_section = r"(\d+:\d+)" in registered_pattern
         for candidate in range(section, min(ref.get("section_end", section), section + 50) + 1):
             if has_colon_section:
                 search_patterns.append(
-                    rf"^\s*{registered_pattern.replace(r'(\d+:\d+)', rf'{book}:{candidate}\b')}"
+                    rf"^\s*{registered_pattern.replace(r'(\d+:\d+)', rf'{major}:{candidate}\b')}"
                 )
-            search_patterns.append(rf"^\s*{book}:{candidate}\b")
-            search_patterns.append(rf"^\s*{book}\.{candidate}\b")
+            search_patterns.append(rf"^\s*{major}:{candidate}\b")
+            search_patterns.append(rf"^\s*{major}\.{candidate}\b")
 
     if section:
         search_patterns.extend(_section_patterns(section, ref.get("section_end", section)))
@@ -611,21 +628,33 @@ def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
 
 
 def _section_patterns(section, section_end):
-    """Common section numbering patterns for a section or short range."""
-    patterns = []
+    """Common section numbering patterns for a section or short range.
+
+    Line-anchored headings, standalone numbers, and explicit markers run before
+    inline punctuation fallbacks so a mid-line reference cannot beat a heading
+    or standalone page number elsewhere in the file.
+    """
     candidates = range(section, min(section_end, section + 50) + 1)
+    primary = []
+    inline = []
     for number in candidates:
-        patterns.extend([
-            rf"\b{number}\.\s",           # "618. " (Whiston-style numbering)
-            rf"\b{number}\.$",            # "14." at end of line
-            rf"^\s*{number}\s*$",         # "14" on its own line
-            rf"\b{number}\)",             # "618)" numbered paragraphs
-            rf"\[{number}\]",             # "[27]" bracket style
-            rf"§\s*{number}\b",           # "§14"
-            rf"Chapter\s+{number}\b",     # "Chapter 39"
-            rf"Section\s+{number}\b",     # "Section 14"
+        primary.extend([
+            rf"^\s*Chapter\s+{number}\b",
+            rf"^\s*Section\s+{number}\b",
+            rf"^\s*{number}\.\s",
+            rf"^\s*{number}\.$",
+            rf"^\s*{number}\s*$",
+            rf"\[{number}\]",
+            rf"§\s*{number}\b",
+            rf"Chapter\s+{number}\b",
+            rf"Section\s+{number}\b",
         ])
-    return patterns
+        inline.extend([
+            rf"\b{number}\.\s",
+            rf"\b{number}\.$",
+            rf"\b{number}\)",
+        ])
+    return primary + inline
 
 
 def _narrow_to_book(lines, book):
@@ -647,17 +676,24 @@ def _narrow_to_book(lines, book):
     return start, len(lines)
 
 
+_ANY_CHAPTER_HEADING_RE = re.compile(r"^\s*Chapter\s+(?:\d+|[IVXLCDM]+)\b", re.IGNORECASE)
+
+
+def _has_chapter_headings(lines, start, end):
+    """Return True when lines[start:end] contains any Chapter N heading."""
+    return any(_ANY_CHAPTER_HEADING_RE.match(lines[i]) for i in range(start, end))
+
+
 def _narrow_to_chapter(lines, start, end, chapter):
     """Return (ch_start, ch_end) for Chapter N / Roman N inside lines[start:end],
     or None if no chapter heading matches."""
     target = re.compile(rf"^\s*Chapter\s+(?:{chapter}|{_roman(chapter)})\b", re.IGNORECASE)
-    any_chapter = re.compile(r"^\s*Chapter\s+(?:\d+|[IVXLCDM]+)\b", re.IGNORECASE)
     matches = [i for i in range(start, end) if target.match(lines[i])]
     if not matches:
         return None
     ch_start = matches[-1]
     for i in range(ch_start + 1, end):
-        if any_chapter.match(lines[i]):
+        if _ANY_CHAPTER_HEADING_RE.match(lines[i]):
             return ch_start, i
     return ch_start, end
 
@@ -676,28 +712,41 @@ def _is_lacuscurtius_footnote_line(lines, index):
     return prev.endswith("\u2060") or prev.strip() in ("\u2766", "â\x9d¦")
 
 
+def _is_bare_chapter_start(lines, index, end):
+    """Return True when lines[index] is a bare chapter number followed by
+    section 1 ('<ch>\\n1' or '<ch>\\n[\\n1\\n]')."""
+    if index >= end - 1 or not lines[index].strip().isdigit():
+        return False
+    if _is_lacuscurtius_footnote_line(lines, index):
+        return False
+    if lines[index + 1].strip() == "1":
+        return True
+    return (
+        index + 3 < end
+        and lines[index + 1].strip() == "["
+        and lines[index + 2].strip() == "1"
+        and lines[index + 3].strip().startswith("]")
+    )
+
+
+def _has_bare_chapter_headings(lines, start, end):
+    """Return True when lines[start:end] contains any bare chapter heading."""
+    return any(_is_bare_chapter_start(lines, i, end) for i in range(start, end - 1))
+
+
 def _narrow_to_bare_chapter(lines, start, end, chapter):
-    """Return (ch_start, ch_end) for a bare LacusCurtius chapter heading
-    ('<chapter>' followed immediately by '1') inside lines[start:end], or None."""
+    """Return (ch_start, ch_end) for a bare chapter heading ('<chapter>'
+    followed by section or bracketed verse 1) inside lines[start:end], or None."""
     target = str(chapter)
     ch_start = None
     for i in range(start, end - 1):
-        if (
-            lines[i].strip() == target
-            and lines[i + 1].strip() == "1"
-            and not _is_lacuscurtius_footnote_line(lines, i)
-        ):
+        if lines[i].strip() == target and _is_bare_chapter_start(lines, i, end):
             ch_start = i
             break
     if ch_start is None:
         return None
     for i in range(ch_start + 2, end - 1):
-        if (
-            lines[i].strip().isdigit()
-            and int(lines[i].strip()) > chapter
-            and lines[i + 1].strip() == "1"
-            and not _is_lacuscurtius_footnote_line(lines, i)
-        ):
+        if _is_bare_chapter_start(lines, i, end) and int(lines[i].strip()) > chapter:
             return ch_start, i
     return ch_start, end
 
