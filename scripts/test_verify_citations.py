@@ -1851,3 +1851,69 @@ def test_standalone_page_number_line_beats_inline_section_reference_without_hint
     assert "Inline-only fallback target." in search_passage_in_text(
         inline_only, "87", "example:source"
     )
+
+
+def test_suetonius_augustus_94_and_100_4_locates_birth_portents_and_ascension_oath(
+    tmp_path, monkeypatch
+):
+    """Augustus 94 must reach the birth portents and Apollo temple conception in
+    94.2-4, and Augustus 100.4 must locate the ex-praetor's post-mortem
+    ascension oath rather than stopping in 100.1-2."""
+    aug_dir = tmp_path / "ancient" / "suetonius_caesars"
+    aug_dir.mkdir(parents=True)
+    aug_text = (
+        "94\n1\nHaving reached this point, it will not be out of place to add an account of the omens.\n"
+        "2\nIn ancient days, a prediction was made that a citizen of that town would one day rule the world.\n"
+        "3\nAccording to Julius Marathus, the senate in consternation decreed that no male child born that year should be reared.\n"
+        "4\nWhen Atia had come to the solemn service of Apollo, a serpent glided up to her, and Augustus was regarded as the son of Apollo.\n"
+        + SNIPPET_GAP
+        + "100\n1\nHe died in the same room as his father Octavius.\n"
+        "2\nHis body was carried by the senators from Nola to Bovillae.\n"
+        + SNIPPET_GAP
+        + "3\nHis eulogy was twice delivered before the temple of the Deified Julius.\n"
+        "4\nThere was even an\nex-praetor\nwho took oath that he had seen the form of the Emperor, "
+        "after he had been\np285\nreduced to ashes, on its way to heaven.\n"
+    )
+    (aug_dir / "augustus.txt").write_text(aug_text, encoding="utf-8")
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+
+    cit = verify_citations.Citation(
+        file="chapter3.tex",
+        line_num=679,
+        key="suetonius:caesars",
+        passage="Augustus 94; Augustus 100.4",
+        context="",
+    )
+    verify_citations.verify_citation(cit)
+
+    assert cit.status == "LOCATED"
+    assert "senate in consternation decreed" in cit.snippet
+    assert "solemn service of Apollo" in cit.snippet
+    assert "who took oath" in cit.snippet
+    assert "on its way to heaven" in cit.snippet
+
+    deep_cit = verify_citations.Citation(
+        file="chapter3.tex",
+        line_num=679,
+        key="suetonius:caesars",
+        passage="Augustus 94; Augustus 100.4",
+        context="",
+    )
+    verify_citations.verify_citation(deep_cit, deep=True)
+    assert deep_cit.status == "LOCATED"
+    assert "rule the world" in deep_cit.snippet
+    assert "son of Apollo" in deep_cit.snippet
+    assert "who took oath" in deep_cit.snippet
+
+    unhinted_entry = dict(verify_citations.SOURCES["suetonius:caesars"])
+    unhinted_entry["passage_hints"] = {}
+    monkeypatch.setitem(verify_citations.SOURCES, "suetonius:caesars", unhinted_entry)
+    unhinted = verify_citations.Citation(
+        file="chapter3.tex",
+        line_num=679,
+        key="suetonius:caesars",
+        passage="Augustus 100.4",
+        context="",
+    )
+    verify_citations.verify_citation(unhinted)
+    assert "who took oath" not in unhinted.snippet

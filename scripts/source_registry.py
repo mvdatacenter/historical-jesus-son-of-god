@@ -631,6 +631,8 @@ SOURCES = {
         # so the hint pins Nero 16 to the sentence on the Christians in 16.2.
         "passage_hints": {
             "Nero 16": [r"Punishment was inflicted on the Christians"],
+            "Augustus 94": [r"senate in consternation decreed that no male child"],
+            "Augustus 100.4": [r"who took oath that he had seen the form of the Emperor"],
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
