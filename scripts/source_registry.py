@@ -2958,6 +2958,20 @@ SOURCES = {
         "note": "Second edition; first published by Cambridge University Press in 1992.",
     },
 
+    "hansen:raglan": {
+        "title": "Lord Raglan's Hero and Jesus: A Rebuttal to Methodologically Dubious Uses of the Raglan Archetype",
+        "author": "Christopher M. Hansen",
+        "category": MODERN,
+        "year": 2020,
+        "publisher": "Journal of Greco-Roman Christianity and Judaism 16, pp. 129-149",
+        "obtain": (
+            "Free PDF at https://jgrchj.net/volume16/JGRChJ16-7_Hansen.pdf . Page 130 names three authors who use "
+            "the scale to argue that Jesus likely did not exist, page 135 reports the reading of twelve points or "
+            "more as 'generally mythical figures', and pages 137-138 count 'at least nineteen points' for "
+            "Mithridates of Pontus. The article prints his number as IV; the king it describes is Mithridates VI."
+        ),
+    },
+
     "raglan:hero": {
         "title": "The Hero: A Study in Tradition, Myth, and Drama",
         "author": "Lord Raglan",
@@ -2965,7 +2979,9 @@ SOURCES = {
         "year": 1936,
         "publisher": "Methuen",
         "obtain": "Libraries; reprinted in Segal (ed.), In Quest of the Hero, Princeton 1990. "
-                  "Scans on archive.org (identifiers herostudyintradi00ragl, in.ernet.dli.2015.101509) are lending copies without OCR text.",
+                  "Scans on archive.org (identifiers herostudyintradi00ragl, in.ernet.dli.2015.101509) are lending copies without OCR text. "
+                  "What the author says of historical heroes closes chapter XVI, and Walter Kaufmann quotes it on p. XVI of "
+                  "http://walterkaufmann.com/articles/1979_Introduction_Hero_Raglan.pdf .",
     },
 
     "schweitzer:quest": {
