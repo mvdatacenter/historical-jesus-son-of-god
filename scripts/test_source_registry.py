@@ -582,4 +582,3 @@ def test_repaired_suetonius_hebrew_and_chapter5_location_table_citations():
         assert books_in_refs.issubset(books_in_col2), (
             f"Row {loc!r} cites {books_in_refs - books_in_col2} not listed in Mentioned In"
         )
-

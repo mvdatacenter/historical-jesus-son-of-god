@@ -1917,4 +1917,3 @@ def test_suetonius_augustus_94_and_100_4_locates_birth_portents_and_ascension_oa
     )
     verify_citations.verify_citation(unhinted)
     assert "who took oath" not in unhinted.snippet
-
