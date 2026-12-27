@@ -507,3 +507,79 @@ def test_eusebius_pe_is_registered_and_locates_chapter_18_over_endnotes():
     snippet = search_passage_in_text(sample, "11.18", "eusebius:pe")
     assert "free from all kinds of work and reigns as king" in snippet
     assert "395 B" not in snippet
+
+
+def _parse_chapter5_location_table(ch5_text: str) -> dict[str, tuple[str, str]]:
+    """Extract {location: (mentioned_in, references)} from the 3-column chapter5 table."""
+    match = re.search(
+        r"\\begin\{longtable\}\[\]\{@\{\}p\{0\.15\\linewidth\} p\{0\.15\\linewidth\} p\{0\.7\\linewidth\}@\{\}\}"
+        r"(.*?)\\end\{longtable\}",
+        ch5_text,
+        re.DOTALL,
+    )
+    assert match is not None, "3-column Acts/Epistles location table not found in chapter5.tex"
+    rows: dict[str, tuple[str, str]] = {}
+    in_body = False
+    for raw in match.group(1).splitlines():
+        line = raw.strip()
+        if line == r"\endlastfoot":
+            in_body = True
+            continue
+        if not in_body or "&" not in line:
+            continue
+        cleaned = re.sub(r"\s*\\\\\s*$", "", line)
+        parts = [cell.strip() for cell in cleaned.split("&")]
+        assert len(parts) == 3, f"Expected 3 columns in chapter5 location row: {line!r}"
+        loc, mentioned_in, refs = parts
+        assert loc not in rows, f"Duplicate location row {loc!r} in chapter5 table"
+        rows[loc] = (mentioned_in, refs)
+    return rows
+
+
+def test_repaired_suetonius_hebrew_and_chapter5_location_table_citations():
+    """Verify chapter3 Suetonius 94/100.4 locator, chapter4 mayim hayyim Hebrew,
+    and repaired Scripture references across all 21 rows of chapter5's table."""
+    ch3 = (PROJECT_ROOT / "chapter3.tex").read_text(encoding="utf-8")
+    assert "(Divus Augustus 94)" not in ch3
+    assert r"\cite[Augustus 94; Augustus 100.4]{suetonius:caesars}" in ch3
+
+    ch4 = (PROJECT_ROOT / "chapter4.tex").read_text(encoding="utf-8")
+    assert r"\texthebrew{יִם חַיִּים}" not in ch4
+    assert r"\texthebrew{מַיִם חַיִּים}, \emph{mayim ḥayyim}" in ch4
+
+    ch5 = (PROJECT_ROOT / "chapter5.tex").read_text(encoding="utf-8")
+    assert "Regions and Cities in Acts and the Epistles:" in ch5
+    rows = _parse_chapter5_location_table(ch5)
+    assert len(rows) == 21
+
+    expected_repaired = {
+        "Rome": (
+            "Acts, Romans, 2 Timothy",
+            "Acts 28:14, 16, Romans 1:7, 1:15, 2 Timothy 1:17",
+        ),
+        "Cyprus": ("Acts", "Acts 4:36, 11:19, 13:4, 15:39, 21:3"),
+        "Antioch": ("Acts, Galatians", "Acts 11:19, Galatians 2:11"),
+        "Tarsus": ("Acts", "Acts 9:11, 9:30, 11:25, 21:39, 22:3"),
+        "Syria": ("Acts, Galatians", "Acts 15:23, 15:41, 18:18, 21:3, Galatians 1:21"),
+        "Asia": (
+            "1 Corinthians, 2 Corinthians, Revelation",
+            "1 Corinthians 16:19, 2 Corinthians 1:8, Revelation 1:4",
+        ),
+        "Berea": ("Acts", "Acts 17:10, 17:13, 20:4"),
+        "Paphos": ("Acts", "Acts 13:6, 13:13"),
+        "Puteoli": ("Acts", "Acts 28:13"),
+    }
+    for loc, expected in expected_repaired.items():
+        assert rows.get(loc) == expected, f"Row {loc!r} mismatch: got {rows.get(loc)!r}"
+
+    ref_book_re = re.compile(
+        r"\b(?:[12]\s+(?:Corinthians|Thessalonians|Timothy|Peter)|"
+        r"Acts|Romans|Galatians|Ephesians|Philippians|Colossians|Titus|Revelation)\b"
+    )
+    for loc, (mentioned_in, refs) in rows.items():
+        books_in_col2 = {b.strip() for b in mentioned_in.split(",")}
+        books_in_refs = set(ref_book_re.findall(refs))
+        assert books_in_refs.issubset(books_in_col2), (
+            f"Row {loc!r} cites {books_in_refs - books_in_col2} not listed in Mentioned In"
+        )
+
