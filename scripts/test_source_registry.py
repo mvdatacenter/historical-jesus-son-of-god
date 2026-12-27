@@ -545,7 +545,7 @@ def test_repaired_suetonius_hebrew_and_chapter5_location_table_citations():
 
     ch4 = (PROJECT_ROOT / "chapter4.tex").read_text(encoding="utf-8")
     assert r"\texthebrew{יִם חַיִּים}" not in ch4
-    assert r"\texthebrew{מַיִם חַיִּים}, \emph{mayim ḥayyim}" in ch4
+    assert r"\emph{mayim ḥayyim} (\texthebrew{מַיִם חַיִּים})" in ch4
 
     ch5 = (PROJECT_ROOT / "chapter5.tex").read_text(encoding="utf-8")
     assert "Regions and Cities in Acts and the Epistles:" in ch5
