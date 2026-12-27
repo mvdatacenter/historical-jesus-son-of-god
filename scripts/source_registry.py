@@ -2979,9 +2979,7 @@ SOURCES = {
         "year": 1936,
         "publisher": "Methuen",
         "obtain": "Libraries; reprinted in Segal (ed.), In Quest of the Hero, Princeton 1990. "
-                  "Scans on archive.org (identifiers herostudyintradi00ragl, in.ernet.dli.2015.101509) are lending copies without OCR text. "
-                  "What the author says of historical heroes closes chapter XVI, and Walter Kaufmann quotes it on p. XVI of "
-                  "http://walterkaufmann.com/articles/1979_Introduction_Hero_Raglan.pdf .",
+                  "Scans on archive.org (identifiers herostudyintradi00ragl, in.ernet.dli.2015.101509) are lending copies without OCR text.",
     },
 
     "schweitzer:quest": {
