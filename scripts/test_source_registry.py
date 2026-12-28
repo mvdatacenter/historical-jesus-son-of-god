@@ -601,10 +601,17 @@ def test_eleven_new_primary_works_exist_in_bibliography_and_registry():
         "tertullian:baptismo": "patristic",
     }
     bib_text = (PROJECT_ROOT / "references.bib").read_text(encoding="utf-8")
-    bib_keys = set(BIB_KEY_PATTERN.findall(bib_text))
+    bib_keywords = {}
+    for block in re.split(r"(?m)^@", bib_text)[1:]:
+        key_match = re.match(r"\w+\{([^,\s]+)", block)
+        kw_match = re.search(r"keywords\s*=\s*\{([^}]+)\}", block, re.I)
+        if key_match and kw_match:
+            bib_keywords[key_match.group(1)] = kw_match.group(1).strip().lower()
 
     for key, category in expected_categories.items():
-        assert key in bib_keys, f"{key} missing from references.bib"
+        assert bib_keywords.get(key) == category, (
+            f"{key} expected references.bib keywords={{{category}}}, got {bib_keywords.get(key)!r}"
+        )
         entry = SOURCES.get(key)
         assert entry is not None, f"{key} missing from SOURCES"
         assert entry["category"] == category
@@ -614,7 +621,8 @@ def test_eleven_new_primary_works_exist_in_bibliography_and_registry():
 
 def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path):
     """Verify the eleven expanded registry entries satisfy book-URL, named-part,
-    and paragraph-page coverage checks for their newly added passages."""
+    and paragraph-page coverage checks for their newly added passages, while
+    still reporting genuinely uncovered chapters and unpaged lives."""
     sample = tmp_path / "sample.tex"
     sample.write_text(
         "\n".join([
@@ -638,6 +646,19 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
 
     assert unpaged_part_cites([sample]) == []
     assert uncovered_paragraph_cites(paragraph_cites([sample])) == []
+
+    missing = tmp_path / "missing.tex"
+    missing.write_text(
+        "\n".join([
+            r"Covered life \cite[Pyrrhus 3.4--5]{plutarch:lives} beside unpaged \cite[Galba 5]{plutarch:lives}.",
+            r"Boundary before Trypho 48--54 \cite[47]{justinmartyr:trypho}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    assert unpaged_part_cites([missing]) == [("plutarch:lives", "Galba 5", "missing.tex:1")]
+    assert uncovered_paragraph_cites(paragraph_cites([missing])) == [
+        ("justinmartyr:trypho", "47", "missing.tex:2"),
+    ]
 
 
 def test_added_and_expanded_passage_hints_locate_target_excerpts():
@@ -680,3 +701,10 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
+
+    assert search_passage_in_text(
+        "X. Dispute between Callisthenes 223", "4.10.5--4.12.5", "arrian:anabasis", hints_only=True
+    ) == ""
+    assert search_passage_in_text(
+        "771 unrelated line", "771", "dittenberger:ogis", hints_only=True
+    ) == ""
