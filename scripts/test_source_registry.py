@@ -680,4 +680,3 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
-
