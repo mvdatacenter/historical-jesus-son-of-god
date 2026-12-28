@@ -582,3 +582,102 @@ def test_repaired_suetonius_hebrew_and_chapter5_location_table_citations():
         assert books_in_refs.issubset(books_in_col2), (
             f"Row {loc!r} cites {books_in_refs - books_in_col2} not listed in Mentioned In"
         )
+
+
+def test_eleven_new_primary_works_exist_in_bibliography_and_registry():
+    """Verify the eleven ancient and patristic primary works added in #374 exist
+    in both references.bib (as ancient/patristic, never modern) and SOURCES."""
+    expected_categories = {
+        "arrian:anabasis": "ancient",
+        "justin:epitome": "ancient",
+        "ovid:metamorphoses": "ancient",
+        "philo:agricultura": "ancient",
+        "plutarch:adprincipem": "ancient",
+        "seneca:apocolocyntosis": "ancient",
+        "cyprian:epistles": "patristic",
+        "gospelthomas": "patristic",
+        "gregorynazianzus:orations": "patristic",
+        "nicaea325:canons": "patristic",
+        "tertullian:baptismo": "patristic",
+    }
+    bib_text = (PROJECT_ROOT / "references.bib").read_text(encoding="utf-8")
+    bib_keys = set(BIB_KEY_PATTERN.findall(bib_text))
+
+    for key, category in expected_categories.items():
+        assert key in bib_keys, f"{key} missing from references.bib"
+        entry = SOURCES.get(key)
+        assert entry is not None, f"{key} missing from SOURCES"
+        assert entry["category"] == category
+        assert entry.get("urls"), f"{key} has no download URLs"
+        assert entry.get("passage_hints"), f"{key} has no passage_hints"
+
+
+def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path):
+    """Verify the eleven expanded registry entries satisfy book-URL, named-part,
+    and paragraph-page coverage checks for their newly added passages."""
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        "\n".join([
+            r"Pyrrhus healed with his toe \cite[7.20]{pliny:nh}.",
+            r"Plutarch on Pyrrhus \cite[Pyrrhus 3.4--5]{plutarch:lives}, Cleomenes \cite[Cleomenes 39]{plutarch:lives}, and Artaxerxes \cite[Artaxerxes 3]{plutarch:lives}.",
+            r"Antony executed Antigonus \cite[36.2]{plutarch:antony} and \cite[49.22.6]{cassiusdio:romanhistory}.",
+            r"Augustus \cite[53.16]{cassiusdio:romanhistory}, Attalus \cite[16.25]{polybius:histories}, and Demetrius \cite[6.253d--f]{athenaeus:deipnosophistae}.",
+            r"Hecataeus \cite[40.3]{diodorus:library} and Parthian Magi \cite[11.9.3]{strabo:geography}.",
+            r"Justin on Elijah \cite[49]{justinmartyr:trypho} and the Septuagint \cite[71--73]{justinmartyr:trypho}.",
+            r"Mithridates comet \cite[37.2]{justin:epitome} and Philemon \cite[8.616--724]{ovid:metamorphoses}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+
+    for key, book in sorted(book_numbered_cites([sample])):
+        url_keys = [k for k in SOURCES[key].get("urls", {}) if re.match(r"book\d", k)]
+        if url_keys:
+            assert any(re.match(rf"book{book}(\D|$)", k) for k in url_keys), (
+                f"{key} missing covering URL for book {book}"
+            )
+
+    assert unpaged_part_cites([sample]) == []
+    assert uncovered_paragraph_cites(paragraph_cites([sample])) == []
+
+
+def test_added_and_expanded_passage_hints_locate_target_excerpts():
+    """Verify every new and expanded passage_hints entry matches its actual
+    downloaded-format line rather than TOC headers or mismatched OCR numerals."""
+    cases = [
+        ("arrian:anabasis", "4.10.5--4.12.5", "X. Dispute between Callisthenes 223\nCALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.", "CALLISTHENES"),
+        ("justin:epitome", "37.2", "a comet blazed forth with such splendour, for seventy successive days", "comet"),
+        ("ovid:metamorphoses", "8.616--724", "Philemon et Baucis.\nBAUCIS AND PHILEMON", "BAUCIS"),
+        ("philo:agricultura", "50--52", "intro summary\nhis own right reason, his first-born son, who is to receive the charge of the flock", "first-born son"),
+        ("plutarch:adprincipem", "780c--f", "ἄρχων δʼ εἰκὼν θεοῦ τοῦ πάντα κοσμοῦντος", "εἰκὼν θεοῦ"),
+        ("seneca:apocolocyntosis", "1.1--3", "He is the custodian of the Appian Way; by that route Augustus went.", "Appian Way"),
+        ("cyprian:epistles", "67.4--5", "4. chosen in the presence of the people", "presence of the people"),
+        ("gospelthomas", "12", 'Jesus said to them, "Wherever you are, you are to go to James the righteous, for', "James the righteous"),
+        ("gregorynazianzus:orations", "18.5", "These lowly men call themselves Hypsistarii, and the Almighty is", "Hypsistarii"),
+        ("nicaea325:canons", "4", "Canon 4\nIt is by all means proper that a\nbishop", "proper that a"),
+        ("nicaea325:canons", "6", "Canon 6\nLet the ancient customs in\nEgypt", "ancient customs"),
+        ("tertullian:baptismo", "17", "claim Thecla's example as a licence for women's teaching", "Thecla"),
+        ("pliny:nh", "7.20", "Pyrrhus\nin the great toe of his right foot, to touch which was a cure for inflammation of the spleen", "spleen"),
+        ("plutarch:lives", "Pyrrhus 3.4--5", "It was a general belief he could cure the spleen, by sacrificing a white cock", "spleen"),
+        ("plutarch:lives", "Cleomenes 39", "saw a serpent of great size coiling itself about the head", "serpent"),
+        ("plutarch:lives", "Artaxerxes 3", "made an expedition to Pasargadae, that he might receive the royal initiation", "Pasargadae"),
+        ("plutarch:antony", "36.2", "Antigonus the Jew, whom he brought forth and beheaded", "Antigonus"),
+        ("diodorus:library", "40.3", 'This is what Moses has heard from God and proclaims to the Jews.', "Moses"),
+        ("cassiusdio:romanhistory", "49.22.6", "Ἀντίγονον\nἐμαστίγωσε\nσταυρῷ", "σταυρῷ"),
+        ("cassiusdio:romanhistory", "53.16", "Αὔγουστος ὡς καὶ πλεῖόν τι ἢ κατὰ ἀνθρώπους", "Αὔγουστος"),
+        ("polybius:histories", "16.25", "The Athenian people sent envoys to king Attalus", "Attalus"),
+        ("strabo:geography", "11.9.3", "Poseidonius affirms that the council of the Parthians is composed of two classes", "Parthians"),
+        ("plato:republic", "1.345c--e", "shepherd is concerned only with the good of his subjects", "shepherd"),
+        ("plato:republic", "2.361e--362a", "the just man will be scourged, racked, bound, and at last be crucified", "scourged"),
+        ("dittenberger:ogis", "55", "55] Ptolemaeus III Euergetes", "Ptolemaeus"),
+        ("dittenberger:ogis", "90", "90] Ptolemaei V monumentum Rosettanum. 141", "Rosettanum"),
+        ("dittenberger:ogis", "233", "233] Antiochia Persidis. 381", "Antiochia Persidis"),
+        ("dittenberger:ogis", "339", "339 Tabula marmorea, inventa Sesti", "Sesti"),
+        ("dittenberger:ogis", "472", "472 Magna basis marmoris candidi", "Magna basis"),
+        ("dittenberger:ogis", "556", "556] Legatio Lyciorum Romam de libertate. 235", "Legatio Lyciorum"),
+        ("dittenberger:ogis", "771", "711] Pharnaces I rex Ponti et Nysa regina. 529", "Pharnaces"),
+        ("athenaeus:deipnosophistae", "6.253d--f", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
+    ]
+    for key, passage, sample_text, expected in cases:
+        snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
+        assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
+

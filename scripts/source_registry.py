@@ -161,16 +161,19 @@ SOURCES = {
             # Book 2 at its book URL returns only Bostock's first chunk, so the
             # chapter that carries 2.231 (Bostock 2.106, wonders of springs) is fetched.
             "book2": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0137%3Abook%3D2%3Achapter%3D106",
+            "book7": "https://www.attalus.org/translate/pliny_hn7a.html",
             "book31": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0137%3Abook%3D31",
         },
         "section_pattern": r"\b(\d+)\.\s",
         # Bostock numbers chapters, not Loeb sections, so the Loeb section a
         # cite carries is located by its wording: 2.231 and 31.16 are the
-        # Andros wine spring (Bostock 2.106 and 31.13).
+        # Andros wine spring (Bostock 2.106 and 31.13), and 7.20 is King
+        # Pyrrhus's right-foot healing toe.
         "passage_hints": {
             60: [r"reckoned among the most sacred gems", r"HAMMONIS CORNU"],
             231: [r"In the island of Andros,"],
             16: [r"Andros, consecrated to Father Liber, from which wine flows"],
+            "7.20": [r"in the great toe of his right foot, to touch which was a cure for inflammation of the spleen"],
         },
     },
 
@@ -206,6 +209,9 @@ SOURCES = {
             "pompey": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Pompey*.html",
             "lysander": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Lysander*.html",
             "sulla": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Plutarch/Lives/Sulla*.html",
+            "pyrrhus": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0060%3Achapter%3D3",
+            "cleomenes": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0018%3Achapter%3D39",
+            "artaxerxes": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg064/tlg0007.tlg064.perseus-eng2.xml",
         },
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0002",
@@ -217,6 +223,10 @@ SOURCES = {
         "passage_hints": {
             27: [r"salutation from the god as from a father"],
             "Lysander 28.4": [r"spring called Cissusa"],
+            "Pyrrhus 3.4--5": [r"general belief he could cure the spleen, by sacrificing a white cock"],
+            "Pyrrhus 3": [r"general belief he could cure the spleen, by sacrificing a white cock"],
+            "Cleomenes 39": [r"saw a serpent of great size coiling itself about the head"],
+            "Artaxerxes 3": [r"expedition to Pasargadae, that he might receive the royal initiation"],
         },
     },
 
@@ -226,6 +236,7 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "Bernadotte Perrin (Loeb, 1920)",
         "urls": {
+            "chapter36": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D36",
             "chapter61": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D61",
             "chapter66": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D66",
             "chapter68": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0007%3Achapter%3D68",
@@ -235,6 +246,8 @@ SOURCES = {
         },
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
+            36: [r"Antigonus the Jew, whom he brought forth and beheaded"],
+            "36.2": [r"Antigonus the Jew, whom he brought forth and beheaded"],
             61: [r"Of subject kings who fought with him"],
             66: [r"the sixty ships of Cleopatra"],
             68: [r"three hundred ships were captured"],
@@ -295,10 +308,12 @@ SOURCES = {
             "book1A": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/1A*.html",
             "book1B": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/1B*.html",
             "book3E": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/3E*.html",
+            "book40": "https://www.attalus.org/translate/diodorus40.html",
         },
         "section_pattern": r"\b(\d+)\b",
         "passage_hints": {
             "3.66.2": [r"a fountain of wine,", r"of unusually sweet fragrance"],
+            "40.3": [r"This is what Moses has heard from God and proclaims to the Jews"],
             11: [r"horns on her head", r"the moon is crescent-shaped"],
             22: [r"vow never to marry another man"],
             27: [r"queen of every land", r"mother of Horus the king"],
@@ -312,7 +327,9 @@ SOURCES = {
         "translation": "Earnest Cary (Loeb, 1914-1927)",
         "urls": {
             "book37": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/37*.html",
+            "book49": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0593%3Abook%3D49%3Achapter%3D22",
             "book51": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/51*.html",
+            "book53": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0593%3Abook%3D53%3Achapter%3D16",
             "book60": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/60*.html",
             # Thayer's page split does not follow Cary's book numbering here:
             # the passage Cary prints as 66.15 (Berenice in the palace) sits on
@@ -323,6 +340,8 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             15: [r"Berenice was at the very height of her power"],
+            "49.22.6": [r"σταυρῷ"],
+            "53.16": [r"Αὔγουστος\s+ὡς\s+καὶ\s+πλεῖόν\s+τι"],
         },
     },
 
@@ -336,6 +355,7 @@ SOURCES = {
                 f"book{i}": f"https://penelope.uchicago.edu/Thayer/e/roman/texts/polybius/{i}*.html"
                 for i in range(1, 7)
             },
+            "book16": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234%3Abook%3D16%3Achapter%3D25",
             "book39": "https://penelope.uchicago.edu/Thayer/e/roman/texts/polybius/39*.html",
         },
         "alt_urls": {
@@ -344,6 +364,7 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             2: [r"capture of Corinth"],
+            "16.25": [r"The Athenian people sent envoys to king Attalus"],
         },
     },
 
@@ -445,6 +466,7 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "H. L. Jones (Loeb, 1917-1932)",
         "urls": {
+            "book11ch9": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0239%3Abook%3D11%3Achapter%3D9",
             "book16ch1": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Strabo/16A*.html",
             "book16ch2": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Strabo/16B*.html",
             "book16ch3": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Strabo/16C*.html",
@@ -453,12 +475,13 @@ SOURCES = {
         },
         # The three book-16 files split by chapter, but the locator searches them
         # in name order, so a bare section number can match in the wrong chapter
-        # file. The hints pin the two cited passages to their actual text.
+        # file. The hints pin the cited passages to their actual text.
         "passage_hints": {
             7: [r"Typhon \(who, they add, was a dragon\)", r"formerly called Typhon"],
             16: [r"The lake is called Gennesaritis"],
+            "11.9.3": [r"council of the Parthians is composed of two classes"],
         },
-        "note": "Only downloading books 16-17 (Near East, Egypt) as most relevant to manuscript.",
+        "note": "Downloading books 11 (Parthia) and 16-17 (Near East, Egypt) as most relevant to manuscript.",
         "section_pattern": r"\b(\d+)\.\s",
     },
 
@@ -755,6 +778,10 @@ SOURCES = {
         "note": "Project Gutenberg. Jowett translation. All 10 books. Citation [514a-520a] = Book VII (Cave allegory).",
         "section_pattern": r"\b(\d+)[a-e]?\b",
         "passage_hints": {
+            "1.345c--e": [r"shepherd is concerned only with the good of his subjects"],
+            345: [r"shepherd is concerned only with the good of his subjects"],
+            "2.361e--362a": [r"just man will be scourged, racked, bound", r"at last be crucified"],
+            361: [r"just man will be scourged, racked, bound", r"at last be crucified"],
             514: [
                 r"underground den.*open towards the light",
                 r"BOOK VII.*enlightenment",
@@ -900,7 +927,14 @@ SOURCES = {
                 "No. 458 is the Priene calendar decree for Augustus (I.Priene 105).",
         "section_pattern": r"^\s*(\d{1,3})\s",
         "passage_hints": {
+            55: [r"55\]\s*Ptolemaeus"],
+            90: [r"90\]\s*Ptolemaei V monumentum Rosettanum"],
+            233: [r"233\]\s*Antiochia Persidis"],
+            339: [r"339\s+Tabula marmorea,\s*inventa Sesti"],
             458: [r"εὐανγελ"],
+            472: [r"472\s+Magna basis marmoris"],
+            556: [r"556\]\s*Legatio Lyciorum Romam"],
+            771: [r"Pharnaces I rex Ponti et Nysa regina"],
         },
     },
 
@@ -991,14 +1025,17 @@ SOURCES = {
         "title": "Deipnosophistae",
         "author": "Athenaeus",
         "category": ANCIENT,
-        "translation": "C. B. Gulick (Loeb, 1927)",
+        "translation": "C. B. Gulick (Loeb, 1927) / C. D. Yonge (1854)",
         "urls": {
             # LacusCurtius splits book 1 across lettered pages; 1c carries 24B-34E.
             "book1": "https://penelope.uchicago.edu/Thayer/e/roman/texts/athenaeus/1c*.html",
+            "book6": "https://www.attalus.org/old/athenaeus6c.html",
         },
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             34: [r"three empty cauldrons", r"Theopompus of Chios relates"],
+            "6.253d--f": [r"^\s*\[253\]\s*$"],
+            253: [r"^\s*\[253\]\s*$"],
         },
     },
 
@@ -1213,6 +1250,96 @@ SOURCES = {
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|\b([IVXLC]+)\.\s)",
         "passage_hints": {
             "10.4": [r"at the Milvian bridge, and made himself master of Italy"],
+        },
+    },
+
+    "arrian:anabasis": {
+        "title": "Anabasis of Alexander",
+        "author": "Arrian",
+        "category": ANCIENT,
+        "translation": "E. J. Chinnock (1884)",
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/46976/pg46976.txt",
+        },
+        "section_pattern": r"(?:CHAPTER\s+[IVXLC]+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "4.10.5--4.12.5": [r"CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION", r"Alexander in regard to the ceremony of prostration"],
+            "4.10--12": [r"CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION", r"Alexander in regard to the ceremony of prostration"],
+        },
+    },
+
+    "justin:epitome": {
+        "title": "Epitome of the Philippic History of Pompeius Trogus",
+        "author": "Justin",
+        "category": ANCIENT,
+        "translation": "John Selby Watson (1853)",
+        "urls": {
+            "book37": "https://www.attalus.org/translate/justin6.html",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            "37.2": [r"a comet blazed forth with such splendour, for seventy successive days"],
+            "37.2.1--4": [r"a comet blazed forth with such splendour, for seventy successive days"],
+        },
+    },
+
+    "ovid:metamorphoses": {
+        "title": "Metamorphoses",
+        "author": "Ovid",
+        "category": ANCIENT,
+        "translation": "Brookes More (1922)",
+        "urls": {
+            "book8": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0028%3Abook%3D8",
+        },
+        "section_pattern": r"\b(\d+)\b",
+        "passage_hints": {
+            "8.616--724": [r"BAUCIS AND PHILEMON", r"Philemon et Baucis"],
+        },
+    },
+
+    "philo:agricultura": {
+        "title": "De Agricultura (On Husbandry)",
+        "author": "Philo of Alexandria",
+        "category": ANCIENT,
+        "translation": "C. D. Yonge (1854-1890)",
+        "urls": {
+            "full": "https://www.earlyjewishwritings.com/text/philo/book11.html",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            "50--52": [r"his own right reason, his first-born son, who is to receive the charge"],
+            51: [r"his own right reason, his first-born son, who is to receive the charge"],
+        },
+    },
+
+    "plutarch:adprincipem": {
+        "title": "Ad principem ineruditum (To an Uneducated Ruler)",
+        "author": "Plutarch",
+        "category": ANCIENT,
+        "translation": "Greek text (PerseusDL canonical-greekLit, Moralia 779d-782f)",
+        "urls": {
+            "full": "https://raw.githubusercontent.com/PerseusDL/canonical-greekLit/master/data/tlg0007/tlg116/tlg0007.tlg116.perseus-grc2.xml",
+        },
+        "section_pattern": r"\b(\d+[a-f]?)\b",
+        "passage_hints": {
+            "780c--f": [r"ἄρχων δʼ εἰκὼν θεοῦ τοῦ πάντα κοσμοῦντος"],
+            "780e": [r"ἄρχων δʼ εἰκὼν θεοῦ τοῦ πάντα κοσμοῦντος"],
+            780: [r"ἄρχων δʼ εἰκὼν θεοῦ τοῦ πάντα κοσμοῦντος"],
+        },
+    },
+
+    "seneca:apocolocyntosis": {
+        "title": "Apocolocyntosis",
+        "author": "Lucius Annaeus Seneca",
+        "category": ANCIENT,
+        "translation": "W. H. D. Rouse (Loeb, 1913)",
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/10001/pg10001.txt",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            "1.1--3": [r"custodian of the Appian Way", r"Drusilla translated"],
+            1: [r"custodian of the Appian Way", r"Drusilla translated"],
         },
     },
 
@@ -1539,13 +1666,19 @@ SOURCES = {
         "translation": "Marcus Dods and George Reith (ANF Vol. 1, 1885)",
         "urls": {
             "chapters1_9": "https://www.newadvent.org/fathers/01281.htm",
+            "chapters48_54": "https://www.newadvent.org/fathers/01284.htm",
+            "chapters55_68": "https://www.newadvent.org/fathers/01285.htm",
+            "chapters69_88": "https://www.newadvent.org/fathers/01286.htm",
             "full": "https://www.newadvent.org/fathers/01287.htm",
         },
         "first_and_last_paragraph_by_page": {
             "chapters1_9": (1, 9),
+            "chapters48_54": (48, 54),
+            "chapters55_68": (55, 68),
+            "chapters69_88": (69, 88),
             "full": (89, 108),
         },
-        "note": "Chapters 1-9 (Justin's philosophical schooling, Ch. 2-8) and 89-108 (Mary-Eve typology, Ch. 100).",
+        "note": "Chapters 1-9 (philosophical schooling, Ch. 2-8), 48-88 (Elijah precursor, Ch. 49; Septuagint and Isaiah 7:14, Ch. 71-73), and 89-108 (Mary-Eve typology, Ch. 100).",
         "section_pattern": r"(?:Chapter\s+\d+|\b(\d+)\.\s)",
     },
 
@@ -1990,6 +2123,78 @@ SOURCES = {
             "Magus's age, complexion, dress, and gift; assigns the gold to Melchior and the "
             "frankincense to Caspar."
         ),
+    },
+
+    "cyprian:epistles": {
+        "title": "Epistles",
+        "author": "Cyprian of Carthage",
+        "category": PATRISTIC,
+        "translation": "Ernest Wallis (ANF Vol. 5, 1886)",
+        "urls": {
+            "ep67": "https://www.newadvent.org/fathers/050667.htm",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            67: [r"Basilides and Martial,\s*Bishops"],
+            "67.4--5": [r"presence of the people", r"Basilides and Martial,\s*Bishops"],
+        },
+    },
+
+    "gospelthomas": {
+        "title": "Gospel of Thomas",
+        "author": "Anonymous",
+        "category": PATRISTIC,
+        "translation": "Thomas O. Lambdin",
+        "urls": {
+            "full": "https://www.earlychristianwritings.com/text/thomas-lambdin.html",
+        },
+        "section_pattern": r"\((\d+)\)",
+        "passage_hints": {
+            12: [r"you are to go to James the righteous"],
+        },
+    },
+
+    "gregorynazianzus:orations": {
+        "title": "Orations",
+        "author": "Gregory of Nazianzus",
+        "category": PATRISTIC,
+        "translation": "Charles Gordon Browne and James Edward Swallow (NPNF II Vol. 7, 1894)",
+        "urls": {
+            "oration18": "https://www.newadvent.org/fathers/310218.htm",
+        },
+        "section_pattern": r"\b(\d+)\.\s",
+        "passage_hints": {
+            "18.5": [r"These lowly men call themselves Hypsistarii"],
+        },
+    },
+
+    "nicaea325:canons": {
+        "title": "Canons of the First Ecumenical Council (325 AD)",
+        "author": "First Council of Nicaea",
+        "category": PATRISTIC,
+        "translation": "Henry R. Percival (NPNF II Vol. 14, 1900)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/3801.htm",
+        },
+        "section_pattern": r"Canon\s+(\d+)",
+        "passage_hints": {
+            4: [r"It is by all means proper that a"],
+            6: [r"Let the ancient customs in"],
+        },
+    },
+
+    "tertullian:baptismo": {
+        "title": "De Baptismo (On Baptism)",
+        "author": "Tertullian",
+        "category": PATRISTIC,
+        "translation": "S. Thelwall (ANF Vol. 3, 1885)",
+        "urls": {
+            "full": "https://www.newadvent.org/fathers/0321.htm",
+        },
+        "section_pattern": r"Chapter\s+(\d+)",
+        "passage_hints": {
+            17: [r"claim Thecla's example as a licence"],
+        },
     },
 
     "pseudokodinos:offices": {
