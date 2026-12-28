@@ -582,3 +582,75 @@ def test_repaired_suetonius_hebrew_and_chapter5_location_table_citations():
         assert books_in_refs.issubset(books_in_col2), (
             f"Row {loc!r} cites {books_in_refs - books_in_col2} not listed in Mentioned In"
         )
+
+
+def _parse_chapter5_acts_table(ch5_text: str) -> dict[str, tuple[str, str, str]]:
+    """Extract {city: (region, references, notes)} from the 4-column Acts table."""
+    match = re.search(
+        r"\\begin\{longtable\}\[\]\{@\{\}p\{0\.22\\linewidth\} p\{0\.15\\linewidth\} "
+        r"p\{0\.15\\linewidth\} p\{0\.43\\linewidth\}@\{\}\}"
+        r"(.*?)\\end\{longtable\}",
+        ch5_text,
+        re.DOTALL,
+    )
+    assert match is not None, "4-column Acts location table not found in chapter5.tex"
+    rows: dict[str, tuple[str, str, str]] = {}
+    in_body = False
+    current_region = ""
+    for raw in match.group(1).splitlines():
+        line = raw.strip()
+        if line == r"\endhead":
+            in_body = True
+            continue
+        if not in_body or "&" not in line:
+            continue
+        cleaned = re.sub(r"\s*\\\\\s*$", "", line)
+        parts = [cell.strip() for cell in cleaned.split("&")]
+        assert len(parts) == 4, f"Expected 4 columns in chapter5 Acts row: {line!r}"
+        region, city, refs, notes = parts
+        if region:
+            current_region = region
+        assert city not in rows, f"Duplicate city row {city!r} in chapter5 Acts table"
+        rows[city] = (current_region, refs, notes)
+    return rows
+
+
+def test_repaired_plato_josephus_lxx_psalm_and_acts_table_citations():
+    """Verify chapter3 Plato Republic, Josephus Ant. 19.274, and LXX Ps 144:13
+    repairs plus the four repaired rows across all 28 rows of chapter5's Acts table."""
+    ch3 = (PROJECT_ROOT / "chapter3.tex").read_text(encoding="utf-8")
+    assert r"\cite[275b--c]{plato:statesman}" not in ch3
+    assert r"\cite[342e--345d; 473c--d]{plato:republic}" in ch3
+    assert r"\cite[19.343]{josephus:ant}" not in ch3
+    assert r"\cite[19.274]{josephus:ant}" in ch3
+    assert "(Ps 145:13 LXX)" not in ch3
+    assert "(Ps 145:13; LXX Ps 144:13)" in ch3
+
+    ch5 = (PROJECT_ROOT / "chapter5.tex").read_text(encoding="utf-8")
+    rows = _parse_chapter5_acts_table(ch5)
+    assert len(rows) == 28
+
+    expected_repaired = {
+        "Bethany": (
+            "Judea and Surrounding Regions",
+            "Luke 24:50 (Mount of Olives: Acts 1:12)",
+            "Near Jerusalem, where Jesus ascended to heaven.",
+        ),
+        "Antioch": (
+            "Judea and Surrounding Regions",
+            "Acts 11:19, 26",
+            "A key city for early Christian missions and where followers of Jesus were first called Christians.",
+        ),
+        "Lystra": (
+            "Asia Minor (Modern-day Turkey)",
+            "Acts 14:6, 8--19",
+            "Where Paul healed a crippled man and was stoned and left for dead (cf. 2 Cor 11:25).",
+        ),
+        "Corinth": (
+            "Greece",
+            "Acts 18:1",
+            "Where Paul stayed and established a Christian community, and to which he later wrote 1 and 2 Corinthians.",
+        ),
+    }
+    for city, expected in expected_repaired.items():
+        assert rows.get(city) == expected, f"Row {city!r} mismatch: got {rows.get(city)!r}"
