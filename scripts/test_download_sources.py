@@ -294,17 +294,21 @@ def test_clean_sefaria_json_to_text_extracts_headings_english_and_hebrew():
     assert "Tosefta Sanhedrin 9:3" in cleaned_he
     assert "בקברי אבותיו" in cleaned_he
 
+    assert download_sources.clean_sefaria_json_to_text(
+        '{"ref": "Mishnah Bekhorot 8:7", "heRef": "משנה בכורות ח׳:ז׳", "text": "", "he": []}'
+    ) == ""
     assert download_sources.clean_sefaria_json_to_text('{"error": "Could not find text"}') == ""
     assert download_sources.clean_sefaria_json_to_text("not json") == ""
 
 
-def test_download_url_cleans_sefaria_json_and_rejects_error_payload(tmp_path, monkeypatch):
-    """download_url converts Sefaria /api/texts/ JSON responses to readable
-    plain text instead of raw JSON and refuses error payloads without saving."""
+def test_download_url_cleans_sefaria_json_and_rejects_error_or_html_payload(tmp_path, monkeypatch):
+    """download_url routes all Sefaria /api/texts/ URLs through the JSON
+    cleaner regardless of Content-Type, rejecting API error payloads and HTML
+    shells without writing a cached file."""
 
     class FakeSefariaOk:
         url = "https://www.sefaria.org/api/texts/Tosefta_Ketubot.12.14?context=0"
-        headers = {"Content-Type": "application/json; charset=utf-8"}
+        headers = {"Content-Type": "text/plain; charset=utf-8"}
         text = (
             '{"ref": "Tosefta Ketubot 12:14", "heRef": "תוספתא כתובות י״ב:י״ד", '
             '"text": "Money that the Torah speaks about in any place is <b>Tyrian money</b>; '
@@ -337,3 +341,19 @@ def test_download_url_cleans_sefaria_json_and_rejects_error_payload(tmp_path, mo
     err_dest = tmp_path / "invalid.txt"
     assert download_url(FakeSefariaError.url, err_dest) is False
     assert not err_dest.exists()
+
+    class FakeSefariaHtmlShell:
+        url = "https://www.sefaria.org/api/texts/Mishnah_Bekhorot.8.7?context=0"
+        headers = {"Content-Type": "text/html; charset=utf-8"}
+        text = (
+            "<!DOCTYPE html><html><head><title>Sefaria</title></head>"
+            "<body><div id='app'>" + ("Loading Sefaria client application. " * 10) + "</div></body></html>"
+        )
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(download_sources.requests, "get", lambda *a, **k: FakeSefariaHtmlShell())
+    html_dest = tmp_path / "shell.txt"
+    assert download_url(FakeSefariaHtmlShell.url, html_dest) is False
+    assert not html_dest.exists()

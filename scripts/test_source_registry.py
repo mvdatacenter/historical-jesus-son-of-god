@@ -1021,6 +1021,7 @@ def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
     cases = [
         ("aelian:varia", "2.20", '"Do you not know, Son, said he, that our Reign is but a glorious Servitude ?"', "glorious Servitude"),
         ("cirb:bosporus", "1281", "ἰσποιητοὶ {ἀ}δελφο̣[ὶ σεβόμενοι] | [Θε]ὸ̣ν Ὕψιστον ἀν̣[έστησαν τὸν]", "Ὕψιστον"),
+        ("cirb:bosporus", "CIRB 1281", "adopted brothers who revere Theos Hypsistos", "adopted brothers"),
         ("dss:1qs", "3:4--9", "And by the spirit of holiness, which joins him to his truth, he is purified", "spirit of holiness"),
         ("dss:1qs", "4:20--21", "And he will sprinkle on him a spirit of truth like waters of cleansing", "waters of cleansing"),
         ("dss:1qs", "5:13--14", "He shall not enter the water to touch the purity of the men of holiness", "touch the purity"),
@@ -1037,6 +1038,7 @@ def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
         ("meiggslewis:ghi", "115", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-", "Δαρεῖος"),
         ("mishnah", "Bekhorot 8:7", "are calculated using a Tyrian maneh.", "Tyrian maneh"),
         ("mishnah", "Sanhedrin 6:5", "Rather, two graveyards were established for the burial of those executed by the court", "two graveyards"),
+        ("potter:oracle", "P. Rainer G 19 813", "the king the dispenser of good,\nborn of the Sun\n, established by the great goddess", "dispenser of good"),
         ("potter:oracle", "P. Rainer 19 813", "the king the dispenser of good,\nborn of the Sun\n, established by the great goddess", "dispenser of good"),
         ("potter:oracle", "2.8", "the king the dispenser of good,\nborn of the Sun\n, established by the great goddess", "dispenser of good"),
         ("tosefta", "Ketubot 12", "Money that the Torah speaks about in any place is Tyrian money; Tyrian money is Yerushalmi money.", "Yerushalmi money"),
@@ -1054,7 +1056,7 @@ def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
         ("eusebius:pe", "1.10.44", "Anobret an only begotten son, whom they on this account called ledud", "only begotten son"),
         ("tacitus:annals", "4.53", "found in the memoirs of the younger Agrippina, the mother of the emperor\nNero", "younger Agrippina"),
     ]
-    assert len(cases) == 34
+    assert len(cases) == 36
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"

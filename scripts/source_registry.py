@@ -93,6 +93,7 @@ SOURCES = {
             "book15b": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/15B*.html",
             "book16": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/16*.html",
         },
+        "note": "book4 points to Perseus's single-chapter page for 4.53 (Agrippina's memoirs); expand book4 before citing other Book 4 chapters.",
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0078",
         },
@@ -1389,6 +1390,7 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\b",
         "passage_hints": {
             1281: [r"adopted brothers who revere", r"ἰσποιητοὶ\s*\{ἀ\}δελφο.*Ὕψιστον"],
+            "CIRB 1281": [r"adopted brothers who revere", r"ἰσποιητοὶ\s*\{ἀ\}δελφο.*Ὕψιστον"],
         },
     },
 
@@ -1485,7 +1487,7 @@ SOURCES = {
             "bekhorot": "https://www.sefaria.org/api/texts/Mishnah_Bekhorot.8.7?context=0",
             "sanhedrin": "https://www.sefaria.org/api/texts/Mishnah_Sanhedrin.6.5?context=0",
         },
-        "note": "Sefaria /api/texts/ JSON endpoints cleaned to plain English and Hebrew by download_sources.py. Bekhorot 8:7 reckons sanctuary shekels in Tyrian silver; Sanhedrin 6:5 describes separate court graveyards for court-executed criminals.",
+        "note": "Single-passage Sefaria /api/texts/ JSON endpoints cleaned to plain English and Hebrew by download_sources.py (expand URLs before citing other mishnayot). Bekhorot 8:7 reckons sanctuary shekels in Tyrian silver; Sanhedrin 6:5 describes separate court graveyards for court-executed criminals.",
         "section_pattern": r"\b(\d+:\d+)\b",
         "passage_hints": {
             "Bekhorot 8:7": [r"using a Tyrian maneh", r"בְּמָנֶה צוֹרִי"],
@@ -1504,6 +1506,7 @@ SOURCES = {
         "note": "P. Rainer G 19 813 (TM 63927), 2nd-century BC Greek prophetic text from Ptolemaic Egypt foretelling upheaval under the Girdle-wearers and restoration by a king born of the Sun and established by Isis.",
         "section_pattern": r"\[\s*(\d+)\s*\]",
         "passage_hints": {
+            "P. Rainer G 19 813": [r"king the dispenser of good", r"established by the great goddess"],
             "P. Rainer 19 813": [r"king the dispenser of good", r"established by the great goddess"],
             "2.8": [r"king the dispenser of good", r"established by the great goddess"],
         },
@@ -1518,7 +1521,7 @@ SOURCES = {
             "ketubot": "https://www.sefaria.org/api/texts/Tosefta_Ketubot.12.14?context=0",
             "sanhedrin": "https://www.sefaria.org/api/texts/Tosefta_Sanhedrin.9.3?context=0",
         },
-        "note": "Sefaria /api/texts/ JSON endpoints cleaned to plain text by download_sources.py. Ketubot 12:14 (final halakhah) equates Torah silver with Tyrian/Jerusalem silver; Sanhedrin 9:3 (Vilna chunk covering Zuckermandel 9:8) states that even a king executed by the court is buried in court graveyards rather than ancestral tombs.",
+        "note": "Single-passage Sefaria /api/texts/ JSON endpoints cleaned to plain text by download_sources.py (expand URLs before citing other halakhot). Ketubot 12:14 (final halakhah) equates Torah silver with Tyrian/Jerusalem silver; Sanhedrin 9:3 (Vilna chunk covering Zuckermandel 9:8) states that even a king executed by the court is buried in court graveyards rather than ancestral tombs.",
         "section_pattern": r"\b(\d+:\d+)\b",
         "passage_hints": {
             "Ketubot 12": [r"Tyrian money is Yerushalmi money", r"זה כסף צורי"],

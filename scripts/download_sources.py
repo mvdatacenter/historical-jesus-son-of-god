@@ -225,13 +225,16 @@ def clean_sefaria_json_to_text(raw_json):
         return ""
     if not isinstance(data, dict) or data.get("error"):
         return ""
+    body = list(_flatten_sefaria_segments(data.get("text")))
+    body.extend(_flatten_sefaria_segments(data.get("he")))
+    if not body:
+        return ""
     parts = []
     for key in ("ref", "heRef"):
         heading = data.get(key)
         if isinstance(heading, str) and heading.strip():
             parts.append(heading.strip())
-    parts.extend(_flatten_sefaria_segments(data.get("text")))
-    parts.extend(_flatten_sefaria_segments(data.get("he")))
+    parts.extend(body)
     return "\n\n".join(parts).strip()
 
 
@@ -404,7 +407,7 @@ def download_url(url, dest_path, dry_run=False):
                 text = "\n\n".join(pages).strip()
             elif is_plain_text and "html" not in content_type:
                 text = resp.text.strip()
-            elif "sefaria.org/api/texts/" in url and "json" in content_type:
+            elif "sefaria.org/api/texts/" in url:
                 text = clean_sefaria_json_to_text(resp.text)
             else:
                 text = clean_html_to_text(resp.text, url)
