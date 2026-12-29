@@ -84,6 +84,7 @@ SOURCES = {
         "translation": "Alfred John Church and William Jackson Brodribb (1876)",
         "urls": {
             "book1": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/1A*.html",
+            "book4": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0078%3Abook%3D4%3Achapter%3D53",
             "book11": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/11A*.html",
             "book12": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/12A*.html",
             "book13": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Tacitus/Annals/13A*.html",
@@ -100,6 +101,7 @@ SOURCES = {
         # first and stops on footnote marker 44 in chapter 25, so the hint pins
         # 15.44 to the second page.
         "passage_hints": {
+            "4.53": [r"found in the memoirs of the younger Agrippina,\s+the mother of the emperor"],
             "15.44": [r"whom the crowd styled Christians"],
         },
         "section_pattern": r"(?:BOOK\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
@@ -1038,6 +1040,8 @@ SOURCES = {
             # LacusCurtius splits book 1 across lettered pages; 1c carries 24B-34E.
             "book1": "https://penelope.uchicago.edu/Thayer/e/roman/texts/athenaeus/1c*.html",
             "book6": "https://www.attalus.org/old/athenaeus6c.html",
+            "book9": "https://archive.org/download/deipnosophistsor02atheuoft/deipnosophistsor02atheuoft_djvu.txt",
+            "book12": "https://www.attalus.org/old/athenaeus12c.html",
         },
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
@@ -1047,6 +1051,10 @@ SOURCES = {
                 r"Behold the greatest of the gods and dearest",
             ],
             253: [r"^\s*\[253\]\s*$"],
+            "9.392d": [r"restored\s+to\s+life\s+by\s+[Il]olaus,\s+who\s+brought\s+a\s+quail"],
+            392: [r"restored\s+to\s+life\s+by\s+[Il]olaus,\s+who\s+brought\s+a\s+quail"],
+            "12.549d": [r"styled Euergetes.*called Cacergetes"],
+            549: [r"styled Euergetes.*called Cacergetes"],
         },
     },
 
@@ -1354,6 +1362,171 @@ SOURCES = {
         },
     },
 
+    "aelian:varia": {
+        "title": "Varia Historia (Historical Miscellany)",
+        "author": "Claudius Aelianus",
+        "category": ANCIENT,
+        "translation": "Thomas Stanley (1665)",
+        "urls": {
+            "full": "https://archive.org/download/aelian-various-history/Aelian%20-%20Various%20History_djvu.txt",
+        },
+        "note": "Archive.org DjVu text of Thomas Stanley's 1665 translation. Book 2 ch. 20 records Antigonus calling royal rule 'a glorious Servitude'.",
+        "section_pattern": r"(?:BOOK\s+[IVXLC]+|CHAP\.\s*[IVXLC]+|\b(\d+)\.\s)",
+        "passage_hints": {
+            "2.20": [r"our Reign is but a glorious Servitude"],
+        },
+    },
+
+    "cirb:bosporus": {
+        "title": "Corpus Inscriptionum Regni Bosporani",
+        "author": "V. V. Struve et al. (eds.)",
+        "category": ANCIENT,
+        "translation": "Greek text and English translation via Associations in the Greco-Roman World (Philip A. Harland)",
+        "urls": {
+            "cirb_1281": "https://philipharland.com/greco-roman-associations/dedication-frag-to-theos-hypsistos-by-the-adopted-brothers-210-227-ce/",
+        },
+        "note": "CIRB 1281 (IBosp 1281 = IGR I 918 = AGRW ID 7912), Tanais marble dedication (AD 210-227) to Theos Hypsistos by the adopted brothers who revere Theos Hypsistos.",
+        "section_pattern": r"\b(\d+)\b",
+        "passage_hints": {
+            1281: [r"adopted brothers who revere", r"ἰσποιητοὶ\s*\{ἀ\}δελφο.*Ὕψιστον"],
+        },
+    },
+
+    "dss:1qs": {
+        "title": "Community Rule (1QS, Serekh ha-Yahad)",
+        "author": "Qumran Community",
+        "category": ANCIENT,
+        "translation": "English translation via Intertextual Bible",
+        "urls": {
+            "full": "https://intertextual.bible/read/1qs",
+        },
+        "note": "Dead Sea Scrolls, Qumran Cave 1 (c. 100-75 BC). Columns 3-5 link covenant washings with purification by the spirit of holiness and truth.",
+        "section_pattern": r"^\s*(\d+)\s*$",
+        "passage_hints": {
+            "3:4--9": [
+                r"spirit of holiness,\s+which joins him to his truth",
+                r"sprinkled with waters of cleansing",
+            ],
+            "4:20--21": [
+                r"sprinkle on him a spirit of truth like waters of cleansing",
+                r"purify him with a spirit of holiness from all wicked deeds",
+            ],
+            "5:13--14": [
+                r"He shall not enter the water to touch the purity of the men of holiness",
+            ],
+        },
+    },
+
+    "ieph": {
+        "title": "Die Inschriften von Ephesos",
+        "author": "Hermann Wankel et al. (eds.)",
+        "category": ANCIENT,
+        "translation": "Greek text via Wilhelm Dittenberger, Sylloge Inscriptionum Graecarum, 3rd ed., Vol. 2 (1917), no. 760",
+        "urls": {
+            "syll3_vol2": "https://archive.org/download/syllogeinscripti02dittuoft/syllogeinscripti02dittuoft_djvu.txt",
+        },
+        "note": "Archive.org OCR text of Dittenberger, Syll.3 Vol. 2 (1917). No. 760 (= IEph 251 = CIG 2957) is the 48 BC Ephesus decree honoring Gaius Julius Caesar as god manifest and common savior of human life.",
+        "section_pattern": r"^\s*(\d{1,4})\.\s",
+        "passage_hints": {
+            251: [
+                r"760\.\s+C\.\s+Iulius\s+Caesar,\s+a\.\s+48\.\s+Ephesi",
+                r"ϑεὸν\s+ἐπιφανῇ.*ἀνϑρωπίνου\s+βίου\s+σωτῆρα",
+            ],
+            760: [
+                r"760\.\s+C\.\s+Iulius\s+Caesar,\s+a\.\s+48\.\s+Ephesi",
+                r"ϑεὸν\s+ἐπιφανῇ.*ἀνϑρωπίνου\s+βίου\s+σωτῆρα",
+            ],
+        },
+    },
+
+    "ikpriene": {
+        "title": "Inschriften von Priene",
+        "author": "Friedrich Hiller von Gaertringen (ed.)",
+        "category": ANCIENT,
+        "translation": "Greek text with German commentary (1906)",
+        "urls": {
+            "full": "https://archive.org/download/inschriftenvonpr00hill/inschriftenvonpr00hill_djvu.txt",
+        },
+        "note": "Archive.org OCR text of Hiller von Gaertringen (1906). No. 157 (= IK 69 no. 153) is the Temple of Athena Polias architrave dedication to Augustus as son of god (theou huios); no. 158b (= IK 69 no. 155) is the Athena altar architrave.",
+        "section_pattern": r"^\s*(\d{1,3})\.\s",
+        "passage_hints": {
+            153: [r"157\.\s+Inv\.\s+17\.\s+Zwei\s+Blöcke\s+eines\s+Außenarchitravs"],
+            157: [r"157\.\s+Inv\.\s+17\.\s+Zwei\s+Blöcke\s+eines\s+Außenarchitravs"],
+            155: [r"158\.\s+\S+\.\s+65\.\s+Zwei\s+Bruchstücke.*Athenaaltar"],
+            "158b": [r"158\.\s+\S+\.\s+65\.\s+Zwei\s+Bruchstücke.*Athenaaltar"],
+            158: [r"158\.\s+\S+\.\s+65\.\s+Zwei\s+Bruchstücke.*Athenaaltar"],
+        },
+    },
+
+    "meiggslewis:ghi": {
+        "title": "A Selection of Greek Historical Inscriptions to the End of the Fifth Century B.C.",
+        "author": "Russell Meiggs and David Lewis (eds.)",
+        "category": ANCIENT,
+        "translation": "Greek text via Otto Kern, Die Inschriften von Magnesia am Maeander (1900), no. 115a",
+        "urls": {
+            "imagnesia_115a": "https://archive.org/download/dieinschriftenvo00kern/dieinschriftenvo00kern_djvu.txt",
+        },
+        "note": "Archive.org OCR text of Otto Kern (1900), no. 115a (= ML 12 = Syll.3 22), Letter of Darius I to Gadatas from the second-century AD anta block at Magnesia on the Maeander, lines 1-29 including the rebuke and threat over Apollo's sacred gardeners (lines 18-29).",
+        "section_pattern": r"\b(\d+[a-z]?)\b",
+        "passage_hints": {
+            12: [r"Βασιλεὺς\s+\[βα\]σιλέ-", r"φυτουργοὺς\s+γὰρ"],
+            "12, lines 18--29": [r"ὑπὲρ\s+θεῶν\s+μου\s+διάθε-", r"φυτουργοὺς\s+γὰρ"],
+            "115a": [r"Βασιλεὺς\s+\[βα\]σιλέ-", r"φυτουργοὺς\s+γὰρ"],
+            115: [r"Βασιλεὺς\s+\[βα\]σιλέ-", r"φυτουργοὺς\s+γὰρ"],
+        },
+    },
+
+    "mishnah": {
+        "title": "The Mishnah",
+        "author": "Rabbinic Sages",
+        "category": ANCIENT,
+        "translation": "Hebrew text and English translation via Sefaria",
+        "urls": {
+            "bekhorot": "https://www.sefaria.org/api/texts/Mishnah_Bekhorot.8.7?context=0",
+            "sanhedrin": "https://www.sefaria.org/api/texts/Mishnah_Sanhedrin.6.5?context=0",
+        },
+        "note": "Sefaria /api/texts/ JSON endpoints cleaned to plain English and Hebrew by download_sources.py. Bekhorot 8:7 reckons sanctuary shekels in Tyrian silver; Sanhedrin 6:5 describes separate court graveyards for court-executed criminals.",
+        "section_pattern": r"\b(\d+:\d+)\b",
+        "passage_hints": {
+            "Bekhorot 8:7": [r"using a Tyrian maneh", r"בְּמָנֶה צוֹרִי"],
+            "Sanhedrin 6:5": [r"two graveyards were established", r"בְּקִבְרוֹת אֲבוֹתָיו"],
+        },
+    },
+
+    "potter:oracle": {
+        "title": "Oracle of the Potter",
+        "author": "Anonymous (Ptolemaic Egypt)",
+        "category": ANCIENT,
+        "translation": "Ludwig Koenen (via attalus.org)",
+        "urls": {
+            "full": "https://www.attalus.org/egypt/potters_oracle.html",
+        },
+        "note": "P. Rainer G 19 813 (TM 63927), 2nd-century BC Greek prophetic text from Ptolemaic Egypt foretelling upheaval under the Girdle-wearers and restoration by a king born of the Sun and established by Isis.",
+        "section_pattern": r"\[\s*(\d+)\s*\]",
+        "passage_hints": {
+            "P. Rainer 19 813": [r"king the dispenser of good", r"established by the great goddess"],
+            "2.8": [r"king the dispenser of good", r"established by the great goddess"],
+        },
+    },
+
+    "tosefta": {
+        "title": "The Tosefta",
+        "author": "Rabbinic Sages",
+        "category": ANCIENT,
+        "translation": "Hebrew text (with English translation where available) via Sefaria",
+        "urls": {
+            "ketubot": "https://www.sefaria.org/api/texts/Tosefta_Ketubot.12.14?context=0",
+            "sanhedrin": "https://www.sefaria.org/api/texts/Tosefta_Sanhedrin.9.3?context=0",
+        },
+        "note": "Sefaria /api/texts/ JSON endpoints cleaned to plain text by download_sources.py. Ketubot 12:14 (final halakhah) equates Torah silver with Tyrian/Jerusalem silver; Sanhedrin 9:3 (Vilna chunk covering Zuckermandel 9:8) states that even a king executed by the court is buried in court graveyards rather than ancestral tombs.",
+        "section_pattern": r"\b(\d+:\d+)\b",
+        "passage_hints": {
+            "Ketubot 12": [r"Tyrian money is Yerushalmi money", r"זה כסף צורי"],
+            "Ketubot 12:14": [r"Tyrian money is Yerushalmi money", r"זה כסף צורי"],
+            "Sanhedrin 9:8": [r"לא היו קוברין אותו בקברי אבותיו", r"שני קברות היו מתוקנין"],
+        },
+    },
+
     # =========================================================================
     #  PATRISTIC SOURCES (Church Fathers & Early Christian Literature)
     # =========================================================================
@@ -1548,10 +1721,12 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "E. H. Gifford (1903)",
         "urls": {
+            "book1": "https://www.tertullian.org/fathers/eusebius_pe_01_book1.htm",
             "book11": "https://www.tertullian.org/fathers/eusebius_pe_11_book11.htm",
         },
-        "note": "Gifford 1903 translation on tertullian.org (public domain). Book 11 chapter 18 preserves Numenius's On the Good fragments.",
+        "note": "Gifford 1903 translation on tertullian.org (public domain). Book 1 chapter 10 preserves Philo of Byblos on Phoenician theology (Kronos/Elus, 1.10.44); Book 11 chapter 18 preserves Numenius's On the Good fragments.",
         "passage_hints": {
+            "1.10.44": [r"Anobret an only begotten son", r"arrayed his son in royal apparel"],
             "11.18": [r"free from all kinds of work and reigns as king", r"^\s*CHAPTER\s+XVIII\s*$"],
         },
         "section_pattern": r"(?:CHAPTER\s+[IVXLC]+|Chapter\s+\d+|\b(\d+)\.\s)",
@@ -3809,6 +3984,65 @@ SOURCES = {
             "without an account. It says the battle of Ipsus in 301 BCE 'established Ptolemy's control over Syria, "
             "including Judea', that the dynasty 'controlled the region for another century', and that between 202 "
             "and 195 BCE 'Antiochus III established Seleucid control over Syria, including Judea'."
+        ),
+    },
+
+    "ameling:ijo2": {
+        "title": "Inscriptiones Judaicae Orientis, Band II: Kleinasien",
+        "author": "Walter Ameling",
+        "category": MODERN,
+        "year": 2004,
+        "publisher": "Mohr Siebeck",
+        "urls": {
+            "ijo2_37": "https://philipharland.com/greco-roman-associations/183-reserved-seating-in-the-theater-for-goldsmiths-judeans-and-others/",
+        },
+        "passage_hints": {
+            37: [r"Place of the Judeans who are also god", r"τόπος\s+εἰουδέων\s+τῶν\s+καὶ\s+θεοσεβίον"],
+            "IJO II 37": [r"Place of the Judeans who are also god", r"τόπος\s+εἰουδέων\s+τῶν\s+καὶ\s+θεοσεβίον"],
+        },
+        "obtain": (
+            "Mohr Siebeck (TSAJ 99, 2004), ISBN 3-16-148196-8. Open-access Greek text and translation of "
+            "Miletus theater inscription IJO II 37 (= IMilet 940 = AGRW 183) via Associations in the "
+            "Greco-Roman World."
+        ),
+    },
+
+    "matheson:akeldama2009": {
+        "title": "Molecular Exploration of the First-Century Tomb of the Shroud in Akeldama, Jerusalem",
+        "author": "Carney D. Matheson et al.",
+        "category": MODERN,
+        "year": 2009,
+        "publisher": "PLoS ONE",
+        "doi": "10.1371/journal.pone.0008319",
+        "urls": {
+            "full": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0008319",
+        },
+        "passage_hints": {
+            "e8319": [
+                r"degraded shroud textile,\s+with a simple weave",
+                r"radiocarbon date of the shroud textile",
+            ],
+        },
+        "obtain": "Open-access article in PLoS ONE 4.12 (2009): e8319, doi:10.1371/journal.pone.0008319.",
+    },
+
+    "rpc:1": {
+        "title": "Roman Provincial Coinage, Volume I: From the Death of Caesar to the Death of Vitellius (44 BC-AD 69)",
+        "author": "Andrew Burnett, Michel Amandry, and Pere Pau Ripollès",
+        "category": MODERN,
+        "year": 1992,
+        "publisher": "British Museum Press and Bibliothèque Nationale",
+        "urls": {
+            "tyre_4619": "https://rpc.ashmus.ox.ac.uk/coins/1/4619",
+        },
+        "passage_hints": {
+            4619: [r"laureate head of Heracles \(Melqart\)", r"Τύρου ἱερᾶς καὶ ἀσύλου"],
+            "Tyre 4619": [r"laureate head of Heracles \(Melqart\)", r"Τύρου ἱερᾶς καὶ ἀσύλου"],
+        },
+        "obtain": (
+            "British Museum Press / Bibliothèque Nationale (1992). Open-access coin type records via "
+            "Roman Provincial Coinage Online (Ashmolean Museum, University of Oxford), including Tyrian "
+            "silver shekel RPC I 4619 (47/46 BC)."
         ),
     },
 }

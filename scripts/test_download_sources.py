@@ -268,3 +268,75 @@ def test_txt_url_returning_html_is_cleaned_not_saved_raw(tmp_path, monkeypatch):
     assert "Apollonius of Tyana healed the boy." in saved
 
 
+def test_clean_sefaria_json_to_text_extracts_headings_english_and_hebrew():
+    """Sefaria /api/texts/ payloads wrap English and Hebrew text with inline
+    HTML tags inside JSON; the cleaner strips tags, flattens lists, preserves
+    Hebrew-only payloads, and rejects API errors or invalid JSON."""
+    payload = (
+        '{"ref": "Mishnah Bekhorot 8:7", "heRef": "משנה בכורות ח׳:ז׳", '
+        '"text": "The <b>five <i>sela</i></b> coins are calculated <b>using a Tyrian maneh.</b>", '
+        '"he": ["חָמֵשׁ סְלָעִים שֶׁל בֵּן — בְּמָנֶה צוֹרִי."], '
+        '"versions": [{"status": "locked"}]}'
+    )
+    cleaned = download_sources.clean_sefaria_json_to_text(payload)
+    assert cleaned.splitlines()[0] == "Mishnah Bekhorot 8:7"
+    assert "משנה בכורות ח׳:ז׳" in cleaned
+    assert "The five sela coins are calculated using a Tyrian maneh." in cleaned
+    assert "בְּמָנֶה צוֹרִי" in cleaned
+    assert '"versions"' not in cleaned
+    assert "<b>" not in cleaned
+
+    hebrew_only = (
+        '{"ref": "Tosefta Sanhedrin 9:3", "heRef": "תוספתא סנהדרין ט׳:ג׳", '
+        '"text": "", "he": "לא היו קוברין אותו בקברי אבותיו אלא בקברי ב\\"ד"}'
+    )
+    cleaned_he = download_sources.clean_sefaria_json_to_text(hebrew_only)
+    assert "Tosefta Sanhedrin 9:3" in cleaned_he
+    assert "בקברי אבותיו" in cleaned_he
+
+    assert download_sources.clean_sefaria_json_to_text('{"error": "Could not find text"}') == ""
+    assert download_sources.clean_sefaria_json_to_text("not json") == ""
+
+
+def test_download_url_cleans_sefaria_json_and_rejects_error_payload(tmp_path, monkeypatch):
+    """download_url converts Sefaria /api/texts/ JSON responses to readable
+    plain text instead of raw JSON and refuses error payloads without saving."""
+
+    class FakeSefariaOk:
+        url = "https://www.sefaria.org/api/texts/Tosefta_Ketubot.12.14?context=0"
+        headers = {"Content-Type": "application/json; charset=utf-8"}
+        text = (
+            '{"ref": "Tosefta Ketubot 12:14", "heRef": "תוספתא כתובות י״ב:י״ד", '
+            '"text": "Money that the Torah speaks about in any place is <b>Tyrian money</b>; '
+            'Tyrian money is Yerushalmi money.", '
+            '"he": "כסף שדברה בו תורה בכ\\"מ זה כסף צורי איזה כסף צורי זה כסף ירושלמי.", '
+            '"isComplex": false}'
+        )
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(download_sources.requests, "get", lambda *a, **k: FakeSefariaOk())
+    dest = tmp_path / "ketubot.txt"
+    assert download_url(FakeSefariaOk.url, dest) is True
+    saved = dest.read_text(encoding="utf-8")
+    assert "Tyrian money is Yerushalmi money." in saved
+    assert "זה כסף צורי" in saved
+    assert '"isComplex"' not in saved
+
+    class FakeSefariaError:
+        url = "https://www.sefaria.org/api/texts/Invalid.1.1?context=0"
+        headers = {"Content-Type": "application/json; charset=utf-8"}
+        text = '{"error": "Could not find text"}'
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(download_sources.requests, "get", lambda *a, **k: FakeSefariaError())
+    monkeypatch.setattr(download_sources.time, "sleep", lambda seconds: None)
+    err_dest = tmp_path / "invalid.txt"
+    assert download_url(FakeSefariaError.url, err_dest) is False
+    assert not err_dest.exists()
+
+
+

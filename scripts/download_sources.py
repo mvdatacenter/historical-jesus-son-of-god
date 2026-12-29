@@ -13,6 +13,7 @@ Usage:
 """
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -203,6 +204,37 @@ def clean_html_to_text(html_content, url=""):
     return text.strip()
 
 
+def _flatten_sefaria_segments(value):
+    """Yield stripped plain-text strings from a Sefaria text or he field."""
+    if isinstance(value, str):
+        cleaned = BeautifulSoup(value, "html.parser").get_text(" ", strip=True)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        if cleaned:
+            yield cleaned
+    elif isinstance(value, list):
+        for item in value:
+            yield from _flatten_sefaria_segments(item)
+
+
+def clean_sefaria_json_to_text(raw_json):
+    """Extract reference headings, English text, and Hebrew text from a Sefaria
+    /api/texts/ JSON payload as readable plain text."""
+    try:
+        data = json.loads(raw_json)
+    except ValueError:
+        return ""
+    if not isinstance(data, dict) or data.get("error"):
+        return ""
+    parts = []
+    for key in ("ref", "heRef"):
+        heading = data.get(key)
+        if isinstance(heading, str) and heading.strip():
+            parts.append(heading.strip())
+    parts.extend(_flatten_sefaria_segments(data.get("text")))
+    parts.extend(_flatten_sefaria_segments(data.get("he")))
+    return "\n\n".join(parts).strip()
+
+
 def _get_min_size(url):
     """Get the minimum acceptable text size for a given URL's domain."""
     for domain, size in MIN_TEXT_SIZE.items():
@@ -372,6 +404,8 @@ def download_url(url, dest_path, dry_run=False):
                 text = "\n\n".join(pages).strip()
             elif is_plain_text and "html" not in content_type:
                 text = resp.text.strip()
+            elif "sefaria.org/api/texts/" in url and "json" in content_type:
+                text = clean_sefaria_json_to_text(resp.text)
             else:
                 text = clean_html_to_text(resp.text, url)
                 if "perseus.tufts.edu" in url:

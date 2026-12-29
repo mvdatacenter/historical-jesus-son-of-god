@@ -932,3 +932,187 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     )
     assert "Another chapter opening" in seneca_ch8
     assert "Appian Way" not in seneca_ch8
+
+
+def test_twelve_additional_works_exist_in_bibliography_and_registry():
+    """Verify the twelve ancient, epigraphic, rabbinic, numismatic, and
+    archaeological works added in #379 exist in both references.bib (with the
+    matching ancient/modern keyword) and SOURCES with URLs and passage_hints."""
+    expected_categories = {
+        "aelian:varia": "ancient",
+        "cirb:bosporus": "ancient",
+        "dss:1qs": "ancient",
+        "ieph": "ancient",
+        "ikpriene": "ancient",
+        "meiggslewis:ghi": "ancient",
+        "mishnah": "ancient",
+        "potter:oracle": "ancient",
+        "tosefta": "ancient",
+        "ameling:ijo2": "modern",
+        "matheson:akeldama2009": "modern",
+        "rpc:1": "modern",
+    }
+    bib_text = (PROJECT_ROOT / "references.bib").read_text(encoding="utf-8")
+    bib_keywords = {}
+    for block in re.split(r"(?m)^@", bib_text)[1:]:
+        key_match = re.match(r"\w+\{([^,\s]+)", block)
+        kw_match = re.search(r"keywords\s*=\s*\{([^}]+)\}", block, re.I)
+        if key_match and kw_match:
+            bib_keywords[key_match.group(1)] = kw_match.group(1).strip().lower()
+
+    for key, category in expected_categories.items():
+        assert bib_keywords.get(key) == category, (
+            f"{key} expected references.bib keywords={{{category}}}, got {bib_keywords.get(key)!r}"
+        )
+        entry = SOURCES.get(key)
+        assert entry is not None, f"{key} missing from SOURCES"
+        assert entry["category"] == category
+        assert entry.get("urls"), f"{key} has no download URLs"
+        assert entry.get("passage_hints"), f"{key} has no passage_hints"
+
+
+def test_expanded_books_and_tractate_pages_cover_added_citations(tmp_path):
+    """Verify the three book-expanded entries (athenaeus:deipnosophistae books 9
+    and 12, eusebius:pe book 1, tacitus:annals book 4) and three part-keyed
+    entries (mishnah, tosefta, rpc:1) satisfy numbered-URL and named-part checks
+    while still flagging uncovered books, tractates, and mints."""
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        "\n".join([
+            r"Tyrian Heracles \cite[9.392d]{athenaeus:deipnosophistae} and Cacergetes \cite[12.549d]{athenaeus:deipnosophistae}.",
+            r"Philo of Byblos \cite[1.10.44]{eusebius:pe} and Agrippina's memoirs \cite[4.53]{tacitus:annals}.",
+            r"Mishnah \cite[Bekhorot 8:7]{mishnah} and \cite[Sanhedrin 6:5]{mishnah}.",
+            r"Tosefta \cite[Ketubot 12]{tosefta} and \cite[Sanhedrin 9:8]{tosefta}.",
+            r"Tyrian silver shekel \cite[Tyre 4619]{rpc:1}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+
+    assert uncovered_numbered_url_cites([sample]) == []
+    assert unpaged_part_cites([sample]) == []
+
+    missing = tmp_path / "missing.tex"
+    missing.write_text(
+        "\n".join([
+            r"Uncovered books \cite[10.415a]{athenaeus:deipnosophistae}, \cite[2.1]{eusebius:pe}, and \cite[2.10]{tacitus:annals}.",
+            r"Covered tractate \cite[Bekhorot 8:7]{mishnah} beside uncovered \cite[Yoma 3:9]{mishnah}.",
+            r"Covered tractate \cite[Ketubot 12]{tosefta} beside uncovered \cite[Shabbat 1:1]{tosefta}.",
+            r"Covered mint \cite[Tyre 4619]{rpc:1} beside uncovered \cite[Antioch 4200]{rpc:1}.",
+        ]) + "\n",
+        encoding="utf-8",
+    )
+    assert uncovered_numbered_url_cites([missing]) == [
+        ("athenaeus:deipnosophistae", 10),
+        ("eusebius:pe", 2),
+        ("tacitus:annals", 2),
+    ]
+    assert unpaged_part_cites([missing]) == [
+        ("mishnah", "Yoma 3:9", "missing.tex:2"),
+        ("rpc:1", "Antioch 4200", "missing.tex:4"),
+        ("tosefta", "Shabbat 1:1", "missing.tex:3"),
+    ]
+
+
+def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
+    """Verify every passage_hints entry added in #379 matches its downloaded
+    line shape, keeps Aelian's 2.20 hint from hijacking other N.20 citations,
+    and preempts TOC, commentary, or unrelated inscription decoys when
+    hints_only=False."""
+    cases = [
+        ("aelian:varia", "2.20", '"Do you not know, Son, said he, that our Reign is but a glorious Servitude ?"', "glorious Servitude"),
+        ("cirb:bosporus", "1281", "ἰσποιητοὶ {ἀ}δελφο̣[ὶ σεβόμενοι] | [Θε]ὸ̣ν Ὕψιστον ἀν̣[έστησαν τὸν]", "Ὕψιστον"),
+        ("dss:1qs", "3:4--9", "And by the spirit of holiness, which joins him to his truth, he is purified", "spirit of holiness"),
+        ("dss:1qs", "4:20--21", "And he will sprinkle on him a spirit of truth like waters of cleansing", "waters of cleansing"),
+        ("dss:1qs", "5:13--14", "He shall not enter the water to touch the purity of the men of holiness", "touch the purity"),
+        ("ieph", "251", "760. C. Iulius Caesar, a. 48. Ephesi.\nϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.", "Iulius Caesar"),
+        ("ieph", "760", "760. C. Iulius Caesar, a. 48. Ephesi.\nϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.", "Iulius Caesar"),
+        ("ikpriene", "153", "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs", "Außenarchitravs"),
+        ("ikpriene", "157", "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs", "Außenarchitravs"),
+        ("ikpriene", "155", "158.  luv.  65.  Zwei  Bruchstücke  von  dem  unteren  Kande  des  Zweifascien-Architravs  vom  Athenaaltar", "Athenaaltar"),
+        ("ikpriene", "158b", "158.  luv.  65.  Zwei  Bruchstücke  von  dem  unteren  Kande  des  Zweifascien-Architravs  vom  Athenaaltar", "Athenaaltar"),
+        ("ikpriene", "158", "158.  luv.  65.  Zwei  Bruchstücke  von  dem  unteren  Kande  des  Zweifascien-Architravs  vom  Athenaaltar", "Athenaaltar"),
+        ("meiggslewis:ghi", "12", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-\nτάσπεω Γαδάται", "Δαρεῖος"),
+        ("meiggslewis:ghi", "12, lines 18--29", "ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ\nἱεροὺς ᾿Απόλλωνος", "φυτουργοὺς"),
+        ("meiggslewis:ghi", "115a", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-", "Δαρεῖος"),
+        ("meiggslewis:ghi", "115", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-", "Δαρεῖος"),
+        ("mishnah", "Bekhorot 8:7", "are calculated using a Tyrian maneh.", "Tyrian maneh"),
+        ("mishnah", "Sanhedrin 6:5", "Rather, two graveyards were established for the burial of those executed by the court", "two graveyards"),
+        ("potter:oracle", "P. Rainer 19 813", "the king the dispenser of good,\nborn of the Sun\n, established by the great goddess", "dispenser of good"),
+        ("potter:oracle", "2.8", "the king the dispenser of good,\nborn of the Sun\n, established by the great goddess", "dispenser of good"),
+        ("tosefta", "Ketubot 12", "Money that the Torah speaks about in any place is Tyrian money; Tyrian money is Yerushalmi money.", "Yerushalmi money"),
+        ("tosefta", "Ketubot 12:14", "Money that the Torah speaks about in any place is Tyrian money; Tyrian money is Yerushalmi money.", "Yerushalmi money"),
+        ("tosefta", "Sanhedrin 9:8", "לא היו קוברין אותו בקברי אבותיו אלא בקברי ב\"ד שני קברות היו מתוקנין לב\"ד", "בקברי אבותיו"),
+        ("ameling:ijo2", "37", "(f) τόπος εἰουδέων τῶν καὶ θεοσεβίον", "θεοσεβίον"),
+        ("ameling:ijo2", "IJO II 37", "(f) Place of the Judeans who are also god–fearers", "Judeans who are also god"),
+        ("matheson:akeldama2009", "e8319", "the discovery of degraded shroud textile, with a simple weave and a clump of human hair", "degraded shroud textile"),
+        ("rpc:1", "4619", "laureate head of Heracles (Melqart) with lion skin knotted about neck, right", "Heracles (Melqart)"),
+        ("rpc:1", "Tyre 4619", "Τύρου ἱερᾶς καὶ ἀσύλου πʹ", "Τύρου ἱερᾶς"),
+        ("athenaeus:deipnosophistae", "9.392d", "restored  to  life  by  lolaus,  who  brought  a  quail  to  him", "quail"),
+        ("athenaeus:deipnosophistae", "392", "restored  to  life  by  lolaus,  who  brought  a  quail  to  him", "quail"),
+        ("athenaeus:deipnosophistae", "12.549d", 'the same who caused himself to be styled Euergetes ["Benefactor"], but who was called Cacergetes ["Malefactor"]', "Cacergetes"),
+        ("athenaeus:deipnosophistae", "549", 'the same who caused himself to be styled Euergetes ["Benefactor"], but who was called Cacergetes ["Malefactor"]', "Cacergetes"),
+        ("eusebius:pe", "1.10.44", "Anobret an only begotten son, whom they on this account called ledud", "only begotten son"),
+        ("tacitus:annals", "4.53", "found in the memoirs of the younger Agrippina, the mother of the emperor\nNero", "younger Agrippina"),
+    ]
+    assert len(cases) == 34
+    for key, passage, sample_text, expected in cases:
+        snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
+        assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
+
+    assert search_passage_in_text(
+        '"our Reign is but a glorious Servitude"', "1.20", "aelian:varia", hints_only=True
+    ) == ""
+    assert search_passage_in_text(
+        "157. (Fr. G 2a) unrelated topos inscription", "157", "ikpriene", hints_only=True
+    ) == ""
+    assert search_passage_in_text(
+        "760; unrelated journal page reference", "760", "ieph", hints_only=True
+    ) == ""
+
+    aelian_body = search_passage_in_text(
+        "20. Of the meekness of King Antigonus.\n"
+        + "table of contents filler\n" * 15
+        + '"Do you not know, Son, said he, that our Reign is but a glorious Servitude ?"',
+        "2.20",
+        "aelian:varia",
+        hints_only=False,
+    )
+    assert "glorious Servitude" in aelian_body
+    assert "20. Of the meekness" not in aelian_body
+
+    ieph_body = search_passage_in_text(
+        "Pomtow Jahrbb.Phil.1896, 760; commentary citation\n"
+        + "apparatus filler\n" * 15
+        + "760. C. Iulius Caesar, a. 48. Ephesi.\n"
+        "ϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.",
+        "760",
+        "ieph",
+        hints_only=False,
+    )
+    assert "Iulius Caesar" in ieph_body
+    assert "Pomtow" not in ieph_body
+
+    ikpriene_body = search_passage_in_text(
+        "157. (Fr. G 2a) unrelated topos inscription\n"
+        + "filler line\n" * 15
+        + "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs",
+        "153",
+        "ikpriene",
+        hints_only=False,
+    )
+    assert "Außenarchitravs" in ikpriene_body
+    assert "Fr. G 2a" not in ikpriene_body
+
+    gadatas_rebuke = search_passage_in_text(
+        "12. Unrelated introductory inscription\n"
+        + "filler line\n" * 15
+        + "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος\n"
+        + "line filler\n" * 15
+        + "ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ ἱεροὺς ᾿Απόλλωνος",
+        "12, lines 18--29",
+        "meiggslewis:ghi",
+        hints_only=False,
+    )
+    assert "φυτουργοὺς" in gadatas_rebuke
+    assert "Unrelated introductory" not in gadatas_rebuke
+
