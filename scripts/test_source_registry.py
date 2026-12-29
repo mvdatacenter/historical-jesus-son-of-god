@@ -83,7 +83,7 @@ def book_numbered_cites(tex_files=None):
 def _expand_unit_range(first, last):
     if last is None or last == first:
         return [first]
-    if first < last and last - first <= 500:
+    if first < last:
         return list(range(first, last + 1))
     return [first, last]
 
