@@ -152,7 +152,7 @@ SOURCES = {
         "title": "Natural History",
         "author": "Pliny the Elder",
         "category": ANCIENT,
-        "translation": "John Bostock and H. T. Riley (1855)",
+        "translation": "John Bostock and H. T. Riley (1855) / H. Rackham (Loeb, 1952, book 7)",
         "urls": {
             "book5": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0137%3Abook%3D5",
             "book10": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0137%3Abook%3D10",
@@ -165,10 +165,9 @@ SOURCES = {
             "book31": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.02.0137%3Abook%3D31",
         },
         "section_pattern": r"\b(\d+)\.\s",
-        # Bostock numbers chapters, not Loeb sections, so the Loeb section a
-        # cite carries is located by its wording: 2.231 and 31.16 are the
-        # Andros wine spring (Bostock 2.106 and 31.13), and 7.20 is King
-        # Pyrrhus's right-foot healing toe.
+        # Perseus Bostock numbers chapters, not Loeb sections, so 2.231 and
+        # 31.16 (Bostock 2.106 and 31.13, Andros wine spring) are located by
+        # wording; book7 (Attalus/Rackham) pins 7.20 (Pyrrhus's right-foot toe).
         "passage_hints": {
             60: [r"reckoned among the most sacred gems", r"HAMMONIS CORNU"],
             231: [r"In the island of Andros,"],
@@ -224,8 +223,8 @@ SOURCES = {
         "passage_hints": {
             27: [r"salutation from the god as from a father"],
             "Lysander 28.4": [r"spring called Cissusa"],
-            "Pyrrhus 3.4--5": [r"general belief he could cure the spleen, by sacrificing a white cock"],
-            "Pyrrhus 3": [r"general belief he could cure the spleen, by sacrificing a white cock"],
+            "Pyrrhus 3.4--5": [r"People of a splenetic habit believed that he cured their ailment"],
+            "Pyrrhus 3": [r"People of a splenetic habit believed that he cured their ailment"],
             "Cleomenes 39": [r"saw a serpent of great size coiling itself about the head"],
             "Artaxerxes 3": [r"expedition to Pasargadae, that he might receive the royal initiation"],
         },
@@ -343,7 +342,7 @@ SOURCES = {
         "passage_hints": {
             15: [r"Berenice was at the very height of her power"],
             "49.22.6": [r"σταυρῷ"],
-            "53.16": [r"Αὔγουστος\s+ὡς\s+καὶ\s+πλεῖόν\s+τι"],
+            "53.16": [r"Αὔγουστος"],
         },
     },
 
@@ -930,8 +929,8 @@ SOURCES = {
                 "No. 458 is the Priene calendar decree for Augustus (I.Priene 105).",
         "section_pattern": r"^\s*(\d{1,3})\s",
         "passage_hints": {
-            55: [r"55\]\s*Ptolemaeus"],
-            90: [r"90\]\s*Ptolemaei V monumentum Rosettanum"],
+            55: [r"ἔδοξε Τελμησσέων"],
+            90: [r"Βασιλεύοντος τοῦ νέου.*παραλαβόντος τὴν βασιλείαν"],
             233: [r"233\]\s*Antiochia Persidis"],
             339: [r"339\s+Tabula marmorea,\s*inventa Sesti"],
             458: [r"εὐανγελ"],
@@ -2138,8 +2137,8 @@ SOURCES = {
         },
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
-            67: [r"Basilides and Martial,\s*Bishops"],
-            "67.4--5": [r"presence of the people", r"Basilides and Martial,\s*Bishops"],
+            67: [r"Concerning Basilides and Martial"],
+            "67.4--5": [r"presence of the people", r"Concerning Basilides and Martial"],
         },
     },
 
