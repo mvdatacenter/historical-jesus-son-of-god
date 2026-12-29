@@ -1917,3 +1917,75 @@ def test_suetonius_augustus_94_and_100_4_locates_birth_portents_and_ascension_oa
     )
     verify_citations.verify_citation(unhinted)
     assert "who took oath" not in unhinted.snippet
+
+
+def test_plato_republic_342e_345d_and_473c_d_locates_shepherd_and_philosopher_king(
+    tmp_path, monkeypatch
+):
+    """Plato Republic 342e--345d and 473c--d must locate the Book I shepherd-ruler
+    dialogue and Book V philosopher-king passage rather than Jowett's introduction
+    or returning NOT_FOUND on unnumbered Gutenberg text."""
+    rep_dir = tmp_path / "ancient" / "plato_republic"
+    rep_dir.mkdir(parents=True)
+    rep_text = (
+        "INTRODUCTION AND ANALYSIS.\n"
+        "For you fancy that shepherds and rulers never think of their own interest.\n"
+        "In Book V philosophers are discussed as rulers.\n"
+        + SNIPPET_GAP
+        + "BOOK I.\n"
+        "Yet surely the art of the\n"
+        "shepherd is concerned only with the good of his subjects; he has only to\n"
+        "provide the best for them, since the perfection of the art is already ensured.\n"
+        "And that was what I was saying just now about the ruler.\n"
+        "I conceived that the art of the ruler, considered as ruler, could only regard\n"
+        "the good of his flock or subjects; whereas you seem to think otherwise.\n"
+        + SNIPPET_GAP
+        + "BOOK V.\n"
+        "I said: ‘Until philosophers are kings, or the kings and princes of this\n"
+        "world have the spirit and power of philosophy, cities will never have rest\n"
+        "from their evils.’\n"
+    )
+    (rep_dir / "full.txt").write_text(rep_text, encoding="utf-8")
+    monkeypatch.setattr(verify_citations, "SOURCES_DIR", tmp_path)
+
+    cit = verify_citations.Citation(
+        file="chapter3.tex",
+        line_num=595,
+        key="plato:republic",
+        passage="342e--345d; 473c--d",
+        context="",
+    )
+    verify_citations.verify_citation(cit)
+
+    assert cit.status == "LOCATED"
+    assert "shepherd is concerned only with the good of his subjects" in cit.snippet
+    assert "about the ruler" in cit.snippet
+    assert "Until philosophers are kings" in cit.snippet
+    assert "INTRODUCTION AND ANALYSIS" not in cit.snippet
+
+    deep_cit = verify_citations.Citation(
+        file="chapter3.tex",
+        line_num=595,
+        key="plato:republic",
+        passage="342e--345d; 473c--d",
+        context="",
+    )
+    verify_citations.verify_citation(deep_cit, deep=True)
+    assert deep_cit.status == "LOCATED"
+    assert "shepherd is concerned only with the good of his subjects" in deep_cit.snippet
+    assert "good of his flock or subjects" in deep_cit.snippet
+    assert "Until philosophers are kings" in deep_cit.snippet
+
+    unhinted_entry = dict(verify_citations.SOURCES["plato:republic"])
+    unhinted_entry["passage_hints"] = {}
+    monkeypatch.setitem(verify_citations.SOURCES, "plato:republic", unhinted_entry)
+    unhinted = verify_citations.Citation(
+        file="chapter3.tex",
+        line_num=595,
+        key="plato:republic",
+        passage="342e--345d",
+        context="",
+    )
+    verify_citations.verify_citation(unhinted)
+    assert unhinted.status == "NOT_FOUND"
+    assert "shepherd is concerned only with the good of his subjects" not in unhinted.snippet

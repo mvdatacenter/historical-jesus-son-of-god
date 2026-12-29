@@ -777,13 +777,19 @@ SOURCES = {
         "urls": {
             "full": "https://www.gutenberg.org/files/1497/1497-h/1497-h.htm",
         },
-        "note": "Project Gutenberg. Jowett translation. All 10 books. Citation [514a-520a] = Book VII (Cave allegory).",
+        "note": "Project Gutenberg. Jowett translation. All 10 books. Citations: [342e--345d] = Book I (shepherd-ruler argument), [473c--d] = Book V (philosopher-king), [514a-520a] = Book VII (Cave allegory).",
         "section_pattern": r"\b(\d+)[a-e]?\b",
         "passage_hints": {
+            "342e--345d": [
+                r"shepherd is concerned only with the good of his subjects",
+            ],
             "1.345c--e": [r"shepherd is concerned only with the good of his subjects"],
             345: [r"shepherd is concerned only with the good of his subjects"],
             "2.361e--362a": [r"just man will be scourged, racked, bound", r"at last be crucified"],
             361: [r"just man will be scourged, racked, bound", r"at last be crucified"],
+            "473c--d": [
+                r"Until philosophers are kings",
+            ],
             514: [
                 r"underground den.*open towards the light",
                 r"BOOK VII.*enlightenment",
