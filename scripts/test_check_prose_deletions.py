@@ -11,6 +11,7 @@ import pytest
 import check_prose_deletions
 from check_prose_deletions import (
     normalize,
+    parse_declared_moves,
     parse_removals,
     removed_prose_lines,
     unaccounted_lines,
@@ -351,3 +352,257 @@ def test_script_with_body_file_refuses_only_unquoted_removals(tmp_path) -> None:
     )
     assert result.returncode == 0
     assert "2 prose line(s) removed" in result.stdout
+
+
+CROSS_FILE_CITE_ADDED = """\
+diff --git a/chapter5.tex b/chapter5.tex
+--- a/chapter5.tex
++++ b/chapter5.tex
+@@ -10 +9,0 @@ context
+-Demosthenes employed them in political speeches.
+diff --git a/chapter3.tex b/chapter3.tex
+--- a/chapter3.tex
++++ b/chapter3.tex
+@@ -20,0 +21 @@ context
++Demosthenes employed them in political speeches \\cite[2.10]{demosthenes:olynthiac2}.
+"""
+
+CROSS_FILE_LOSSY_MOVE = """\
+diff --git a/chapter5.tex b/chapter5.tex
+--- a/chapter5.tex
++++ b/chapter5.tex
+@@ -10 +9,0 @@ context
+-Demosthenes employed them in political speeches.
+diff --git a/chapter3.tex b/chapter3.tex
+--- a/chapter3.tex
++++ b/chapter3.tex
+@@ -20,0 +21 @@ context
++Demosthenes employed them in speeches.
+"""
+
+CROSS_FILE_DUPLICATE_DROPPED = """\
+diff --git a/chapter2.tex b/chapter2.tex
+--- a/chapter2.tex
++++ b/chapter2.tex
+@@ -2,2 +1,0 @@ context
+-The guard carried myrrh.
+-The guard carried myrrh.
+diff --git a/chapter3.tex b/chapter3.tex
+--- a/chapter3.tex
++++ b/chapter3.tex
+@@ -3,0 +4 @@ context
++The guard carried myrrh.
+"""
+
+SAME_FILE_PRECEDENCE = """\
+diff --git a/chapter2.tex b/chapter2.tex
+--- a/chapter2.tex
++++ b/chapter2.tex
+@@ -2 +1,0 @@ context
+-The guard carried myrrh.
+diff --git a/chapter3.tex b/chapter3.tex
+--- a/chapter3.tex
++++ b/chapter3.tex
+@@ -4 +4 @@ context
+-The guard carried myrrh.
++The guard carried myrrh \\cite{matthew}.
+"""
+
+CROSS_FILE_MULTI_TARGET = """\
+diff --git a/chapter5.tex b/chapter5.tex
+--- a/chapter5.tex
++++ b/chapter5.tex
+@@ -2,2 +1,0 @@ context
+-Gold belongs to the treasury.
+-Incense belongs to the altar.
+diff --git a/chapter2.tex b/chapter2.tex
+--- a/chapter2.tex
++++ b/chapter2.tex
+@@ -1,0 +2 @@ context
++Gold belongs to the treasury.
+diff --git a/chapter3.tex b/chapter3.tex
+--- a/chapter3.tex
++++ b/chapter3.tex
+@@ -1,0 +2 @@ context
++Incense belongs to the altar.
+"""
+
+
+def test_parse_declared_moves_accepts_explicit_manuscript_declarations() -> None:
+    body = (
+        "Summary of reorganization:\n"
+        "Move: chapter5.tex -> chapter3.tex\n"
+        "- Moved: `preface.tex` → `chapter1.tex` — relocate overview\n"
+        "* **Move:** chapter2.tex -> epilogue.tex.\n"
+        "Move: chapter5.tex -> chapter3.tex (duplicate ignored)\n"
+    )
+    assert parse_declared_moves(body) == [
+        ("chapter5.tex", "chapter3.tex"),
+        ("preface.tex", "chapter1.tex"),
+        ("chapter2.tex", "epilogue.tex"),
+    ]
+
+
+def test_parse_declared_moves_ignores_prose_self_moves_and_non_manuscript_paths() -> None:
+    body = (
+        "The king moved from chapter2.tex to chapter3.tex in this PR.\n"
+        "Move: chapter2.tex -> chapter2.tex\n"
+        "Move: ../chapter2.tex -> chapter3.tex\n"
+        "Move: references.bib -> chapter3.tex\n"
+        "Move: chapter2.tex -> chapter3.tex.bak\n"
+        "Move: translations/polish/chapter2_po.tex -> chapter3.tex\n"
+        "Move: notes.tex -> chapter3.tex\n"
+    )
+    assert parse_declared_moves(body) == []
+
+
+def test_declared_cross_file_move_accounts_for_verbatim_lines() -> None:
+    assert parse_removals(
+        SAME_WORDS_IN_ANOTHER_FILE,
+        declared_moves=[("chapter2.tex", "chapter3.tex")],
+    ) == []
+    assert parse_removals(
+        CROSS_FILE_CITE_ADDED,
+        declared_moves=[("chapter5.tex", "chapter3.tex")],
+    ) == []
+
+
+def test_declared_cross_file_move_rejects_wrong_direction_or_wrong_target() -> None:
+    assert parse_removals(
+        SAME_WORDS_IN_ANOTHER_FILE,
+        declared_moves=[("chapter3.tex", "chapter2.tex")],
+    ) == [("chapter2.tex", "The guard carried myrrh.")]
+    assert parse_removals(
+        SAME_WORDS_IN_ANOTHER_FILE,
+        declared_moves=[("chapter2.tex", "chapter4.tex")],
+    ) == [("chapter2.tex", "The guard carried myrrh.")]
+
+
+def test_declared_cross_file_move_rejects_word_dropping_lossy_move() -> None:
+    assert parse_removals(
+        CROSS_FILE_LOSSY_MOVE,
+        declared_moves=[("chapter5.tex", "chapter3.tex")],
+    ) == [("chapter5.tex", "Demosthenes employed them in political speeches.")]
+
+
+def test_declared_cross_file_move_conserves_duplicate_line_counts() -> None:
+    assert parse_removals(
+        CROSS_FILE_DUPLICATE_DROPPED,
+        declared_moves=[("chapter2.tex", "chapter3.tex")],
+    ) == [("chapter2.tex", "The guard carried myrrh.")]
+
+
+def test_same_file_matches_are_deducted_before_cross_file_moves() -> None:
+    assert parse_removals(
+        SAME_FILE_PRECEDENCE,
+        declared_moves=[("chapter2.tex", "chapter3.tex")],
+    ) == [("chapter2.tex", "The guard carried myrrh.")]
+
+
+def test_declared_cross_file_move_supports_multiple_targets_from_one_source() -> None:
+    assert parse_removals(
+        CROSS_FILE_MULTI_TARGET,
+        declared_moves=[
+            ("chapter5.tex", "chapter2.tex"),
+            ("chapter5.tex", "chapter3.tex"),
+        ],
+    ) == []
+
+
+def test_script_with_body_file_verifies_declared_cross_file_moves_end_to_end(
+    tmp_path,
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "feat/fixture", ".")
+    _git(repo, "config", "user.email", "test@example.com")
+    _git(repo, "config", "user.name", "Test")
+
+    ch5 = repo / "chapter5.tex"
+    ch3 = repo / "chapter3.tex"
+    ch5.write_text(
+        "The court chart belongs in the earlier discussion.\n"
+        "Seven letters pass on succession and church administration.\n"
+        "Paul remains in chapter five.\n"
+    )
+    ch3.write_text("Chapter three opens with royal vocabulary.\n")
+    _git(repo, "add", "chapter5.tex", "chapter3.tex")
+    _git(repo, "commit", "-qm", "chore: base")
+    base = _git(repo, "rev-parse", "HEAD")
+
+    ch5.write_text("Paul remains in chapter five.\n")
+    ch3.write_text(
+        "Chapter three opens with royal vocabulary.\n"
+        "The court chart belongs in the earlier discussion.\n"
+        "Seven letters pass on succession and church administration.\n"
+    )
+    _git(repo, "add", "chapter5.tex", "chapter3.tex")
+    _git(repo, "commit", "-qm", "refactor: relocate court chart")
+
+    no_body = subprocess.run(
+        [sys.executable, str(SCRIPT), base],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+    assert no_body.returncode == 1
+    assert "Move: <source> -> <target>" in no_body.stdout
+
+    undeclared = tmp_path / "undeclared.md"
+    undeclared.write_text("Relocated the court-chart lines into chapter 3.\n")
+    undeclared_res = subprocess.run(
+        [sys.executable, str(SCRIPT), base, "--body-file", str(undeclared)],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+    assert undeclared_res.returncode == 1
+    assert "2 of 2 prose line(s)" in undeclared_res.stdout
+
+    declared = tmp_path / "declared.md"
+    declared.write_text(
+        "Move: chapter5.tex -> chapter3.tex — relocate court-chart passage.\n"
+    )
+    declared_res = subprocess.run(
+        [sys.executable, str(SCRIPT), base, "--body-file", str(declared)],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+    assert declared_res.returncode == 0
+    assert "each moved verbatim across files" in declared_res.stdout
+
+    ch3.write_text(
+        "Chapter three opens with royal vocabulary.\n"
+        "The court chart belongs in the earlier discussion.\n"
+        "Seven letters pass on church administration.\n"
+    )
+    _git(repo, "add", "chapter3.tex")
+    _git(repo, "commit", "-qm", "refactor: shorten second moved line")
+
+    lossy_res = subprocess.run(
+        [sys.executable, str(SCRIPT), base, "--body-file", str(declared)],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+    assert lossy_res.returncode == 1
+    assert "1 of 2 prose line(s)" in lossy_res.stdout
+    assert "Seven letters pass on succession and church administration." in lossy_res.stdout
+    assert "The court chart belongs in the earlier discussion." not in lossy_res.stdout.split("PR body.")[-1]
+
+    mixed = tmp_path / "mixed.md"
+    mixed.write_text(
+        "Move: chapter5.tex -> chapter3.tex — relocate court-chart passage.\n"
+        "Removed: 'Seven letters pass on succession and church administration.' "
+        "shortened by author agreement.\n"
+    )
+    mixed_res = subprocess.run(
+        [sys.executable, str(SCRIPT), base, "--body-file", str(mixed)],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+    )
+    assert mixed_res.returncode == 0
+    assert "1 moved verbatim across files and 1 quoted in the PR body." in mixed_res.stdout
+
