@@ -73,24 +73,34 @@ def book_numbered_cites(tex_files=None):
     return cites
 
 
-def test_every_book_numbered_cite_has_a_covering_book_url():
-    """A cite like [37.18] into a source whose URLs are book-keyed needs a URL
-    covering that book (book37, or a split key like book2a or book16ch2).
-    Without one the locator falls back to the other books' files and can
-    present a same-numbered section from the wrong book as LOCATED."""
+def uncovered_book_or_chapter_cites(tex_files=None, sources=SOURCES):
+    """Return (key, num) pairs where a numbered cite like [37.18] or [36.2]
+    lacks a covering bookN or chapterN URL in a book- or chapter-keyed entry."""
     uncovered = []
-    for key, book in sorted(book_numbered_cites()):
-        source = SOURCES.get(key)
+    for key, num in sorted(book_numbered_cites(tex_files)):
+        source = sources.get(key)
         if not source:
             continue
-        url_keys = [k for k in source.get("urls", {}) if re.match(r"book\d", k)]
-        if not url_keys:
+        urls = source.get("urls", {})
+        book_keys = [k for k in urls if re.match(r"book\d", k)]
+        if book_keys:
+            if not any(re.match(rf"book{num}(\D|$)", k) for k in book_keys):
+                uncovered.append((key, num))
             continue
-        if any(re.match(rf"book{book}(\D|$)", k) for k in url_keys):
-            continue
-        uncovered.append((key, book))
+        chapter_keys = [k for k in urls if re.match(r"chapter\d", k)]
+        if chapter_keys and not any(re.match(rf"chapter{num}(\D|$)", k) for k in chapter_keys):
+            uncovered.append((key, num))
+    return uncovered
+
+
+def test_every_book_numbered_cite_has_a_covering_book_url():
+    """A cite like [37.18] into a source whose URLs are book- or chapter-keyed
+    needs a URL covering that book or chapter (book37, book16ch2, chapter36).
+    Without one the locator falls back to other files and can present a
+    same-numbered section from the wrong book or chapter as LOCATED."""
+    uncovered = uncovered_book_or_chapter_cites()
     assert uncovered == [], (
-        f"Book-numbered cites without a covering registry URL: {uncovered}"
+        f"Book- or chapter-numbered cites without a covering registry URL: {uncovered}"
     )
 
 
@@ -620,9 +630,10 @@ def test_eleven_new_primary_works_exist_in_bibliography_and_registry():
 
 
 def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path):
-    """Verify the eleven expanded registry entries satisfy book-URL, named-part,
-    and paragraph-page coverage checks for their newly added passages, while
-    still reporting genuinely uncovered chapters and unpaged lives."""
+    """Verify the nine URL-expanded entries and two new book-numbered entries
+    (justin:epitome, ovid:metamorphoses) satisfy book/chapter URL, named-part,
+    and Trypho 48--88 page checks, while still reporting uncovered URLs,
+    chapters, and unpaged lives."""
     sample = tmp_path / "sample.tex"
     sample.write_text(
         "\n".join([
@@ -631,19 +642,13 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
             r"Antony executed Antigonus \cite[36.2]{plutarch:antony} and \cite[49.22.6]{cassiusdio:romanhistory}.",
             r"Augustus \cite[53.16]{cassiusdio:romanhistory}, Attalus \cite[16.25]{polybius:histories}, and Demetrius \cite[6.253d--f]{athenaeus:deipnosophistae}.",
             r"Hecataeus \cite[40.3]{diodorus:library} and Parthian Magi \cite[11.9.3]{strabo:geography}.",
-            r"Justin on Elijah \cite[49]{justinmartyr:trypho} and the Septuagint \cite[71--73]{justinmartyr:trypho}.",
+            r"Justin on Elijah \cite[49]{justinmartyr:trypho}, theophanies \cite[60]{justinmartyr:trypho}, and the Septuagint \cite[71--73]{justinmartyr:trypho}.",
             r"Mithridates comet \cite[37.2]{justin:epitome} and Philemon \cite[8.616--724]{ovid:metamorphoses}.",
         ]) + "\n",
         encoding="utf-8",
     )
 
-    for key, book in sorted(book_numbered_cites([sample])):
-        url_keys = [k for k in SOURCES[key].get("urls", {}) if re.match(r"book\d", k)]
-        if url_keys:
-            assert any(re.match(rf"book{book}(\D|$)", k) for k in url_keys), (
-                f"{key} missing covering URL for book {book}"
-            )
-
+    assert uncovered_book_or_chapter_cites([sample]) == []
     assert unpaged_part_cites([sample]) == []
     assert uncovered_paragraph_cites(paragraph_cites([sample])) == []
 
@@ -652,9 +657,11 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
         "\n".join([
             r"Covered life \cite[Pyrrhus 3.4--5]{plutarch:lives} beside unpaged \cite[Galba 5]{plutarch:lives}.",
             r"Boundary before Trypho 48--54 \cite[47]{justinmartyr:trypho}.",
+            r"Uncovered Antony chapter \cite[10.1]{plutarch:antony}.",
         ]) + "\n",
         encoding="utf-8",
     )
+    assert uncovered_book_or_chapter_cites([missing]) == [("plutarch:antony", 10)]
     assert unpaged_part_cites([missing]) == [("plutarch:lives", "Galba 5", "missing.tex:1")]
     assert uncovered_paragraph_cites(paragraph_cites([missing])) == [
         ("justinmartyr:trypho", "47", "missing.tex:2"),
@@ -662,16 +669,24 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
 
 
 def test_added_and_expanded_passage_hints_locate_target_excerpts():
-    """Verify every new and expanded passage_hints entry matches its actual
-    downloaded-format line rather than TOC headers or mismatched OCR numerals."""
+    """Verify all 44 new and expanded passage_hints keys match their downloaded
+    line shapes, preempt TOC or OCR decoys with hints_only=False, and keep
+    Seneca's Chapter 1 hint from hijacking later N.1 citations."""
     cases = [
         ("arrian:anabasis", "4.10.5--4.12.5", "X. Dispute between Callisthenes 223\nCALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.", "CALLISTHENES"),
+        ("arrian:anabasis", "4.10--12", "X. Dispute between Callisthenes 223\nCALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.", "CALLISTHENES"),
         ("justin:epitome", "37.2", "a comet blazed forth with such splendour, for seventy successive days", "comet"),
+        ("justin:epitome", "37.2.1--4", "a comet blazed forth with such splendour, for seventy successive days", "comet"),
         ("ovid:metamorphoses", "8.616--724", "Philemon et Baucis.\nBAUCIS AND PHILEMON", "BAUCIS"),
         ("philo:agricultura", "50--52", "intro summary\nhis own right reason, his first-born son, who is to receive the charge of the flock", "first-born son"),
+        ("philo:agricultura", "51", "intro summary\nhis own right reason, his first-born son, who is to receive the charge of the flock", "first-born son"),
         ("plutarch:adprincipem", "780c--f", "ἄρχων δʼ εἰκὼν θεοῦ τοῦ πάντα κοσμοῦντος", "εἰκὼν θεοῦ"),
+        ("plutarch:adprincipem", "780e", "ἄρχων δʼ εἰκὼν θεοῦ τοῦ πάντα κοσμοῦντος", "εἰκὼν θεοῦ"),
+        ("plutarch:adprincipem", "780", "ἄρχων δʼ εἰκὼν θεοῦ τοῦ πάντα κοσμοῦντος", "εἰκὼν θεοῦ"),
         ("seneca:apocolocyntosis", "1.1--3", "He is the custodian of the Appian Way; by that route Augustus went.", "Appian Way"),
+        ("seneca:apocolocyntosis", "1", "He is the custodian of the Appian Way; by that route Augustus went.", "Appian Way"),
         ("cyprian:epistles", "67.4--5", "4. chosen in the presence of the people", "presence of the people"),
+        ("cyprian:epistles", "67", "Basilides and Martial, Bishops in Spain", "Basilides"),
         ("gospelthomas", "12", 'Jesus said to them, "Wherever you are, you are to go to James the righteous, for', "James the righteous"),
         ("gregorynazianzus:orations", "18.5", "These lowly men call themselves Hypsistarii, and the Almighty is", "Hypsistarii"),
         ("nicaea325:canons", "4", "Canon 4\nIt is by all means proper that a\nbishop", "proper that a"),
@@ -679,16 +694,20 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
         ("tertullian:baptismo", "17", "claim Thecla's example as a licence for women's teaching", "Thecla"),
         ("pliny:nh", "7.20", "Pyrrhus\nin the great toe of his right foot, to touch which was a cure for inflammation of the spleen", "spleen"),
         ("plutarch:lives", "Pyrrhus 3.4--5", "It was a general belief he could cure the spleen, by sacrificing a white cock", "spleen"),
+        ("plutarch:lives", "Pyrrhus 3", "It was a general belief he could cure the spleen, by sacrificing a white cock", "spleen"),
         ("plutarch:lives", "Cleomenes 39", "saw a serpent of great size coiling itself about the head", "serpent"),
         ("plutarch:lives", "Artaxerxes 3", "made an expedition to Pasargadae, that he might receive the royal initiation", "Pasargadae"),
         ("plutarch:antony", "36.2", "Antigonus the Jew, whom he brought forth and beheaded", "Antigonus"),
+        ("plutarch:antony", "36", "Antigonus the Jew, whom he brought forth and beheaded", "Antigonus"),
         ("diodorus:library", "40.3", 'This is what Moses has heard from God and proclaims to the Jews.', "Moses"),
         ("cassiusdio:romanhistory", "49.22.6", "Ἀντίγονον\nἐμαστίγωσε\nσταυρῷ", "σταυρῷ"),
         ("cassiusdio:romanhistory", "53.16", "Αὔγουστος ὡς καὶ πλεῖόν τι ἢ κατὰ ἀνθρώπους", "Αὔγουστος"),
         ("polybius:histories", "16.25", "The Athenian people sent envoys to king Attalus", "Attalus"),
         ("strabo:geography", "11.9.3", "Poseidonius affirms that the council of the Parthians is composed of two classes", "Parthians"),
         ("plato:republic", "1.345c--e", "shepherd is concerned only with the good of his subjects", "shepherd"),
+        ("plato:republic", "345", "shepherd is concerned only with the good of his subjects", "shepherd"),
         ("plato:republic", "2.361e--362a", "the just man will be scourged, racked, bound, and at last be crucified", "scourged"),
+        ("plato:republic", "361", "the just man will be scourged, racked, bound, and at last be crucified", "scourged"),
         ("dittenberger:ogis", "55", "55] Ptolemaeus III Euergetes", "Ptolemaeus"),
         ("dittenberger:ogis", "90", "90] Ptolemaei V monumentum Rosettanum. 141", "Rosettanum"),
         ("dittenberger:ogis", "233", "233] Antiochia Persidis. 381", "Antiochia Persidis"),
@@ -697,7 +716,9 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
         ("dittenberger:ogis", "556", "556] Legatio Lyciorum Romam de libertate. 235", "Legatio Lyciorum"),
         ("dittenberger:ogis", "771", "711] Pharnaces I rex Ponti et Nysa regina. 529", "Pharnaces"),
         ("athenaeus:deipnosophistae", "6.253d--f", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
+        ("athenaeus:deipnosophistae", "253", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
     ]
+    assert len(cases) == 44
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
@@ -708,3 +729,33 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     assert search_passage_in_text(
         "771 unrelated line", "771", "dittenberger:ogis", hints_only=True
     ) == ""
+    assert search_passage_in_text(
+        "He is the custodian of the Appian Way; by that route Augustus went.",
+        "8.1",
+        "seneca:apocolocyntosis",
+        hints_only=True,
+    ) == ""
+
+    assert "CALLISTHENES" in search_passage_in_text(
+        "4.10.5 X. Dispute between Callisthenes 223\n"
+        "CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.",
+        "4.10.5--4.12.5",
+        "arrian:anabasis",
+        hints_only=False,
+    )
+    assert "Pharnaces" in search_passage_in_text(
+        "771 unrelated line\n711] Pharnaces I rex Ponti et Nysa regina. 529",
+        "771",
+        "dittenberger:ogis",
+        hints_only=False,
+    )
+    seneca_ch8 = search_passage_in_text(
+        "He is the custodian of the Appian Way; by that route Augustus went."
+        + "\nchapter body" * 15
+        + "\n8.1 Another chapter opening in the satire.",
+        "8.1",
+        "seneca:apocolocyntosis",
+        hints_only=False,
+    )
+    assert "Another chapter opening" in seneca_ch8
+    assert "Appian Way" not in seneca_ch8

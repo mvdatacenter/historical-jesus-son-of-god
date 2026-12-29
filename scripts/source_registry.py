@@ -216,6 +216,7 @@ SOURCES = {
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0002",
         },
+        "note": "pyrrhus and cleomenes fetch single-chapter Perseus pages (Pyrrhus 3 and Cleomenes 39).",
         "section_pattern": r"\b(\d+)\.\s",
         # Thayer pages print Loeb page numbers beside the chapter numbers, so
         # a bare chapter number lands on the wrong passage. Every bare [27]
@@ -324,7 +325,7 @@ SOURCES = {
         "title": "Roman History",
         "author": "Cassius Dio",
         "category": ANCIENT,
-        "translation": "Earnest Cary (Loeb, 1914-1927)",
+        "translation": "Earnest Cary (Loeb, 1914-1927) / Perseus Greek (books 49, 53)",
         "urls": {
             "book37": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/37*.html",
             "book49": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A2008.01.0593%3Abook%3D49%3Achapter%3D22",
@@ -337,6 +338,7 @@ SOURCES = {
             "book65": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/65*.html",
             "book66": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Cassius_Dio/66*.html",
         },
+        "note": "book49 and book53 fetch single-chapter Perseus Greek pages (49.22 and 53.16).",
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             15: [r"Berenice was at the very height of her power"],
@@ -361,6 +363,7 @@ SOURCES = {
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234",
         },
+        "note": "book16 fetches the single-chapter Perseus page for 16.25.",
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             2: [r"capture of Corinth"],
@@ -1339,7 +1342,7 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             "1.1--3": [r"custodian of the Appian Way", r"Drusilla translated"],
-            1: [r"custodian of the Appian Way", r"Drusilla translated"],
+            "1": [r"custodian of the Appian Way", r"Drusilla translated"],
         },
     },
 
@@ -2189,7 +2192,7 @@ SOURCES = {
         "category": PATRISTIC,
         "translation": "S. Thelwall (ANF Vol. 3, 1885)",
         "urls": {
-            "full": "https://www.newadvent.org/fathers/0321.htm",
+            "full": "https://www.earlychristianwritings.com/text/tertullian21.html",
         },
         "section_pattern": r"Chapter\s+(\d+)",
         "passage_hints": {
