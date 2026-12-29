@@ -886,20 +886,31 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
         hints_only=True,
     ) == ""
 
-    assert "CALLISTHENES" in search_passage_in_text(
-        "4.10.5 X. Dispute between Callisthenes 223\n"
-        "CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.",
+    arrian_body = search_passage_in_text(
+        "CHAPTER X. Dispute between Callisthenes 223\n"
+        "5. TOC decoy entry\n"
+        + "table of contents filler\n" * 15
+        + "CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.",
         "4.10.5--4.12.5",
         "arrian:anabasis",
         hints_only=False,
     )
-    assert "Φαρνάχου" in search_passage_in_text(
-        "771 unrelated line\n711] Pharnaces I rex Ponti et Nysa regina. 529\n"
-        "ἐπειδὴ τῶν προγόνων τίοῦ | βασιλέως Φαρνάχουδ φίλων] ὑπαρ-",
+    assert "CALLISTHENES" in arrian_body
+    assert "TOC decoy entry" not in arrian_body
+
+    ogis_771 = search_passage_in_text(
+        "771 unrelated decoy line\n"
+        + "commentary filler line\n" * 15
+        + "711] Pharnaces I rex Ponti et Nysa regina. 529\n"
+        + "page header filler line\n" * 15
+        + "ἐπειδὴ τῶν προγόνων τίοῦ | βασιλέως Φαρνάχουδ φίλων] ὑπαρ-",
         "771",
         "dittenberger:ogis",
         hints_only=False,
     )
+    assert "Φαρνάχου" in ogis_771
+    assert "unrelated decoy line" not in ogis_771
+    assert "Pharnaces I rex Ponti" not in ogis_771
     athenaeus_hymn = search_passage_in_text(
         "[253]\nThey consecrated temples to Leaena Aphrodite\n"
         + "flattery filler line\n" * 15
