@@ -605,4 +605,3 @@ def test_script_with_body_file_verifies_declared_cross_file_moves_end_to_end(
     )
     assert mixed_res.returncode == 0
     assert "1 moved verbatim across files and 1 quoted in the PR body." in mixed_res.stdout
-
