@@ -1989,3 +1989,235 @@ def test_plato_republic_342e_345d_and_473c_d_locates_shepherd_and_philosopher_ki
     verify_citations.verify_citation(unhinted)
     assert unhinted.status == "NOT_FOUND"
     assert "shepherd is concerned only with the good of his subjects" not in unhinted.snippet
+
+
+def test_paragraph_range_pages_scope_trypho_and_ccc_and_reject_uncovered_numbers(
+    tmp_path, monkeypatch
+):
+    """Sources with first_and_last_paragraph_by_page (justinmartyr:trypho and
+    ccc) must restrict lookup to pages whose registered range overlaps the
+    cited chapter or paragraph instead of scanning earlier pages alphabetically."""
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "justinmartyr:trypho",
+        {
+            "chapters48_54.txt": "Chapter 49.\n100. Footnote decoy in chapters 48-54.\n",
+            "chapters55_68.txt": "Chapter 55. Opening of chapters 55-68.\n",
+            "full.txt": "Chapter 100. Target chapter 100 text.\n",
+        },
+        category="patristic",
+    )
+    assert [
+        f.name for f in find_source_files("justinmartyr:trypho", ref=normalize_ref("100"))
+    ] == ["full.txt"]
+    assert [
+        f.name for f in find_source_files("justinmartyr:trypho", ref=normalize_ref("49.3"))
+    ] == ["chapters48_54.txt"]
+    assert [
+        f.name for f in find_source_files("justinmartyr:trypho", ref=normalize_ref("Chapter 49"))
+    ] == ["chapters48_54.txt"]
+    assert [
+        f.name for f in find_source_files("justinmartyr:trypho", ref=normalize_ref("54--55"))
+    ] == ["chapters48_54.txt", "chapters55_68.txt"]
+    assert find_source_files("justinmartyr:trypho", ref=normalize_ref("20")) == []
+    assert [
+        f.name for f in find_source_files("justinmartyr:trypho", ref=normalize_ref("Preface 1"))
+    ] == ["chapters48_54.txt", "chapters55_68.txt", "full.txt"]
+    assert [
+        f.name for f in find_source_files("justinmartyr:trypho", ref=None)
+    ] == ["chapters48_54.txt", "chapters55_68.txt", "full.txt"]
+
+    trypho = verify_citations.Citation(
+        file="chapter3.tex", line_num=747, key="justinmartyr:trypho", passage="100", context=""
+    )
+    verify_citations.verify_citation(trypho)
+    assert trypho.status == "LOCATED"
+    assert trypho.snippet.startswith("[full.txt]")
+    assert "Target chapter 100 text." in trypho.snippet
+    assert "Footnote decoy" not in trypho.snippet
+
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "ccc",
+        {
+            "judgment.txt": "679. Christ is Lord of eternal life.\n77. Footnote decoy on judgment page.\n",
+            "orders.txt": "1554. Target orders paragraph.\n",
+            "tradition.txt": "77. Target tradition paragraph.\n",
+        },
+        category="modern",
+    )
+    assert [f.name for f in find_source_files("ccc", ref=normalize_ref("77"))] == ["tradition.txt"]
+    assert [f.name for f in find_source_files("ccc", ref=normalize_ref("1554"))] == ["orders.txt"]
+    assert find_source_files("ccc", ref=normalize_ref("999")) == []
+
+    ccc_cit = verify_citations.Citation(
+        file="chapter6.tex", line_num=888, key="ccc", passage="77", context=""
+    )
+    verify_citations.verify_citation(ccc_cit)
+    assert ccc_cit.status == "LOCATED"
+    assert ccc_cit.snippet.startswith("[tradition.txt]")
+    assert "Target tradition paragraph." in ccc_cit.snippet
+    assert "Footnote decoy" not in ccc_cit.snippet
+
+
+def test_single_unit_files_scope_chapters_letters_epistles_orations_and_homilies(
+    tmp_path, monkeypatch
+):
+    """Single-unit-keyed files (chapterN, letterN, epN, orationN, homilyN) must
+    restrict to the cited unit plus any general files so an alphabetically
+    earlier unit never shadows the cited passage."""
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "plutarch:antony",
+        {
+            "chapter36.txt": "36.\n[2]\nWrong chapter 36 section 2.\n",
+            "chapter61.txt": "61.\n[2]\nTarget chapter 61 section 2.\n",
+        },
+        category="ancient",
+    )
+    assert [
+        f.name for f in find_source_files("plutarch:antony", ref=normalize_ref("61.2"))
+    ] == ["chapter61.txt"]
+    assert find_source_files("plutarch:antony", ref=normalize_ref("66")) == []
+
+    antony = verify_citations.Citation(
+        file="chapter2.tex", line_num=48, key="plutarch:antony", passage="61.2", context=""
+    )
+    verify_citations.verify_citation(antony)
+    assert antony.status == "LOCATED"
+    assert antony.snippet.startswith("[chapter61.txt]")
+    assert "Target chapter 61 section 2." in antony.snippet
+    assert "Wrong chapter 36" not in antony.snippet
+
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "clement:exhortation",
+        {
+            "chapter1.txt": "Chapter 1\n1. Wrong chapter one text.\n",
+            "chapter10.txt": "Chapter 10\n1. Target chapter ten text.\n",
+            "chapter12.txt": "Chapter 12\nTarget chapter twelve text.\n",
+        },
+        category="patristic",
+    )
+    assert [
+        f.name for f in find_source_files("clement:exhortation", ref=normalize_ref("10.1"))
+    ] == ["chapter10.txt"]
+    assert [
+        f.name for f in find_source_files("clement:exhortation", ref=normalize_ref("Chapter 12"))
+    ] == ["chapter12.txt"]
+    assert find_source_files("clement:exhortation", ref=normalize_ref("Chapter 7")) == []
+
+    clement = verify_citations.Citation(
+        file="chapter6.tex", line_num=847, key="clement:exhortation", passage="10.1", context=""
+    )
+    verify_citations.verify_citation(clement)
+    assert clement.status == "LOCATED"
+    assert clement.snippet.startswith("[chapter10.txt]")
+    assert "Target chapter ten text." in clement.snippet
+
+    seneca_entry = dict(verify_citations.SOURCES["seneca:epistles"])
+    seneca_entry["passage_hints"] = {}
+    monkeypatch.setitem(verify_citations.SOURCES, "seneca:epistles", seneca_entry)
+    write_pages(tmp_path, monkeypatch, "seneca:epistles", SENECA_LETTERS, category="ancient")
+    assert [
+        f.name for f in find_source_files("seneca:epistles", ref=normalize_ref("90.14"))
+    ] == ["letter90.txt", "full.txt"]
+    assert [
+        f.name for f in find_source_files("seneca:epistles", ref=normalize_ref("Epistle 90"))
+    ] == ["letter90.txt", "full.txt"]
+    assert [
+        f.name for f in find_source_files("seneca:epistles", ref=normalize_ref("101.14"))
+    ] == ["full.txt"]
+    assert [
+        f.name for f in find_source_files("seneca:epistles", ref=normalize_ref("Preface 1"))
+    ] == ["full.txt", "letter90.txt"]
+
+    seneca_90 = verify_citations.Citation(
+        file="chapter1.tex", line_num=244, key="seneca:epistles", passage="90.14", context=""
+    )
+    verify_citations.verify_citation(seneca_90)
+    assert seneca_90.status == "LOCATED"
+    assert seneca_90.snippet.startswith("[letter90.txt]")
+    assert "hollow of his hand" in seneca_90.snippet
+
+    for key, category, filename, hit_passages, miss_passage in (
+        ("cyprian:epistles", "patristic", "ep67.txt", ("67.4--5", "67", "Epistle 67"), "55.4"),
+        ("gregorynazianzus:orations", "patristic", "oration18.txt", ("18.5", "Oration 18"), "21.5"),
+        ("chrysostom:hommatt", "patristic", "homily19.txt", ("Homily 19", "19.4"), "Homily 5"),
+        ("jerome:epistulae", "patristic", "letter127.txt", ("127.5", "Letter 127"), "22.5"),
+    ):
+        write_pages(tmp_path, monkeypatch, key, {filename: "placeholder\n"}, category=category)
+        for hit in hit_passages:
+            assert [f.name for f in find_source_files(key, ref=normalize_ref(hit))] == [filename]
+        assert find_source_files(key, ref=normalize_ref(miss_passage)) == []
+
+
+def test_chapter_split_book_files_and_keyword_book_refs_scope_to_target_file(
+    tmp_path, monkeypatch
+):
+    """bookNchC files (strabo:geography) must narrow on both book and chapter,
+    and 'Book N' keyword citations (eusebius:he) must scope to bookN.txt."""
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "strabo:geography",
+        {
+            "book16ch1.txt": "4. Wrong chapter 1 Assyria text.\n",
+            "book16ch2.txt": "4. Target chapter 2 Syria text.\n",
+            "book17ch1a.txt": "1. Alexandria part A.\n",
+            "book17ch1b.txt": "6. Alexandria part B.\n",
+        },
+        category="ancient",
+    )
+    assert [
+        f.name for f in find_source_files("strabo:geography", ref=normalize_ref("16.2.4"))
+    ] == ["book16ch2.txt"]
+    assert [
+        f.name for f in find_source_files("strabo:geography", ref=normalize_ref("17.1.6"))
+    ] == ["book17ch1a.txt", "book17ch1b.txt"]
+    assert find_source_files("strabo:geography", ref=normalize_ref("16.3.1")) == []
+
+    strabo = verify_citations.Citation(
+        file="chapter6.tex", line_num=798, key="strabo:geography", passage="16.2.4", context=""
+    )
+    verify_citations.verify_citation(strabo)
+    assert strabo.status == "LOCATED"
+    assert strabo.snippet.startswith("[book16ch2.txt]")
+    assert "Target chapter 2 Syria text." in strabo.snippet
+    assert "Assyria" not in strabo.snippet
+
+    write_pages(
+        tmp_path,
+        monkeypatch,
+        "eusebius:he",
+        {
+            "book1.txt": "Book I\nIntroduction 1\nWrong book 1 introduction.\n",
+            "book5.txt": "Book V\nIntroduction 1\nTarget book 5 introduction.\n",
+            "full.txt": "General fallback text.\n",
+        },
+        category="patristic",
+    )
+    assert [
+        f.name
+        for f in find_source_files("eusebius:he", ref=normalize_ref("Book 5, Introduction 1"))
+    ] == ["book5.txt", "full.txt"]
+    assert [
+        f.name for f in find_source_files("eusebius:he", ref=normalize_ref("5.1.3"))
+    ] == ["book5.txt", "full.txt"]
+
+    eusebius = verify_citations.Citation(
+        file="chapter5.tex",
+        line_num=311,
+        key="eusebius:he",
+        passage="Book 5, Introduction 1",
+        context="",
+    )
+    verify_citations.verify_citation(eusebius)
+    assert eusebius.status == "LOCATED"
+    assert eusebius.snippet.startswith("[book5.txt]")
+    assert "Target book 5 introduction." in eusebius.snippet
+    assert "Wrong book 1" not in eusebius.snippet

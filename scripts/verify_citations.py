@@ -152,14 +152,62 @@ def part_page(keyword):
     return re.compile(rf"{re.escape(name)}(?:_\d+)?")
 
 
+_PARAGRAPH_RANGE_KEYWORDS = frozenset({"chapter", "ch", "paragraph", "para", "section", "sec"})
+_SINGLE_UNIT_KEYWORDS = {
+    "chapter": frozenset({"chapter", "ch"}),
+    "letter": frozenset({"letter", "epistle", "ep"}),
+    "ep": frozenset({"ep", "epistle", "letter"}),
+    "oration": frozenset({"oration", "or"}),
+    "homily": frozenset({"homily", "hom"}),
+}
+
+
+def _ref_unit_range(ref, allowed_keywords=None):
+    """Return the (start, end) top-level unit range named by ref, or None.
+
+    A dotted or colon reference ("61.2", "49:3") targets its leading unit; a
+    bare numeric reference ("100", "100--107") targets section..section_end;
+    and a keyword reference ("Chapter 12", "Epistle 67") targets number when
+    allowed_keywords is None or contains keyword.lower().
+    """
+    if not ref:
+        return None
+    if ref.get("book") is not None:
+        return ref["book"], ref["book"]
+    if ref.get("chapter") is not None:
+        return ref["chapter"], ref["chapter"]
+    if ref.get("section") is not None:
+        start = ref["section"]
+        return start, ref.get("section_end", start)
+    keyword = ref.get("keyword")
+    number = ref.get("number")
+    if keyword and number is not None:
+        if allowed_keywords is None or keyword.lower() in allowed_keywords:
+            return number, number
+    return None
+
+
+def _single_unit_prefix(source_info, files):
+    """Return the single-unit filename prefix ('chapter', 'letter', 'ep',
+    'oration', or 'homily') used by a source's registered URLs or files, or None."""
+    names = list(source_info.get("urls", {})) + [f.stem for f in files]
+    for prefix in _SINGLE_UNIT_KEYWORDS:
+        pattern = re.compile(rf"{prefix}\d+(?![\d_])")
+        if any(pattern.match(name) for name in names):
+            return prefix
+    return None
+
+
 def find_source_files(key, ref=None):
     """Find all downloaded text files for a given bib key.
 
     When ref names a registered part of the work (keyword "Nero" and the
     registry's "nero" page), only that part's files and general files are
-    returned. When ref includes a book number, prioritize the matching book
-    file (e.g., book5.txt first when ref has book=5) to avoid wrong-file
-    matches.
+    returned. Sources with first_and_last_paragraph_by_page restrict lookup to
+    pages overlapping the cited unit range. Single-unit-keyed sources
+    (chapterN, letterN, epN, orationN, homilyN) and book-keyed sources (bookN
+    and bookNchC, via numeric refs or "Book N" keywords) restrict lookup to
+    matching files plus general files to avoid wrong-file matches.
     """
     source_info = SOURCES.get(key)
     if not source_info:
@@ -190,12 +238,61 @@ def find_source_files(key, ref=None):
             general = [f for f in files if f.stem not in parts]
             return named + general
 
+    page_ranges = source_info.get("first_and_last_paragraph_by_page")
+    if ref and page_ranges:
+        unit_range = _ref_unit_range(ref, allowed_keywords=_PARAGRAPH_RANGE_KEYWORDS)
+        if unit_range is not None:
+            start, end = unit_range
+            matching_pages = {
+                page
+                for page, (low, high) in page_ranges.items()
+                if low <= end and start <= high
+            }
+            matching = [f for f in files if f.stem in matching_pages]
+            general = [f for f in files if f.stem not in page_ranges]
+            return matching + general
+
+    unit_prefix = _single_unit_prefix(source_info, files) if ref else None
+    if unit_prefix:
+        unit_re = re.compile(rf"{unit_prefix}(\d+)(?![\d_])")
+        unit_range = _ref_unit_range(ref, allowed_keywords=_SINGLE_UNIT_KEYWORDS[unit_prefix])
+        general = [f for f in files if not unit_re.match(f.stem)]
+        if unit_range is not None:
+            start, end = unit_range
+            matching = [
+                f
+                for f in files
+                if (m := unit_re.match(f.stem)) and start <= int(m.group(1)) <= end
+            ]
+            return matching + general
+        unit_files = [f for f in files if f not in general]
+        return general + unit_files
+
     # Restrict to the book file matching the reference, plus general files.
     # A file for a different book can only present the wrong passage: a
     # [497] marker in book3.txt located a josephus:war 2.497--507 citation.
-    if ref and ref.get("book"):
-        book_num = ref["book"]
-        matching = [f for f in files if re.match(rf"book{book_num}(?!\d)", f.name)]
+    book_num = None
+    if ref:
+        if ref.get("book") is not None:
+            book_num = ref["book"]
+        elif keyword and keyword.lower() == "book" and ref.get("number") is not None:
+            book_num = ref["number"]
+    if book_num is not None:
+        book_chapter = ref.get("chapter")
+        names = list(source_info.get("urls", {})) + [f.stem for f in files]
+        has_book_chapters = bool(
+            book_chapter is not None
+            and any(re.match(rf"book{book_num}ch\d+", name) for name in names)
+        )
+        if has_book_chapters:
+            matching = [
+                f
+                for f in files
+                if re.match(rf"book{book_num}ch{book_chapter}(?!\d)", f.stem)
+                or re.match(rf"book{book_num}(?!\d|ch\d)", f.stem)
+            ]
+        else:
+            matching = [f for f in files if re.match(rf"book{book_num}(?!\d)", f.name)]
         general = [f for f in files if not re.match(r"book\d+", f.name)]
         return matching + general
 
