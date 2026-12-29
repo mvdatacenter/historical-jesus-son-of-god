@@ -931,12 +931,12 @@ SOURCES = {
         "passage_hints": {
             55: [r"ἔδοξε Τελμησσέων"],
             90: [r"Βασιλεύοντος τοῦ νέου.*παραλαβόντος τὴν βασιλείαν"],
-            233: [r"233\]\s*Antiochia Persidis"],
+            233: [r"Νιχάτορος καὶ Ἀντιόχου"],
             339: [r"339\s+Tabula marmorea,\s*inventa Sesti"],
             458: [r"εὐανγελ"],
             472: [r"472\s+Magna basis marmoris"],
-            556: [r"556\]\s*Legatio Lyciorum Romam"],
-            771: [r"Pharnaces I rex Ponti et Nysa regina"],
+            556: [r"διὰ προγόνων ὑπάρχοντα.*λυχιαρχήσαντα"],
+            771: [r"ἐπειδὴ τῶν προγόνων.*βασιλέως Φαρνάχου"],
         },
     },
 
@@ -1036,7 +1036,10 @@ SOURCES = {
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             34: [r"three empty cauldrons", r"Theopompus of Chios relates"],
-            "6.253d--f": [r"^\s*\[253\]\s*$"],
+            "6.253d--f": [
+                r"has given the very ithyphallic hymn",
+                r"Behold the greatest of the gods and dearest",
+            ],
             253: [r"^\s*\[253\]\s*$"],
         },
     },

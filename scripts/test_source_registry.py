@@ -47,6 +47,13 @@ def test_every_cited_key_has_a_registry_entry():
 
 CITE_PASSAGE_PATTERN = re.compile(r"\\cite\[([^\]]+)\]\{([^}]+)\}")
 BOOK_PREFIX_PATTERN = re.compile(r"^(\d+)\.")
+PARAGRAPH_PATTERN = re.compile(r"^(\d+)(?:\s*-{1,2}\s*(\d+))?$")
+DOTTED_UNIT_RANGE_PATTERN = re.compile(r"^(\d+)\.[^\s-]+\s*-{1,2}\s*(\d+)\.")
+UNIT_LABEL_PATTERN = re.compile(
+    r"^(?:Chapter|Ch\.?|Epistle|Ep\.?|Oration|Or\.?|Letter|Homily)\s+"
+    r"(\d+)(?:\s*-{1,2}\s*(\d+))?(?:\.\S*|\b)",
+    re.IGNORECASE,
+)
 
 
 def cite_passages(tex_files=None):
@@ -73,34 +80,88 @@ def book_numbered_cites(tex_files=None):
     return cites
 
 
-def uncovered_book_or_chapter_cites(tex_files=None, sources=SOURCES):
-    """Return (key, num) pairs where a numbered cite like [37.18] or [36.2]
-    lacks a covering bookN or chapterN URL in a book- or chapter-keyed entry."""
-    uncovered = []
-    for key, num in sorted(book_numbered_cites(tex_files)):
+def _expand_unit_range(first, last):
+    if last is None or last == first:
+        return [first]
+    if first < last and last - first <= 500:
+        return list(range(first, last + 1))
+    return [first, last]
+
+
+def _unit_numbers_in_passage(passage):
+    """Extract unit numbers from a passage citing a chapter-, epistle-,
+    oration-, letter-, or homily-keyed source (e.g. '36', '36.2', '10--12',
+    '67.4--5', 'Chapter 12', 'Epistle 67')."""
+    text = passage.replace("~", " ").strip()
+    dotted_range = DOTTED_UNIT_RANGE_PATTERN.match(text)
+    if dotted_range:
+        return _expand_unit_range(int(dotted_range.group(1)), int(dotted_range.group(2)))
+    book_match = BOOK_PREFIX_PATTERN.match(text)
+    if book_match:
+        return [int(book_match.group(1))]
+    bare_match = PARAGRAPH_PATTERN.match(text)
+    if bare_match:
+        first = int(bare_match.group(1))
+        last = int(bare_match.group(2)) if bare_match.group(2) else None
+        return _expand_unit_range(first, last)
+    label_match = UNIT_LABEL_PATTERN.match(text)
+    if label_match:
+        first = int(label_match.group(1))
+        last = int(label_match.group(2)) if label_match.group(2) else None
+        return _expand_unit_range(first, last)
+    return []
+
+
+def _single_unit_url_prefix(urls):
+    """Return the shared prefix when every URL key names a single numbered
+    chapter, epistle, oration, letter, or homily with no full-text fallback."""
+    if not urls or "full" in urls:
+        return None
+    matched = set()
+    for url_key in urls:
+        match = re.match(r"^(chapter|ep|oration|letter|homily)\d", url_key)
+        if not match:
+            return None
+        matched.add(match.group(1))
+    return next(iter(matched)) if len(matched) == 1 else None
+
+
+def uncovered_numbered_url_cites(tex_files=None, sources=SOURCES):
+    """Return sorted (key, num) pairs where a book-numbered cite lacks a bookN
+    URL, or a cite into a chapter/epistle/oration/letter/homily-keyed entry
+    (dotted, bare, range, or labelled) lacks its covering numbered URL."""
+    uncovered = set()
+    for key, num in book_numbered_cites(tex_files):
         source = sources.get(key)
         if not source:
             continue
         urls = source.get("urls", {})
         book_keys = [k for k in urls if re.match(r"book\d", k)]
-        if book_keys:
-            if not any(re.match(rf"book{num}(\D|$)", k) for k in book_keys):
-                uncovered.append((key, num))
+        if book_keys and not any(re.match(rf"book{num}(\D|$)", k) for k in book_keys):
+            uncovered.add((key, num))
+
+    for key, passage, _ in cite_passages(tex_files):
+        source = sources.get(key)
+        if not source:
             continue
-        chapter_keys = [k for k in urls if re.match(r"chapter\d", k)]
-        if chapter_keys and not any(re.match(rf"chapter{num}(\D|$)", k) for k in chapter_keys):
-            uncovered.append((key, num))
-    return uncovered
+        urls = source.get("urls", {})
+        prefix = _single_unit_url_prefix(urls)
+        if not prefix:
+            continue
+        for num in _unit_numbers_in_passage(passage):
+            if not any(re.match(rf"{prefix}{num}(\D|$)", k) for k in urls):
+                uncovered.add((key, num))
+    return sorted(uncovered)
 
 
 def test_every_book_numbered_cite_has_a_covering_book_url():
-    """A cite like [37.18] into a source whose URLs are book- or chapter-keyed
-    needs a URL covering that book or chapter (book37, book16ch2, chapter36).
-    Without one the locator falls back to other files and can present a
-    same-numbered section from the wrong book or chapter as LOCATED."""
-    uncovered = uncovered_book_or_chapter_cites()
+    """A cite into a source whose URLs are keyed by book, chapter, epistle,
+    oration, letter, or homily (book37, book16ch2, chapter36, ep67, oration18)
+    needs a URL covering that unit. Without one the locator falls back to other
+    files and can present a same-numbered section from the wrong unit as LOCATED."""
+    uncovered = uncovered_numbered_url_cites()
     assert uncovered == [], (
-        f"Book- or chapter-numbered cites without a covering registry URL: {uncovered}"
+        f"Numbered cites without a covering registry URL: {uncovered}"
     )
 
 
@@ -185,9 +246,6 @@ def test_a_cited_part_without_its_page_is_reported(tmp_path):
     )
 
     assert unpaged_part_cites([sample], sources) == [("suetonius:caesars", "Galba 5", "sample.tex:1")]
-
-
-PARAGRAPH_PATTERN = re.compile(r"^(\d+)(?:\s*-{1,2}\s*(\d+))?$")
 
 
 def paragraph_cites(tex_files=None, sources=SOURCES):
@@ -630,25 +688,27 @@ def test_eleven_new_primary_works_exist_in_bibliography_and_registry():
 
 
 def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path):
-    """Verify the nine URL-expanded entries and two new book-numbered entries
-    (justin:epitome, ovid:metamorphoses) satisfy book/chapter URL, named-part,
-    and Trypho 48--88 page checks, while still reporting uncovered URLs,
-    chapters, and unpaged lives."""
+    """Verify the nine URL-expanded entries and four new unit-keyed entries
+    (justin:epitome, ovid:metamorphoses, cyprian:epistles,
+    gregorynazianzus:orations) satisfy numbered-URL, named-part, and Trypho
+    48--88 page checks, while still reporting uncovered dotted, bare, range,
+    epistle, oration, and unpaged-life citations."""
     sample = tmp_path / "sample.tex"
     sample.write_text(
         "\n".join([
             r"Pyrrhus healed with his toe \cite[7.20]{pliny:nh}.",
             r"Plutarch on Pyrrhus \cite[Pyrrhus 3.4--5]{plutarch:lives}, Cleomenes \cite[Cleomenes 39]{plutarch:lives}, and Artaxerxes \cite[Artaxerxes 3]{plutarch:lives}.",
-            r"Antony executed Antigonus \cite[36.2]{plutarch:antony} and \cite[49.22.6]{cassiusdio:romanhistory}.",
+            r"Antony executed Antigonus \cite[36.2]{plutarch:antony}, \cite[36]{plutarch:antony}, and \cite[49.22.6]{cassiusdio:romanhistory}.",
             r"Augustus \cite[53.16]{cassiusdio:romanhistory}, Attalus \cite[16.25]{polybius:histories}, and Demetrius \cite[6.253d--f]{athenaeus:deipnosophistae}.",
             r"Hecataeus \cite[40.3]{diodorus:library} and Parthian Magi \cite[11.9.3]{strabo:geography}.",
             r"Justin on Elijah \cite[49]{justinmartyr:trypho}, theophanies \cite[60]{justinmartyr:trypho}, and the Septuagint \cite[71--73]{justinmartyr:trypho}.",
             r"Mithridates comet \cite[37.2]{justin:epitome} and Philemon \cite[8.616--724]{ovid:metamorphoses}.",
+            r"Cyprian \cite[67]{cyprian:epistles}, \cite[67.4--5]{cyprian:epistles}, \cite[Epistle 67]{cyprian:epistles}, and Gregory \cite[18.5]{gregorynazianzus:orations}, \cite[Oration 18]{gregorynazianzus:orations}.",
         ]) + "\n",
         encoding="utf-8",
     )
 
-    assert uncovered_book_or_chapter_cites([sample]) == []
+    assert uncovered_numbered_url_cites([sample]) == []
     assert unpaged_part_cites([sample]) == []
     assert uncovered_paragraph_cites(paragraph_cites([sample])) == []
 
@@ -657,11 +717,21 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
         "\n".join([
             r"Covered life \cite[Pyrrhus 3.4--5]{plutarch:lives} beside unpaged \cite[Galba 5]{plutarch:lives}.",
             r"Boundary before Trypho 48--54 \cite[47]{justinmartyr:trypho}.",
-            r"Uncovered Antony chapter \cite[10.1]{plutarch:antony}.",
+            r"Uncovered Antony chapters \cite[10.1--11.2]{plutarch:antony}, \cite[12--13]{plutarch:antony}, \cite[14]{plutarch:antony}, and \cite[Chapter 15]{plutarch:antony}.",
+            r"Uncovered epistle \cite[68]{cyprian:epistles} and oration \cite[19.2]{gregorynazianzus:orations}.",
         ]) + "\n",
         encoding="utf-8",
     )
-    assert uncovered_book_or_chapter_cites([missing]) == [("plutarch:antony", 10)]
+    assert uncovered_numbered_url_cites([missing]) == [
+        ("cyprian:epistles", 68),
+        ("gregorynazianzus:orations", 19),
+        ("plutarch:antony", 10),
+        ("plutarch:antony", 11),
+        ("plutarch:antony", 12),
+        ("plutarch:antony", 13),
+        ("plutarch:antony", 14),
+        ("plutarch:antony", 15),
+    ]
     assert unpaged_part_cites([missing]) == [("plutarch:lives", "Galba 5", "missing.tex:1")]
     assert uncovered_paragraph_cites(paragraph_cites([missing])) == [
         ("justinmartyr:trypho", "47", "missing.tex:2"),
@@ -670,8 +740,8 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
 
 def test_added_and_expanded_passage_hints_locate_target_excerpts():
     """Verify all 44 new and expanded passage_hints keys match their downloaded
-    line shapes, preempt TOC or OCR decoys with hints_only=False, and keep
-    Seneca's Chapter 1 hint from hijacking later N.1 citations."""
+    line shapes, preempt TOC, header, or 253a decoys with hints_only=False, and
+    keep Seneca's Chapter 1 hint from hijacking later N.1 citations."""
     cases = [
         ("arrian:anabasis", "4.10.5--4.12.5", "X. Dispute between Callisthenes 223\nCALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.", "CALLISTHENES"),
         ("arrian:anabasis", "4.10--12", "X. Dispute between Callisthenes 223\nCALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.", "CALLISTHENES"),
@@ -710,12 +780,20 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
         ("plato:republic", "361", "the just man will be scourged, racked, bound, and at last be crucified", "scourged"),
         ("dittenberger:ogis", "55", "55] Ptolemaeus III Euergetes\nἐκκλησίας κυρίας γενομένης ἔδοξε Τελμησσέων τῆι πόλει", "Τελμησσέων"),
         ("dittenberger:ogis", "90", "90] Ptolemaei V monumentum Rosettanum. 141\nΒασιλεύοντος τοῦ νέου: καὶ παραλαβόντος τὴν βασιλείαν παρὰ", "βασιλείαν"),
-        ("dittenberger:ogis", "233", "233] Antiochia Persidis. 381", "Antiochia Persidis"),
+        ("dittenberger:ogis", "233", "233] Antiochia Persidis. 381\nΝιχάτορος καὶ Ἀντιόχου | Σωτῆρος xal ᾿Αντιόχου Θεοῦ", "Νιχάτορος"),
         ("dittenberger:ogis", "339", "339 Tabula marmorea, inventa Sesti", "Sesti"),
         ("dittenberger:ogis", "472", "472 Magna basis marmoris candidi", "Magna basis"),
-        ("dittenberger:ogis", "556", "556] Legatio Lyciorum Romam de libertate. 235", "Legatio Lyciorum"),
-        ("dittenberger:ogis", "771", "711] Pharnaces I rex Ponti et Nysa regina. 529", "Pharnaces"),
-        ("athenaeus:deipnosophistae", "6.253d--f", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
+        ("dittenberger:ogis", "556", "556] Legatio Lyciorum Romam de libertate. 235\n------oy! διὰ προγόνων ὑπάρχοντα, | λυχιαρχήσαντα 32 τοῦ ἔϑ-", "λυχιαρχήσαντα"),
+        ("dittenberger:ogis", "771", "711] Pharnaces I rex Ponti et Nysa regina. 529\nἐπειδὴ τῶν προγόνων τίοῦ | βασιλέως Φαρνάχουδ φίλων] ὑπαρ-", "Φαρνάχου"),
+        (
+            "athenaeus:deipnosophistae",
+            "6.253d--f",
+            "[253]\nThey consecrated temples to Leaena Aphrodite\n"
+            + "filler line\n" * 10
+            + ", in the twenty-second book of his Histories, has given the very ithyphallic hymn which they addressed to him -\n"
+            "Behold the greatest of the gods and dearest",
+            "ithyphallic hymn",
+        ),
         ("athenaeus:deipnosophistae", "253", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
     ]
     assert len(cases) == 44
@@ -743,12 +821,24 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
         "arrian:anabasis",
         hints_only=False,
     )
-    assert "Pharnaces" in search_passage_in_text(
-        "771 unrelated line\n711] Pharnaces I rex Ponti et Nysa regina. 529",
+    assert "Φαρνάχου" in search_passage_in_text(
+        "771 unrelated line\n711] Pharnaces I rex Ponti et Nysa regina. 529\n"
+        "ἐπειδὴ τῶν προγόνων τίοῦ | βασιλέως Φαρνάχουδ φίλων] ὑπαρ-",
         "771",
         "dittenberger:ogis",
         hints_only=False,
     )
+    athenaeus_hymn = search_passage_in_text(
+        "[253]\nThey consecrated temples to Leaena Aphrodite\n"
+        + "flattery filler line\n" * 15
+        + ", in the twenty-second book of his Histories, has given the very ithyphallic hymn which they addressed to him -\n"
+        "Behold the greatest of the gods and dearest",
+        "6.253d--f",
+        "athenaeus:deipnosophistae",
+        hints_only=False,
+    )
+    assert "ithyphallic hymn" in athenaeus_hymn
+    assert "Leaena Aphrodite" not in athenaeus_hymn
     seneca_ch8 = search_passage_in_text(
         "He is the custodian of the Appian Way; by that route Augustus went."
         + "\nchapter body" * 15
