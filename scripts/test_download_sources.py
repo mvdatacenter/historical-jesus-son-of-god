@@ -337,6 +337,3 @@ def test_download_url_cleans_sefaria_json_and_rejects_error_payload(tmp_path, mo
     err_dest = tmp_path / "invalid.txt"
     assert download_url(FakeSefariaError.url, err_dest) is False
     assert not err_dest.exists()
-
-
-

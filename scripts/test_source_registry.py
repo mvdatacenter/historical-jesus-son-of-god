@@ -1115,4 +1115,3 @@ def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
     )
     assert "φυτουργοὺς" in gadatas_rebuke
     assert "Unrelated introductory" not in gadatas_rebuke
-
