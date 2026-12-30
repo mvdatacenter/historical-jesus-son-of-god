@@ -248,7 +248,7 @@ def test_script_reports_a_removal_from_a_real_repository(tmp_path) -> None:
     chapter = repo / "chapter2.tex"
     chapter.write_text("The guard carried myrrh.\nGold belongs to the treasury.\n")
     _git(repo, "add", "chapter2.tex")
-    _git(repo, "commit", "-qm", "base")
+    _git(repo, "commit", "-qm", "chore: base")
     base = _git(repo, "rev-parse", "HEAD")
 
     # Net-positive rework: one line removed, two added, so the diffstat grows.
@@ -258,7 +258,7 @@ def test_script_reports_a_removal_from_a_real_repository(tmp_path) -> None:
         "Myrrh anoints the king.\n"
     )
     _git(repo, "add", "chapter2.tex")
-    _git(repo, "commit", "-qm", "rework")
+    _git(repo, "commit", "-qm", "chore: rework")
 
     result = subprocess.run(
         [sys.executable, str(SCRIPT), base],
@@ -318,12 +318,12 @@ def test_script_with_body_file_refuses_only_unquoted_removals(tmp_path) -> None:
         "The king was anointed at Hebron.\n"
     )
     _git(repo, "add", "chapter2.tex")
-    _git(repo, "commit", "-qm", "base")
+    _git(repo, "commit", "-qm", "chore: base")
     base = _git(repo, "rev-parse", "HEAD")
 
     chapter.write_text("Gold belongs to the treasury.\nMyrrh anoints the king.\n")
     _git(repo, "add", "chapter2.tex")
-    _git(repo, "commit", "-qm", "rework")
+    _git(repo, "commit", "-qm", "chore: rework")
 
     partial = tmp_path / "partial.md"
     partial.write_text("Removed: 'The guard carried myrrh.' folded into the myrrh line.\n")

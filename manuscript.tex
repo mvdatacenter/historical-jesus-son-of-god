@@ -13,15 +13,17 @@
 \setmainlanguage{english}
 \setotherlanguage{greek}
 \setotherlanguage{hebrew}
+\setotherlanguage{arabic}
 
 % Build a stable absolute path to the fonts dir (works even when latexmk runs in out/)
 \newcommand*\RepoFontPath{\currfileabsdir fonts/}
 
-% EB Garamond for everything
+% EB Garamond for Latin and Greek, script fonts for Hebrew, Arabic and Coptic
 \defaultfontfeatures{Ligatures=TeX}
 \setmainfont{EB Garamond}
 \newfontfamily\greekfont{EB Garamond}
 \newfontfamily\hebrewfont{SBL_Hbrw.ttf}[Path={\RepoFontPath}, Script=Hebrew]
+\newfontfamily\arabicfont{FreeSerif}[Script=Arabic]
 \newfontfamily\copticfont{FreeSerif}
 \newcommand{\coptic}[1]{{\copticfont #1}}
 \usepackage{unicode-math}

@@ -41,7 +41,7 @@ The question every passage answers is what most probably happened. Logical reaso
 
 None of these is required, all may be combined, and every one is bound by the same rule: the conclusion follows from the premises, or the passage is wrong. A conclusion carried by rhetoric, a source made to say what it does not, a projection printed as a count, or an observation that both readings predict equally is not reasoning in any of these forms, however many citations stand beside it.
 
-A language model writing for this book has a specific failure here, and it is named so that it can be caught. The model treats any information contrary to the current consensus as fringe, and fringe carries poor logical argumentation with it by association, because the writing the model learned the fringe register from argues badly. The result is that the model reasons worst exactly where the book needs it to reason best: the heterodox passage gets the assertion, the non sequitur, the argument from silence, and the source bent to the thesis, while the same model on a consensus subject commits none of them. The book's claims run against the consensus by design, so every passage is exposed to this. The register carries nouns as well as forms: a hypothesis written in the consensus's vocabulary is the consensus hypothesis renamed, and every prediction drawn from it belongs to the wrong reading, so a passage states the book's reading in the book's own terms, naming who its people are, before it draws a prediction from it. The standard is the same for every claim: a claim against the reader's prior needs its reasoning checked harder than one with it, and a passage that reads as advocacy is refused for its reasoning and rewritten with its thesis kept at the strength the evidence gives it.
+A hypothesis written in the consensus's vocabulary is the consensus hypothesis renamed, and every prediction drawn from it belongs to the consensus reading, so a passage states the book's reading in the book's own terms, naming who its people are, before it draws a prediction from it. The standard is the same for every claim: a claim against the reader's prior needs its reasoning checked harder than one with it, and a passage that reads as advocacy is refused for its reasoning and rewritten with its thesis kept at the strength the evidence gives it.
 
 ## Probability Scale (Log-Aware, Numeric Only)
 
@@ -103,15 +103,11 @@ These are not the same and must be distinguished explicitly.
 
 ## Procedural Fix: Analysis Before Prose
 
-When likelihood has not been analyzed, take exactly two actions:
-1. Record the question outside this public repo, marked "likelihood analysis required".
-2. Move on immediately to the next task or section.
+When the likelihood of a claim has not been analyzed, analyze it first, or raise the question with the book's author.
 
 Prose, probability bands, and "uncertain" language all wait until the analysis is complete.
 
-**If likelihood has not been analyzed, record the question outside this public repo and write prose only after the analysis is complete.**
-
-This preserves momentum without laundering ignorance into text.
+This avoids laundering ignorance into text.
 
 ## "We Do Not Know" (After Analysis)
 
@@ -143,15 +139,6 @@ Use the following only when immediately followed by who, where, and when:
 - "The consensus view"
 - "Traditionally understood"
 - "Generally accepted"
-
-## Evidence Filtering Principles
-
-Filter AI output through a discussion:
-1. Ask a broad, bias-aware question.
-2. **Filter:** does this add or detract from reader value?
-3. **Challenge:** what is the strongest counter-argument?
-4. **Rank:** what single piece of evidence is hardest to dismiss?
-5. **Cite:** where exactly does it appear?
 
 ## Purpose of These Rules
 
