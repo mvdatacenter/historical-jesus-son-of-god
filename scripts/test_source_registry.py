@@ -1026,14 +1026,22 @@ def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
         ("dss:1qs", "4:20--21", "And he will sprinkle on him a spirit of truth like waters of cleansing", "waters of cleansing"),
         ("dss:1qs", "5:13--14", "He shall not enter the water to touch the purity of the men of holiness", "touch the purity"),
         ("ieph", "251", "760. C. Iulius Caesar, a. 48. Ephesi.\nϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.", "Iulius Caesar"),
+        ("ieph", "IEph 251", "760. C. Iulius Caesar, a. 48. Ephesi.\nϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.", "Iulius Caesar"),
         ("ieph", "760", "760. C. Iulius Caesar, a. 48. Ephesi.\nϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.", "Iulius Caesar"),
         ("ikpriene", "153", "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs", "Außenarchitravs"),
         ("ikpriene", "157", "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs", "Außenarchitravs"),
+        ("ikpriene", "IK 69 153", "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs", "Außenarchitravs"),
+        ("ikpriene", "IvPriene 157", "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs", "Außenarchitravs"),
         ("ikpriene", "155", "158.  luv.  65.  Zwei  Bruchstücke  von  dem  unteren  Kande  des  Zweifascien-Architravs  vom  Athenaaltar", "Athenaaltar"),
         ("ikpriene", "158b", "158.  luv.  65.  Zwei  Bruchstücke  von  dem  unteren  Kande  des  Zweifascien-Architravs  vom  Athenaaltar", "Athenaaltar"),
         ("ikpriene", "158", "158.  luv.  65.  Zwei  Bruchstücke  von  dem  unteren  Kande  des  Zweifascien-Architravs  vom  Athenaaltar", "Athenaaltar"),
+        ("ikpriene", "IK 69 155", "158.  luv.  65.  Zwei  Bruchstücke  von  dem  unteren  Kande  des  Zweifascien-Architravs  vom  Athenaaltar", "Athenaaltar"),
+        ("ikpriene", "IvPriene 158b", "158.  luv.  65.  Zwei  Bruchstücke  von  dem  unteren  Kande  des  Zweifascien-Architravs  vom  Athenaaltar", "Athenaaltar"),
         ("meiggslewis:ghi", "12", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-\nτάσπεω Γαδάται", "Δαρεῖος"),
+        ("meiggslewis:ghi", "ML 12", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-\nτάσπεω Γαδάται", "Δαρεῖος"),
+        ("meiggslewis:ghi", "ML 12, lines 1--29", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-\nτάσπεω Γαδάται", "Δαρεῖος"),
         ("meiggslewis:ghi", "12, lines 18--29", "ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ\nἱεροὺς ᾿Απόλλωνος", "φυτουργοὺς"),
+        ("meiggslewis:ghi", "ML 12, lines 18--29", "ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ\nἱεροὺς ᾿Απόλλωνος", "φυτουργοὺς"),
         ("meiggslewis:ghi", "115a", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-", "Δαρεῖος"),
         ("meiggslewis:ghi", "115", "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος ὁ Ὑσ-", "Δαρεῖος"),
         ("mishnah", "Bekhorot 8:7", "are calculated using a Tyrian maneh.", "Tyrian maneh"),
@@ -1044,6 +1052,7 @@ def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
         ("tosefta", "Ketubot 12", "Money that the Torah speaks about in any place is Tyrian money; Tyrian money is Yerushalmi money.", "Yerushalmi money"),
         ("tosefta", "Ketubot 12:14", "Money that the Torah speaks about in any place is Tyrian money; Tyrian money is Yerushalmi money.", "Yerushalmi money"),
         ("tosefta", "Sanhedrin 9:8", "לא היו קוברין אותו בקברי אבותיו אלא בקברי ב\"ד שני קברות היו מתוקנין לב\"ד", "בקברי אבותיו"),
+        ("tosefta", "Sanhedrin 9:3", "לא היו קוברין אותו בקברי אבותיו אלא בקברי ב\"ד שני קברות היו מתוקנין לב\"ד", "בקברי אבותיו"),
         ("ameling:ijo2", "37", "(f) τόπος εἰουδέων τῶν καὶ θεοσεβίον", "θεοσεβίον"),
         ("ameling:ijo2", "IJO II 37", "(f) Place of the Judeans who are also god–fearers", "Judeans who are also god"),
         ("matheson:akeldama2009", "e8319", "the discovery of degraded shroud textile, with a simple weave and a clump of human hair", "degraded shroud textile"),
@@ -1056,7 +1065,7 @@ def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
         ("eusebius:pe", "1.10.44", "Anobret an only begotten son, whom they on this account called ledud", "only begotten son"),
         ("tacitus:annals", "4.53", "found in the memoirs of the younger Agrippina, the mother of the emperor\nNero", "younger Agrippina"),
     ]
-    assert len(cases) == 36
+    assert len(cases) == 45
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
@@ -1082,38 +1091,41 @@ def test_additional_passage_hints_locate_target_excerpts_and_preempt_decoys():
     assert "glorious Servitude" in aelian_body
     assert "20. Of the meekness" not in aelian_body
 
-    ieph_body = search_passage_in_text(
-        "Pomtow Jahrbb.Phil.1896, 760; commentary citation\n"
-        + "apparatus filler\n" * 15
-        + "760. C. Iulius Caesar, a. 48. Ephesi.\n"
-        "ϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.",
-        "760",
-        "ieph",
-        hints_only=False,
-    )
-    assert "Iulius Caesar" in ieph_body
-    assert "Pomtow" not in ieph_body
+    for passage in ("760", "IEph 251"):
+        ieph_body = search_passage_in_text(
+            "251\nPomtow Jahrbb.Phil.1896, 760; commentary citation\n"
+            + "apparatus filler\n" * 15
+            + "760. C. Iulius Caesar, a. 48. Ephesi.\n"
+            "ϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.",
+            passage,
+            "ieph",
+            hints_only=False,
+        )
+        assert "Iulius Caesar" in ieph_body
+        assert "Pomtow" not in ieph_body
 
-    ikpriene_body = search_passage_in_text(
-        "157. (Fr. G 2a) unrelated topos inscription\n"
-        + "filler line\n" * 15
-        + "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs",
-        "153",
-        "ikpriene",
-        hints_only=False,
-    )
-    assert "Außenarchitravs" in ikpriene_body
-    assert "Fr. G 2a" not in ikpriene_body
+    for passage in ("153", "IK 69 153"):
+        ikpriene_body = search_passage_in_text(
+            "69\n157. (Fr. G 2a) unrelated topos inscription\n"
+            + "filler line\n" * 15
+            + "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs",
+            passage,
+            "ikpriene",
+            hints_only=False,
+        )
+        assert "Außenarchitravs" in ikpriene_body
+        assert "Fr. G 2a" not in ikpriene_body
 
-    gadatas_rebuke = search_passage_in_text(
-        "12. Unrelated introductory inscription\n"
-        + "filler line\n" * 15
-        + "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος\n"
-        + "line filler\n" * 15
-        + "ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ ἱεροὺς ᾿Απόλλωνος",
-        "12, lines 18--29",
-        "meiggslewis:ghi",
-        hints_only=False,
-    )
-    assert "φυτουργοὺς" in gadatas_rebuke
-    assert "Unrelated introductory" not in gadatas_rebuke
+    for passage in ("12, lines 18--29", "ML 12, lines 18--29"):
+        gadatas_rebuke = search_passage_in_text(
+            "12. Unrelated introductory inscription\n"
+            + "filler line\n" * 15
+            + "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος\n"
+            + "line filler\n" * 15
+            + "ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ ἱεροὺς ᾿Απόλλωνος",
+            passage,
+            "meiggslewis:ghi",
+            hints_only=False,
+        )
+        assert "φυτουργοὺς" in gadatas_rebuke
+        assert "Unrelated introductory" not in gadatas_rebuke

@@ -1434,6 +1434,10 @@ SOURCES = {
                 r"760\.\s+C\.\s+Iulius\s+Caesar,\s+a\.\s+48\.\s+Ephesi",
                 r"ϑεὸν\s+ἐπιφανῇ.*ἀνϑρωπίνου\s+βίου\s+σωτῆρα",
             ],
+            "IEph 251": [
+                r"760\.\s+C\.\s+Iulius\s+Caesar,\s+a\.\s+48\.\s+Ephesi",
+                r"ϑεὸν\s+ἐπιφανῇ.*ἀνϑρωπίνου\s+βίου\s+σωτῆρα",
+            ],
             760: [
                 r"760\.\s+C\.\s+Iulius\s+Caesar,\s+a\.\s+48\.\s+Ephesi",
                 r"ϑεὸν\s+ἐπιφανῇ.*ἀνϑρωπίνου\s+βίου\s+σωτῆρα",
@@ -1454,9 +1458,13 @@ SOURCES = {
         "passage_hints": {
             153: [r"157\.\s+Inv\.\s+17\.\s+Zwei\s+Blöcke\s+eines\s+Außenarchitravs"],
             157: [r"157\.\s+Inv\.\s+17\.\s+Zwei\s+Blöcke\s+eines\s+Außenarchitravs"],
+            "IK 69 153": [r"157\.\s+Inv\.\s+17\.\s+Zwei\s+Blöcke\s+eines\s+Außenarchitravs"],
+            "IvPriene 157": [r"157\.\s+Inv\.\s+17\.\s+Zwei\s+Blöcke\s+eines\s+Außenarchitravs"],
             155: [r"158\.\s+\S+\.\s+65\.\s+Zwei\s+Bruchstücke.*Athenaaltar"],
             "158b": [r"158\.\s+\S+\.\s+65\.\s+Zwei\s+Bruchstücke.*Athenaaltar"],
             158: [r"158\.\s+\S+\.\s+65\.\s+Zwei\s+Bruchstücke.*Athenaaltar"],
+            "IK 69 155": [r"158\.\s+\S+\.\s+65\.\s+Zwei\s+Bruchstücke.*Athenaaltar"],
+            "IvPriene 158b": [r"158\.\s+\S+\.\s+65\.\s+Zwei\s+Bruchstücke.*Athenaaltar"],
         },
     },
 
@@ -1472,7 +1480,10 @@ SOURCES = {
         "section_pattern": r"\b(\d+[a-z]?)\b",
         "passage_hints": {
             12: [r"Βασιλεὺς\s+\[βα\]σιλέ-", r"φυτουργοὺς\s+γὰρ"],
+            "ML 12": [r"Βασιλεὺς\s+\[βα\]σιλέ-", r"φυτουργοὺς\s+γὰρ"],
+            "ML 12, lines 1--29": [r"Βασιλεὺς\s+\[βα\]σιλέ-", r"φυτουργοὺς\s+γὰρ"],
             "12, lines 18--29": [r"ὑπὲρ\s+θεῶν\s+μου\s+διάθε-", r"φυτουργοὺς\s+γὰρ"],
+            "ML 12, lines 18--29": [r"ὑπὲρ\s+θεῶν\s+μου\s+διάθε-", r"φυτουργοὺς\s+γὰρ"],
             "115a": [r"Βασιλεὺς\s+\[βα\]σιλέ-", r"φυτουργοὺς\s+γὰρ"],
             115: [r"Βασιλεὺς\s+\[βα\]σιλέ-", r"φυτουργοὺς\s+γὰρ"],
         },
@@ -1527,6 +1538,7 @@ SOURCES = {
             "Ketubot 12": [r"Tyrian money is Yerushalmi money", r"זה כסף צורי"],
             "Ketubot 12:14": [r"Tyrian money is Yerushalmi money", r"זה כסף צורי"],
             "Sanhedrin 9:8": [r"לא היו קוברין אותו בקברי אבותיו", r"שני קברות היו מתוקנין"],
+            "Sanhedrin 9:3": [r"לא היו קוברין אותו בקברי אבותיו", r"שני קברות היו מתוקנין"],
         },
     },
 

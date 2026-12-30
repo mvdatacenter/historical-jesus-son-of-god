@@ -357,3 +357,16 @@ def test_download_url_cleans_sefaria_json_and_rejects_error_or_html_payload(tmp_
     html_dest = tmp_path / "shell.txt"
     assert download_url(FakeSefariaHtmlShell.url, html_dest) is False
     assert not html_dest.exists()
+
+    class FakeNonSefariaHost:
+        url = "https://example.org/mirror/sefaria.org/api/texts/page.html"
+        headers = {"Content-Type": "text/html; charset=utf-8"}
+        text = "<html><body><p>" + ("Ordinary Greek inscription commentary text. " * 4) + "</p></body></html>"
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(download_sources.requests, "get", lambda *a, **k: FakeNonSefariaHost())
+    non_sefaria_dest = tmp_path / "mirror.txt"
+    assert download_url(FakeNonSefariaHost.url, non_sefaria_dest) is True
+    assert "Ordinary Greek inscription commentary text." in non_sefaria_dest.read_text(encoding="utf-8")

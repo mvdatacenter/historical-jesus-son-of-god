@@ -238,6 +238,13 @@ def clean_sefaria_json_to_text(raw_json):
     return "\n\n".join(parts).strip()
 
 
+def _is_sefaria_texts_api_url(url):
+    """Return True when url points to Sefaria's /api/texts/ JSON endpoint."""
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    return host in ("sefaria.org", "www.sefaria.org") and parsed.path.startswith("/api/texts/")
+
+
 def _get_min_size(url):
     """Get the minimum acceptable text size for a given URL's domain."""
     for domain, size in MIN_TEXT_SIZE.items():
@@ -407,7 +414,7 @@ def download_url(url, dest_path, dry_run=False):
                 text = "\n\n".join(pages).strip()
             elif is_plain_text and "html" not in content_type:
                 text = resp.text.strip()
-            elif "sefaria.org/api/texts/" in url:
+            elif _is_sefaria_texts_api_url(url):
                 text = clean_sefaria_json_to_text(resp.text)
             else:
                 text = clean_html_to_text(resp.text, url)
