@@ -2566,28 +2566,18 @@ SOURCES = {
                 "through Tertullian at the end of the second century.",
     },
 
-    "schaff:hcc3": {
-        "title": "History of the Christian Church, Vol. III: Nicene and Post-Nicene "
-                 "Christianity, A.D. 311-600 (third revision)",
-        "author": "Philip Schaff",
+    "duchesne:early-history2": {
+        "title": "Early History of the Christian Church, from its Foundation to the End of the Fifth Century, Vol. II",
+        "author": "Louis Duchesne",
         "category": MODERN,
-        "year": 1891,
-        "publisher": "Charles Scribner's Sons",
-        "urls": {
-            "full": "https://archive.org/download/historyofchris03scha/"
-                    "historyofchris03scha_djvu.txt",
-        },
+        "year": 1912,
+        "publisher": "Longmans, Green, New York",
+        "urls": {"full": "https://archive.org/download/earlyhistoryof02duch/earlyhistoryof02duch_djvu.txt"},
         "passage_hints": {
-            "37--38": [r"memory\s+under\s+the\s+extravagant\s+title"],
-            "239, 270, 275": [r"The\s+fourth\s+canon\s+of\s+Nice"],
+            "68--69": [r"twelve\s+representative\s+tombs"],
+            "119--120, 159": [r"confirmed\s+by\s+the\s+bishop\s+of\s+the\s+principal\s+city"],
         },
-        "note": "Public domain. P. 37: Constantine was laid in the church of the "
-                "Apostles, and the Greek and Russian church celebrates him as the "
-                "Equal of the Apostles. Pp. 37-38: the empire was divided among his "
-                "three sons, and Constantius reigned in the East. P. 239: canon 4 of "
-                "Nicaea, and Cyprian's letters on the consent of the people. P. 270: "
-                "the metropolitans were the bishops of the capital cities of the "
-                "provinces. P. 275: canon 6 confirmed an existing custom.",
+        "note": "Public domain. English translation from the fourth French edition.",
     },
 
     "mommsen:provinces2": {
