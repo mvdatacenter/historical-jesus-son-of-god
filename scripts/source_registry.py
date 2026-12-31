@@ -627,7 +627,7 @@ SOURCES = {
         "section_pattern": r"\{(\d+)",
         "passage_hints": {
             "line 3": [r"the living image of"],
-            "lines 7--8": [r"the kingship in which he succeeded his father"],
+            "lines 4--8": [r"the kingship in which he succeeded his father"],
             "lines 12--14": [r"some he has wholly remitted"],
             3: [r"the living image of"],
         },
@@ -3829,12 +3829,17 @@ SOURCES = {
             "full": "https://archive.org/download/in.ernet.dli.2015.279352/"
                     "2015.279352.A-History_djvu.txt",
         },
-        "note": "Free to read on archive.org. Page 262 names the acts of grace of "
-                "Ptolemy V's court: taxes abolished or lightened, debts to the "
-                "treasury remitted, prisoners set free. Page 315 summarizes the "
-                "decree of 118 BC, which opens with an amnesty. The pages were "
-                "read from the running heads of the scan (263 and 316 follow).",
+        "note": "Free to read on archive.org. Page 253 has the diadem put on the "
+                "head of Ptolemy V at six years old, and page 261 his enthronement "
+                "as a pharaoh at Memphis in November 197 BC. Page 262 names the "
+                "acts of grace of his court: taxes abolished or lightened, debts "
+                "to the treasury remitted, prisoners set free. Page 315 lists the "
+                "sections of the decree of 118 BC, the first of which is an "
+                "amnesty. The book numbers Ptolemy VIII as Ptolemy VII. The pages "
+                "were read from the running heads of the scan.",
         "passage_hints": {
+            "253, 261": [r"six-year-old child, the little heir",
+                         r"enthronement as a Pharaoh"],
             "262, 315": [r"perform a number of acts of grace",
                          r"amnesty for all offences committed in the kingdom"],
         },
