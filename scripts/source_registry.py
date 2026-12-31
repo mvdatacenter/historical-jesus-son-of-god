@@ -627,6 +627,7 @@ SOURCES = {
         "section_pattern": r"\{(\d+)",
         "passage_hints": {
             "line 3": [r"the living image of"],
+            "lines 7--8": [r"the kingship in which he succeeded his father"],
             "lines 12--14": [r"some he has wholly remitted"],
             3: [r"the living image of"],
         },
@@ -3816,6 +3817,27 @@ SOURCES = {
             "Strato II (A.D. 10)', and page 103 says that between the Chenab and Sutlej rivers 'the Greek power "
             "survived, with Strato II, until A.D. 5-10'. Page 126 gives 'Strato II (c. 55 B.C.)'."
         ),
+    },
+
+    "bevan:ptolemaic": {
+        "title": "A History of Egypt under the Ptolemaic Dynasty",
+        "author": "Edwyn Bevan",
+        "category": MODERN,
+        "year": 1927,
+        "publisher": "Methuen",
+        "urls": {
+            "full": "https://archive.org/download/in.ernet.dli.2015.279352/"
+                    "2015.279352.A-History_djvu.txt",
+        },
+        "note": "Free to read on archive.org. Page 262 names the acts of grace of "
+                "Ptolemy V's court: taxes abolished or lightened, debts to the "
+                "treasury remitted, prisoners set free. Page 315 summarizes the "
+                "decree of 118 BC, which opens with an amnesty. The pages were "
+                "read from the running heads of the scan (263 and 316 follow).",
+        "passage_hints": {
+            "262, 315": [r"perform a number of acts of grace",
+                         r"amnesty for all offences committed in the kingdom"],
+        },
     },
 
     "bakhos:hellenisticperiod": {

@@ -936,8 +936,9 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
 
 def test_royal_release_cites_have_their_pages_and_land_on_the_release(tmp_path):
     """Polybius 25.3 and Diodorus 1.53--54 stand on pages of their own, and each
-    cite of a king's release lands on the release and not on an earlier line
-    that carries the same number."""
+    cite of a king's release, of the festival it belongs to or of the history
+    that describes it lands on its own words and not on an earlier line that
+    carries the same number."""
     sample = tmp_path / "sample.tex"
     sample.write_text(
         r"Perseus \cite[25.3.1--3]{polybius:histories} and Sesoosis \cite[1.53.7--1.54.2]{diodorus:library}." + "\n",
@@ -956,6 +957,15 @@ def test_royal_release_cites_have_their_pages_and_land_on_the_release(tmp_path):
         ("rosetta:decree", "lines 12--14", "{12 An unrelated opening",
          "of the revenues and taxes levied in Egypt some he has wholly remitted and others he has lightened,",
          "wholly remitted"),
+        ("rosetta:decree", "lines 7--8", "{7 An unrelated opening",
+         "for the feast of the assumption by Ptolemy of the kingship in which he succeeded his father,",
+         "succeeded his father"),
+        ("ptebt:1.5", "lines 1--5", "1 An unrelated opening",
+         "proclaim an amnesty to all their subjects for errors, crimes, accusations,",
+         "proclaim an amnesty"),
+        ("bevan:ptolemaic", "262, 315", "262 An unrelated opening",
+         "young king's accession to perform a number of acts of grace.",
+         "acts of grace"),
     ]
     for key, passage, decoy, release, expected in cases:
         text = decoy + "\nfiller line" * 15 + "\n" + release
