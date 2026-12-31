@@ -385,6 +385,16 @@ SOURCES = {
         "section_pattern": r"(?:Philippic\s+\d+|\b(\d+)\.\s)",
     },
 
+    "cicero:divinatione": {
+        "title": "De Divinatione",
+        "author": "Marcus Tullius Cicero",
+        "category": ANCIENT,
+        "urls": {
+            "book1": "https://la.wikisource.org/wiki/De_divinatione/Liber_I",
+        },
+        "passage_hints": {"1.46--47": [r"quae magi Cyro illi principi"], "1.91": [r"nec quisquam rex Persarum potest esse"]},
+    },
+
     "cicero:catilinam": {
         "title": "In Catilinam",
         "author": "Marcus Tullius Cicero",
@@ -1297,6 +1307,7 @@ SOURCES = {
         "passage_hints": {
             "4.10.5--4.12.5": [r"CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION", r"Alexander in regard to the ceremony of prostration"],
             "4.10--12": [r"CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION", r"Alexander in regard to the ceremony of prostration"],
+            "7.11": [r"both the Grecian prophets and the Magians commencing"],
         },
     },
 
@@ -3300,11 +3311,6 @@ SOURCES = {
         "passage_hints": {
             r"\S 36": [r"Messiah whom the star announced"],
         },
-        "note": (
-            "Section 36 takes the star of the Magi from Balaam's oracle (Num 24:17), and their journey and gifts from "
-            "Isaiah 60 and Psalm 72. Eastern Magi see the star because 'none could better interpret the sign than "
-            "astrologers', and because the ancient magus Balaam had seen it."
-        ),
     },
 
     "schweitzer:quest": {
@@ -3925,13 +3931,8 @@ SOURCES = {
         "category": MODERN,
         "year": 1994,
         "publisher": "UNESCO Publishing",
-        "obtain": (
-            "Academic libraries. ISBN 92-3-102846-4. A scan of the volume is on archive.org "
-            "(history-of-civilizations-of-central-asia-volume-2_202301). Page 145 says that 'only members of the "
-            "Arsacid family could occupy the throne'. It names 'two royal councils'. The one of the king's kinsmen "
-            "'wielded considerable influence, particularly in matters of succession to the throne', and the one 'of "
-            "priests, or magi, seems to have enjoyed less influence'."
-        ),
+        "obtain": "Academic libraries. ISBN 92-3-102846-4. A scan of the volume is on archive.org "
+                  "(history-of-civilizations-of-central-asia-volume-2_202301).",
     },
 
     "bakhos:hellenisticperiod": {
