@@ -2566,6 +2566,30 @@ SOURCES = {
                 "through Tertullian at the end of the second century.",
     },
 
+    "schaff:hcc3": {
+        "title": "History of the Christian Church, Vol. III: Nicene and Post-Nicene "
+                 "Christianity, A.D. 311-600 (third revision)",
+        "author": "Philip Schaff",
+        "category": MODERN,
+        "year": 1891,
+        "publisher": "Charles Scribner's Sons",
+        "urls": {
+            "full": "https://archive.org/download/historyofchris03scha/"
+                    "historyofchris03scha_djvu.txt",
+        },
+        "passage_hints": {
+            "37--38": [r"memory\s+under\s+the\s+extravagant\s+title"],
+            "239, 270, 275": [r"The\s+fourth\s+canon\s+of\s+Nice"],
+        },
+        "note": "Public domain. P. 37: Constantine was laid in the church of the "
+                "Apostles, and the Greek and Russian church celebrates him as the "
+                "Equal of the Apostles. Pp. 37-38: the empire was divided among his "
+                "three sons, and Constantius reigned in the East. P. 239: canon 4 of "
+                "Nicaea, and Cyprian's letters on the consent of the people. P. 270: "
+                "the metropolitans were the bishops of the capital cities of the "
+                "provinces. P. 275: canon 6 confirmed an existing custom.",
+    },
+
     "mommsen:provinces2": {
         "title": "The Provinces of the Roman Empire from Caesar to Diocletian, Vol. II",
         "author": "Theodor Mommsen, translated by William P. Dickson",
