@@ -3301,10 +3301,9 @@ SOURCES = {
             r"\S 36": [r"Messiah whom the star announced"],
         },
         "note": (
-            "Section 36 derives the visit of the Magi from scripture. The star comes from Balaam's oracle (Num 24:17), "
-            "eastern Magi see it because 'none could better interpret the sign than astrologers', and the travelers "
-            "and their gifts come from Isaiah 60 and Psalm 72. A footnote says that Matthew's third gift is not "
-            "Isaiah's third gift, and names no verse for the myrrh."
+            "Section 36 takes the star of the Magi from Balaam's oracle (Num 24:17), and their journey and gifts from "
+            "Isaiah 60 and Psalm 72. Eastern Magi see the star because 'none could better interpret the sign than "
+            "astrologers', and because the ancient magus Balaam had seen it."
         ),
     },
 
