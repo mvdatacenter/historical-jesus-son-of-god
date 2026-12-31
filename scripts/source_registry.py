@@ -2913,6 +2913,75 @@ SOURCES = {
         },
     },
 
+    "jewish:antigonus": {
+        "title": "Antigonus Mattathias (The Jewish Encyclopedia, Vol. 1)",
+        "author": "Louis Ginzberg",
+        "category": MODERN,
+        "year": 1901,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/1580-antigonus-mattathias",
+        },
+        "note": "Public-domain reference article, printed on pages 628-629 of "
+                "volume 1. Page 629 says this last king of the Hasmonean house "
+                "was taken to Antioch 'and there fell beneath the "
+                "executioner's ax', the first time that the Romans had ever "
+                "thus put a king to death. The page was read in the scan the "
+                "site links for it (pages/DI1I629T.jpg).",
+        "passage_hints": {
+            "629": [r"fell\s+beneath\s+the\s+executioner's\s+ax",
+                    r"last\s+king\s+of\s+the\s+Hasmonean\s+house"],
+        },
+    },
+
+    "jewish:genealogy": {
+        "title": "Genealogy (The Jewish Encyclopedia, Vol. 5)",
+        "author": "Emil G. Hirsch",
+        "category": MODERN,
+        "year": 1903,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/6577-genealogy",
+        },
+        "note": "Public-domain reference article, printed on pages 596-598 of "
+                "volume 5. Page 597 says that Josephus corroborates the fact "
+                "that a record of the pedigrees of the priests was kept "
+                "(Contra Apionem 1.7; Vita 1), and that 'it is assumed that "
+                "under Herod I. all genealogical rolls kept in the Temple were "
+                "destroyed'. The page was read in the scan the site links for "
+                "it (pages/OE5E597X.jpg).",
+        "passage_hints": {
+            "597": [r"assumed\s+that\s+under\s+Herod\s+I\.\s+all\s+genealogical\s+rolls",
+                    r"record\s+of\s+the\s+pedigrees\s+of\s+the\s+priests\s+was\s+kept"],
+        },
+    },
+
+    "salmon:africanus": {
+        "title": "Africanus, Julius (A Dictionary of Christian Biography and "
+                 "Literature to the End of the Sixth Century A.D.)",
+        "author": "George Salmon",
+        "category": MODERN,
+        "year": 1911,
+        "publisher": "John Murray, London",
+        "urls": {
+            "full": "https://en.wikisource.org/wiki/Dictionary_of_Christian_"
+                    "Biography_and_Literature_to_the_End_of_the_Sixth_Century/"
+                    "Africanus,_Julius",
+        },
+        "note": "Public-domain reference article, printed on pages 7-8 of the "
+                "one-volume edition by Henry Wace and William C. Piercy. Page 7 "
+                "says that in his letter to Aristides Africanus explains the "
+                "two genealogies of Jesus by the levirate law of the Jews, an "
+                "explanation 'professing to be traditionally derived from the "
+                "Desposyni (or descendants of the kindred of our Lord)'. The "
+                "page breaks were read in the Wikisource transcription, which "
+                "marks them.",
+        "passage_hints": {
+            "7": [r"founded\s+on\s+the\s+levirate\s+law\s+of\s+the\s+Jews",
+                  r"professing\s+to\s+be\s+traditionally\s+derived\s+from\s+the\s+Desposyni"],
+        },
+    },
+
     "gardner:poland": {
         "title": "Poland: A Study in National Idealism",
         "author": "Monica M. Gardner",
