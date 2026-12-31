@@ -630,8 +630,24 @@ SOURCES = {
         "section_pattern": r"\{(\d+)",
         "passage_hints": {
             "line 3": [r"the living image of"],
+            "lines 4--8": [r"the kingship in which he succeeded his father"],
             "lines 12--14": [r"some he has wholly remitted"],
             3: [r"the living image of"],
+        },
+    },
+
+    "ptebt:1.5": {
+        "title": "Amnesty Decrees of 118 BC (P.Tebt. I 5 / C.Ord.Ptol. 53)",
+        "author": "Ptolemy VIII Euergetes II, Cleopatra II, and Cleopatra III",
+        "category": ANCIENT,
+        "translation": "A. S. Hunt and C. C. Edgar (Select Papyri Vol. 2, Loeb 1934, no. 210)",
+        "urls": {
+            "full": "https://www.attalus.org/docs/select2/p210.html",
+        },
+        "note": "Attalus.org English translation (Select Papyri 2.210) of P.Tebt. I 5 (C.Ord.Ptol. 53), an amnesty for offences up to 9 Pharmouthi of year 52, 28 April 118 BC.",
+        "section_pattern": r"\b(\d+)\b",
+        "passage_hints": {
+            "lines 1--5": [r"proclaim an amnesty to all their subjects"],
         },
     },
 
@@ -3901,6 +3917,34 @@ SOURCES = {
             "Strato II (A.D. 10)', and page 103 says that between the Chenab and Sutlej rivers 'the Greek power "
             "survived, with Strato II, until A.D. 5-10'. Page 126 gives 'Strato II (c. 55 B.C.)'."
         ),
+    },
+
+    "bevan:ptolemaic": {
+        "title": "A History of Egypt under the Ptolemaic Dynasty",
+        "author": "Edwyn Bevan",
+        "category": MODERN,
+        "year": 1927,
+        "publisher": "Methuen",
+        "urls": {
+            "full": "https://archive.org/download/in.ernet.dli.2015.279352/"
+                    "2015.279352.A-History_djvu.txt",
+        },
+        "note": "Free to read on archive.org. Page 253 has the diadem put on the "
+                "head of Ptolemy V at six years old, and page 261 his enthronement "
+                "as a pharaoh at Memphis in November 197 BC. Page 262 names the "
+                "acts of grace of his court: taxes abolished or lightened, debts "
+                "to the treasury remitted, prisoners set free. Page 315 lists the "
+                "sections of the decree of 118 BC, the first of which is an "
+                "amnesty, and converts its last day, 9 Pharmouthi, to 28 March; "
+                "counted from his date for the decree of Memphis it is 28 April. "
+                "The book numbers Ptolemy VIII as Ptolemy VII. The pages were "
+                "read from the running heads of the scan.",
+        "passage_hints": {
+            "253, 261": [r"six-year-old child, the little heir",
+                         r"enthronement as a Pharaoh"],
+            "262, 315": [r"perform a number of acts of grace",
+                         r"amnesty for all offences committed in the kingdom"],
+        },
     },
 
     "bakhos:hellenisticperiod": {
