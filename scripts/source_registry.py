@@ -3798,6 +3798,21 @@ SOURCES = {
         ),
     },
 
+    "koshelenko:parthia": {
+        "title": "Parthia (History of Civilizations of Central Asia, Vol. 2)",
+        "author": "G. A. Koshelenko and V. N. Pilipko",
+        "category": MODERN,
+        "year": 1994,
+        "publisher": "UNESCO Publishing",
+        "obtain": (
+            "Academic libraries. ISBN 92-3-102846-4. A scan of the volume is on archive.org "
+            "(history-of-civilizations-of-central-asia-volume-2_202301). Page 145 says that 'only members of the "
+            "Arsacid family could occupy the throne'. It names 'two royal councils'. The one of the king's kinsmen "
+            "'wielded considerable influence, particularly in matters of succession to the throne', and the one 'of "
+            "priests, or magi, seems to have enjoyed less influence'."
+        ),
+    },
+
     "bakhos:hellenisticperiod": {
         "title": "The Hellenistic Period in History and Memory (The Posen Library of Jewish Culture and Civilization, Vol. 2)",
         "author": "Carol Bakhos",
