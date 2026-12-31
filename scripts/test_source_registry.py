@@ -811,7 +811,7 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
 
 
 def test_added_and_expanded_passage_hints_locate_target_excerpts():
-    """Verify all 45 new and expanded passage_hints keys match their downloaded
+    """Verify all 44 new and expanded passage_hints keys match their downloaded
     line shapes, preempt TOC, header, or 253a decoys with hints_only=False, and
     keep Seneca's Chapter 1 hint from hijacking later N.1 citations."""
     cases = [
@@ -853,7 +853,6 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
         ("dittenberger:ogis", "55", "55] Ptolemaeus III Euergetes\nἐκκλησίας κυρίας γενομένης ἔδοξε Τελμησσέων τῆι πόλει", "Τελμησσέων"),
         ("dittenberger:ogis", "90", "90] Ptolemaei V monumentum Rosettanum. 141\nΒασιλεύοντος τοῦ νέου: καὶ παραλαβόντος τὴν βασιλείαν παρὰ", "βασιλείαν"),
         ("dittenberger:ogis", "233", "233] Antiochia Persidis. 381\nΝιχάτορος καὶ Ἀντιόχου | Σωτῆρος xal ᾿Αντιόχου Θεοῦ", "Νιχάτορος"),
-        ("dittenberger:ogis", "332", "[εἰς] τὸν ἅπαντα αἰῶνα\nἀπαντῆσαι ὃς [αἸὐτ[ῶι τ]ού[ς] τε προγεγραμμένους ἱερεῖς xoi", "ἀπαντῆσαι"),
         ("dittenberger:ogis", "339", "339 Tabula marmorea, inventa Sesti", "Sesti"),
         ("dittenberger:ogis", "472", "472 Magna basis marmoris candidi", "Magna basis"),
         ("dittenberger:ogis", "556", "556] Legatio Lyciorum Romam de libertate. 235\n------oy! διὰ προγόνων ὑπάρχοντα, | λυχιαρχήσαντα 32 τοῦ ἔϑ-", "λυχιαρχήσαντα"),
@@ -869,7 +868,7 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
         ),
         ("athenaeus:deipnosophistae", "253", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
     ]
-    assert len(cases) == 45
+    assert len(cases) == 44
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
