@@ -3381,6 +3381,22 @@ SOURCES = {
                   "Scans on archive.org (identifiers herostudyintradi00ragl, in.ernet.dli.2015.101509) are lending copies without OCR text.",
     },
 
+    "strauss:life": {
+        "title": "The Life of Jesus Critically Examined",
+        "author": "David Friedrich Strauss",
+        "category": MODERN,
+        "year": 1902,
+        "publisher": "Swan Sonnenschein, London (George Eliot's translation of the fourth German edition; the work was "
+                     "first published in 1835)",
+        "obtain": "Public domain, free to read at https://www.gutenberg.org/ebooks/64037 .",
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/64037/pg64037.txt",
+        },
+        "passage_hints": {
+            r"\S 36": [r"Messiah whom the star announced"],
+        },
+    },
+
     "schweitzer:quest": {
         "title": "The Quest of the Historical Jesus",
         "author": "Albert Schweitzer",
@@ -3991,6 +4007,16 @@ SOURCES = {
             "Strato II (A.D. 10)', and page 103 says that between the Chenab and Sutlej rivers 'the Greek power "
             "survived, with Strato II, until A.D. 5-10'. Page 126 gives 'Strato II (c. 55 B.C.)'."
         ),
+    },
+
+    "koshelenko:parthia": {
+        "title": "Parthia (History of Civilizations of Central Asia, Vol. 2)",
+        "author": "G. A. Koshelenko and V. N. Pilipko",
+        "category": MODERN,
+        "year": 1994,
+        "publisher": "UNESCO Publishing",
+        "obtain": "Academic libraries. ISBN 92-3-102846-4. A scan of the volume is on archive.org "
+                  "(history-of-civilizations-of-central-asia-volume-2_202301).",
     },
 
     "bakhos:hellenisticperiod": {
