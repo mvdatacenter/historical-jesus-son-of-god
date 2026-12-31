@@ -392,7 +392,7 @@ SOURCES = {
         "urls": {
             "book1": "https://la.wikisource.org/wiki/De_divinatione/Liber_I",
         },
-        "passage_hints": {"1.46--47": [r"quae magi Cyro illi principi"], "1.91": [r"nec quisquam rex Persarum potest esse"]},
+        "passage_hints": {"1.46": [r"quae magi Cyro illi principi"], "1.47": [r"clamitasse magos"], "1.91": [r"nec quisquam rex Persarum"]},
     },
 
     "cicero:catilinam": {
