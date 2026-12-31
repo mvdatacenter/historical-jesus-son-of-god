@@ -632,6 +632,21 @@ SOURCES = {
         },
     },
 
+    "ptebt:1.5": {
+        "title": "Amnesty Decrees of 118 BC (P.Tebt. I 5 / C.Ord.Ptol. 53)",
+        "author": "Ptolemy VIII Euergetes II, Cleopatra II, and Cleopatra III",
+        "category": ANCIENT,
+        "translation": "A. S. Hunt and C. C. Edgar (Select Papyri Vol. 2, Loeb 1934, no. 210)",
+        "urls": {
+            "full": "https://www.attalus.org/docs/select2/p210.html",
+        },
+        "note": "Attalus.org English translation (Select Papyri 2.210) of P.Tebt. I 5 (28 April 118 BC, C.Ord.Ptol. 53).",
+        "section_pattern": r"\b(\d+)\b",
+        "passage_hints": {
+            "lines 1--5": [r"proclaim an amnesty to all their subjects"],
+        },
+    },
+
     # --- Additional Ancient Sources ---
 
     "livy:aburbe": {
