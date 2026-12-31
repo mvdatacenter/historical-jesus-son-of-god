@@ -2505,6 +2505,26 @@ SOURCES = {
                 "1011-1018 list the places of the Greek word for Christ.",
     },
 
+    "moultonmilligan:vocabulary": {
+        "title": "The Vocabulary of the Greek Testament, Illustrated from the Papyri "
+                 "and Other Non-Literary Sources",
+        "author": "James Hope Moulton and George Milligan",
+        "category": MODERN,
+        "year": 1929,
+        "publisher": "Hodder and Stoughton",
+        "urls": {
+            "full": "https://archive.org/download/vocabularyofgree00mouluoft/"
+                    "vocabularyofgree00mouluoft_djvu.txt",
+        },
+        "passage_hints": {
+            "s.v. ἀπάντησις": [r"^\s*ἀπάντησις\.\s*$"],
+        },
+        "note": "Public domain. Published in parts 1914-1929. The entry on "
+                "ἀπάντησις says that the word seems to have been a kind of "
+                "technical term for the official welcome of a newly arrived "
+                "dignitary.",
+    },
+
     "metzger:textual": {
         "title": "A Textual Commentary on the Greek New Testament",
         "author": "Bruce M. Metzger",
