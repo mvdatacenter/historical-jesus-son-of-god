@@ -566,8 +566,6 @@ def normalize_ref(passage):
 def search_passage_in_text(text, passage, key, deep=False, hints_only=False):
     """Search for a passage reference within downloaded text. Returns snippet or empty string."""
     ref = normalize_ref(passage)
-    if not ref:
-        return ""
 
     max_snippet = DEEP_SNIPPET_LENGTH if deep else SNIPPET_LENGTH
     lines = text.split("\n")

@@ -811,7 +811,7 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
 
 
 def test_added_and_expanded_passage_hints_locate_target_excerpts():
-    """Verify all 45 new and expanded passage_hints keys match their downloaded
+    """Verify all 47 new and expanded passage_hints keys match their downloaded
     line shapes, preempt TOC, header, or 253a decoys with hints_only=False, and
     keep Seneca's Chapter 1 hint from hijacking later N.1 citations."""
     cases = [
@@ -868,8 +868,11 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
             "ithyphallic hymn",
         ),
         ("athenaeus:deipnosophistae", "253", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
+        ("duchesne:early-history2", "68--69", "had placed there twelve representative tombs, deemed", "representative tombs"),
+        ("duchesne:early-history2", "119--120", "1 Ep. 119\nto be confirmed by the bishop of the principal city, the", "principal city"),
+        ("duchesne:early-history2", "159", "GREGORY THE CAPPADOCIAN 159\nshould have been elected by the clergy and the faithful of", "the faithful"),
     ]
-    assert len(cases) == 45
+    assert len(cases) == 47
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"

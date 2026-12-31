@@ -2567,6 +2567,21 @@ SOURCES = {
                 "through Tertullian at the end of the second century.",
     },
 
+    "duchesne:early-history2": {
+        "title": "Early History of the Christian Church, from its Foundation to the End of the Fifth Century, Vol. II",
+        "author": "Louis Duchesne",
+        "category": MODERN,
+        "year": 1912,
+        "publisher": "Longmans, Green, New York",
+        "urls": {"full": "https://archive.org/download/earlyhistoryof02duch/earlyhistoryof02duch_djvu.txt"},
+        "passage_hints": {
+            "68--69": [r"twelve\s+representative\s+tombs"],
+            "119--120": [r"confirmed\s+by\s+the\s+bishop\s+of\s+the\s+principal\s+city"],
+            "159": [r"elected\s+by\s+the\s+clergy\s+and\s+the\s+faithful"],
+        },
+        "note": "Public domain. English translation from the fourth French edition.",
+    },
+
     "mommsen:provinces2": {
         "title": "The Provinces of the Roman Empire from Caesar to Diocletian, Vol. II",
         "author": "Theodor Mommsen, translated by William P. Dickson",
