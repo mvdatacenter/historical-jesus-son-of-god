@@ -2982,6 +2982,29 @@ SOURCES = {
         },
     },
 
+    "sweet:genealogy": {
+        "title": "Genealogy of Jesus Christ, The (The International Standard "
+                 "Bible Encyclopaedia, Vol. 2)",
+        "author": "Louis Matthews Sweet",
+        "category": MODERN,
+        "year": 1915,
+        "publisher": "Howard-Severance, Chicago",
+        "urls": {
+            "full": "https://archive.org/details/bibleencyclopedi02orruoft",
+        },
+        "note": "Public-domain reference article, printed on pages 1196-1199 "
+                "of volume 2. Page 1198 takes Jeremiah 22:30 as a reasonable "
+                "explanation of why Shealtiel is Jeconiah's son in Matthew and "
+                "Neri's in Luke: 'it might be thought necessary to provide in "
+                "the genealogy an heir not of their blood for the two disgraced "
+                "and proscribed members of the royal house'. The page was read "
+                "in the scan at the URL (leaf 548).",
+        "passage_hints": {
+            "1198": [r"an\s+heir\s+not\s+of\s+their\s+blood",
+                     r"a\s+reasonable\s+explanation\s+at\s+once\s+appears"],
+        },
+    },
+
     "gardner:poland": {
         "title": "Poland: A Study in National Idealism",
         "author": "Monica M. Gardner",
