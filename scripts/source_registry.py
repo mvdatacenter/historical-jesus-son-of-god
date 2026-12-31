@@ -385,16 +385,6 @@ SOURCES = {
         "section_pattern": r"(?:Philippic\s+\d+|\b(\d+)\.\s)",
     },
 
-    "cicero:divinatione": {
-        "title": "De Divinatione",
-        "author": "Marcus Tullius Cicero",
-        "category": ANCIENT,
-        "urls": {
-            "book1": "https://la.wikisource.org/wiki/De_divinatione/Liber_I",
-        },
-        "passage_hints": {"1.46": [r"quae magi Cyro illi principi"], "1.47": [r"clamitasse magos"], "1.91": [r"nec quisquam rex Persarum"]},
-    },
-
     "cicero:catilinam": {
         "title": "In Catilinam",
         "author": "Marcus Tullius Cicero",
