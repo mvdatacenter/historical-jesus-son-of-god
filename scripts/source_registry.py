@@ -644,7 +644,7 @@ SOURCES = {
         "urls": {
             "full": "https://www.attalus.org/docs/select2/p210.html",
         },
-        "note": "Attalus.org English translation (Select Papyri 2.210) of P.Tebt. I 5 (28 April 118 BC, C.Ord.Ptol. 53).",
+        "note": "Attalus.org English translation (Select Papyri 2.210) of P.Tebt. I 5 (C.Ord.Ptol. 53), an amnesty for offences up to 9 Pharmouthi of year 52, 28 April 118 BC.",
         "section_pattern": r"\b(\d+)\b",
         "passage_hints": {
             "lines 1--5": [r"proclaim an amnesty to all their subjects"],
@@ -3935,8 +3935,10 @@ SOURCES = {
                 "acts of grace of his court: taxes abolished or lightened, debts "
                 "to the treasury remitted, prisoners set free. Page 315 lists the "
                 "sections of the decree of 118 BC, the first of which is an "
-                "amnesty. The book numbers Ptolemy VIII as Ptolemy VII. The pages "
-                "were read from the running heads of the scan.",
+                "amnesty, and converts its last day, 9 Pharmouthi, to 28 March; "
+                "counted from his date for the decree of Memphis it is 28 April. "
+                "The book numbers Ptolemy VIII as Ptolemy VII. The pages were "
+                "read from the running heads of the scan.",
         "passage_hints": {
             "253, 261": [r"six-year-old child, the little heir",
                          r"enthronement as a Pharaoh"],
