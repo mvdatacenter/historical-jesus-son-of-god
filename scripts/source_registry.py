@@ -5,6 +5,9 @@ Each entry in references.bib is mapped to:
   - Ancient/Patristic: public domain URLs for downloading full text
   - Modern: instructions for obtaining copyrighted works
 
+An entry's optional "headings" gives, per file, the title line the work's text carries.
+download_sources.py keeps a page only when that line is in it.
+
 Usage:
     from source_registry import SOURCES, get_sources_by_category
 """
@@ -1111,8 +1114,12 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book25.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book26.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book24.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book25.html",
+        },
+        "headings": {
+            "book1": "ON THE LIFE OF MOSES, I",
+            "book2": "ON THE LIFE OF MOSES, II",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1137,10 +1144,16 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book28.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book29.html",
-            "book3": "https://www.earlyjewishwritings.com/text/philo/book30.html",
-            "book4": "https://www.earlyjewishwritings.com/text/philo/book31.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book27.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book28.html",
+            "book3": "https://www.earlyjewishwritings.com/text/philo/book29.html",
+            "book4": "https://www.earlyjewishwritings.com/text/philo/book30.html",
+        },
+        "headings": {
+            "book1": "THE SPECIAL LAWS, I",
+            "book2": "THE SPECIAL LAWS, II",
+            "book3": "THE SPECIAL LAWS, III",
+            "book4": "THE SPECIAL LAWS, IV",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1172,9 +1185,14 @@ SOURCES = {
         "author": "Philo of Alexandria",
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
+        # The site keeps both books on one page and numbers their sections 1.1 and 2.1 onward.
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book22.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book23.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book21.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book21.html",
+        },
+        "headings": {
+            "book1": "ON DREAMS, THAT THEY ARE GOD-SENT",
+            "book2": "ON DREAMS, THAT THEY ARE GOD-SENT",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1242,7 +1260,10 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "full": "https://www.earlyjewishwritings.com/text/philo/book18.html",
+            "full": "https://www.earlyjewishwritings.com/text/philo/book17.html",
+        },
+        "headings": {
+            "full": "WHO IS THE HEIR OF DIVINE THINGS",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
