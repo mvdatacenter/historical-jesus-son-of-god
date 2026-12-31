@@ -2575,7 +2575,8 @@ SOURCES = {
         "urls": {"full": "https://archive.org/download/earlyhistoryof02duch/earlyhistoryof02duch_djvu.txt"},
         "passage_hints": {
             "68--69": [r"twelve\s+representative\s+tombs"],
-            "119--120, 159": [r"confirmed\s+by\s+the\s+bishop\s+of\s+the\s+principal\s+city"],
+            "119--120": [r"confirmed\s+by\s+the\s+bishop\s+of\s+the\s+principal\s+city"],
+            "159": [r"elected\s+by\s+the\s+clergy\s+and\s+the\s+faithful"],
         },
         "note": "Public domain. English translation from the fourth French edition.",
     },
