@@ -324,7 +324,7 @@ def complete_perseus_book(url, html, text):
 
 
 def _has_heading(text, heading):
-    """Whether a line of text is the work's title line; the site marks some titles with a footnote star."""
+    """Whether a line of text is the work's title line. earlyjewishwritings.com puts a footnote star after some titles."""
     return heading is None or any(line.strip().rstrip("*") == heading for line in text.splitlines())
 
 
@@ -340,7 +340,7 @@ def download_url(url, dest_path, dry_run=False, heading=None):
         if _has_heading(dest_path.read_text(encoding="utf-8"), heading):
             print(f"  SKIP (exists): {dest_path.name}")
             return True
-        print(f"  WRONG PAGE: {dest_path.name} has no line '{heading}'; fetching it again")
+        print(f"  WRONG PAGE: {dest_path.name} has no line '{heading}'")
         if not dry_run:
             dest_path.unlink()
 

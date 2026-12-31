@@ -269,7 +269,7 @@ def test_txt_url_returning_html_is_cleaned_not_saved_raw(tmp_path, monkeypatch):
 
 
 def _philo_page(heading):
-    """A page as the site serves it: the work's title on its own line, then its text."""
+    """A page in the form earlyjewishwritings.com serves: the work's title on its own line, then its text."""
     return f"<html><body><p>{heading}</p><p>{'(215) the text of the work. ' * 20}</p></body></html>"
 
 
