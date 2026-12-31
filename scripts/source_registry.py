@@ -3186,6 +3186,28 @@ SOURCES = {
                   "Scans on archive.org (identifiers herostudyintradi00ragl, in.ernet.dli.2015.101509) are lending copies without OCR text.",
     },
 
+    "strauss:life": {
+        "title": "The Life of Jesus Critically Examined",
+        "author": "David Friedrich Strauss",
+        "category": MODERN,
+        "year": 1902,
+        "publisher": "Swan Sonnenschein, London (George Eliot's translation of the fourth German edition; the work was "
+                     "first published in 1835)",
+        "obtain": "Public domain, free to read at https://www.gutenberg.org/ebooks/64037 .",
+        "urls": {
+            "full": "https://www.gutenberg.org/cache/epub/64037/pg64037.txt",
+        },
+        "passage_hints": {
+            r"\S 36": [r"Messiah whom the star announced"],
+        },
+        "note": (
+            "Section 36 derives the visit of the Magi from scripture. The star comes from Balaam's oracle (Num 24:17), "
+            "eastern Magi see it because 'none could better interpret the sign than astrologers', and the travelers "
+            "and their gifts come from Isaiah 60 and Psalm 72. A footnote says that Matthew's third gift is not "
+            "Isaiah's third gift, and names no verse for the myrrh."
+        ),
+    },
+
     "schweitzer:quest": {
         "title": "The Quest of the Historical Jesus",
         "author": "Albert Schweitzer",
