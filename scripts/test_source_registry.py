@@ -724,13 +724,19 @@ def test_repaired_plato_josephus_lxx_psalm_and_acts_table_citations():
         assert rows.get(city) == expected, f"Row {city!r} mismatch: got {rows.get(city)!r}"
 
 
-def test_philo_special_laws_addresses_match_their_book_numbers():
-    """The site keeps Special Laws I-IV on its pages 27-30, and page 31 is On the Virtues.
-    One page off, 3.100 is looked up in Book IV and 4.164 in On the Virtues."""
-    assert SOURCES["philo:specleg"]["urls"] == {
-        f"book{number}": f"https://www.earlyjewishwritings.com/text/philo/book{26 + number}.html"
-        for number in range(1, 5)
+def test_philo_addresses_name_the_page_that_holds_each_work():
+    """The page numbers are those of the titles the site's own pages print. Page 21 holds both books of On Dreams.
+    One page off, Special Laws 3.100 is looked up in Book IV and 4.164 in On the Virtues."""
+    pages = {
+        "philo:heres": {"full": 17},
+        "philo:somniis": {"full": 21},
+        "philo:vimoysis": {"book1": 24, "book2": 25},
+        "philo:specleg": {"book1": 27, "book2": 28, "book3": 29, "book4": 30},
     }
+    for key, held in pages.items():
+        assert SOURCES[key]["urls"] == {
+            name: f"https://www.earlyjewishwritings.com/text/philo/book{page}.html" for name, page in held.items()
+        }, key
 
 
 def test_eleven_new_primary_works_exist_in_bibliography_and_registry():

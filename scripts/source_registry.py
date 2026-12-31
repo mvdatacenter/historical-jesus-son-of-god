@@ -1111,8 +1111,8 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book25.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book26.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book24.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book25.html",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1173,8 +1173,7 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book22.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book23.html",
+            "full": "https://www.earlyjewishwritings.com/text/philo/book21.html",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1242,7 +1241,7 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "full": "https://www.earlyjewishwritings.com/text/philo/book18.html",
+            "full": "https://www.earlyjewishwritings.com/text/philo/book17.html",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
