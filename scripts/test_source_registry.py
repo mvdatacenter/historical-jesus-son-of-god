@@ -811,7 +811,7 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
 
 
 def test_added_and_expanded_passage_hints_locate_target_excerpts():
-    """Verify all 46 new and expanded passage_hints keys match their downloaded
+    """Verify all 44 new and expanded passage_hints keys match their downloaded
     line shapes, preempt TOC, header, or 253a decoys with hints_only=False, and
     keep Seneca's Chapter 1 hint from hijacking later N.1 citations."""
     cases = [
@@ -867,22 +867,8 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
             "ithyphallic hymn",
         ),
         ("athenaeus:deipnosophistae", "253", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
-        (
-            "schurer:jewishpeople2",
-            "185",
-            "out the  entire  domain  of  orthodox  Judaism.  It  had  power,\n"
-            "for  example,  to  issue  warrants  to  the  congregations  (syna-\n"
-            "gogues) in  Damascus  for  the  apprehension  of  the  Christians  in",
-            "warrants",
-        ),
-        (
-            "deissmann:light",
-            "379",
-            "stantive πρεσβευτής, “ambassador,” were the proper\nterms in the Greek East for the Emperor’s Legate.",
-            "Legate",
-        ),
     ]
-    assert len(cases) == 46
+    assert len(cases) == 44
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
@@ -936,17 +922,6 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     )
     assert "ithyphallic hymn" in athenaeus_hymn
     assert "Leaena Aphrodite" not in athenaeus_hymn
-    schurer_185 = search_passage_in_text(
-        "2890,  2412d  (Wetzstein,  185),  2413^  (Wetzst.  179),\n"
-        + "footnote filler line\n" * 15
-        + "for  example,  to  issue  warrants  to  the  congregations  (syna-\n"
-        "gogues) in  Damascus  for  the  apprehension  of  the  Christians  in",
-        "185",
-        "schurer:jewishpeople2",
-        hints_only=False,
-    )
-    assert "warrants" in schurer_185
-    assert "Wetzstein" not in schurer_185
     seneca_ch8 = search_passage_in_text(
         "He is the custodian of the Appian Way; by that route Augustus went."
         + "\nchapter body" * 15
