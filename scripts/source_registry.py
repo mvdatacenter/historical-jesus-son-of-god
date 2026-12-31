@@ -3097,11 +3097,14 @@ SOURCES = {
                 "explanation of why Shealtiel is Jeconiah's son in Matthew and "
                 "Neri's in Luke: 'it might be thought necessary to provide in "
                 "the genealogy an heir not of their blood for the two disgraced "
-                "and proscribed members of the royal house'. The page was read "
-                "in the scan at the URL (leaf 548).",
+                "and proscribed members of the royal house'. It also says that "
+                "'the authorities have been divided as to whether Lk's genealogy "
+                "is Joseph's, as appears, or Mary's'. The page was read in the "
+                "scan at the URL (leaf 548).",
         "passage_hints": {
             "1198": [r"an\s+heir\s+not\s+of\s+their\s+blood",
-                     r"a\s+reasonable\s+explanation\s+at\s+once\s+appears"],
+                     r"a\s+reasonable\s+explanation\s+at\s+once\s+appears",
+                     r"authorities\s+have\s+been\s+divided"],
         },
     },
 
