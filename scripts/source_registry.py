@@ -2562,6 +2562,50 @@ SOURCES = {
         ),
     },
 
+    "schurer:jewishpeople2": {
+        "title": "A History of the Jewish People in the Time of Jesus Christ, "
+                 "Second Division, Vol. I",
+        "author": "Emil Schürer, translated by Sophia Taylor and Peter Christie",
+        "category": MODERN,
+        "year": 1885,
+        "publisher": "T. & T. Clark",
+        "urls": {
+            "full": "https://archive.org/download/historyofjewishp0201sch/"
+                    "historyofjewishp0201sch_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            185: [r"to\s+issue\s+warrants\s+to\s+the\s+congregations"],
+        },
+        "note": "Public domain. Section 23, the Sanhedrin, p. 185: its civil authority "
+                "was restricted in the time of Christ to the eleven toparchies of Judaea "
+                "proper. Jewish communities elsewhere regarded its orders as binding, "
+                "and how far they obeyed depended on how far they were favourably "
+                "disposed toward it.",
+    },
+
+    "deissmann:light": {
+        "title": "Light from the Ancient East: The New Testament Illustrated by Recently "
+                 "Discovered Texts of the Graeco-Roman World",
+        "author": "Adolf Deissmann, translated by Lionel R. M. Strachan",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Hodder & Stoughton",
+        "urls": {
+            "full": "https://archive.org/download/lightfromancient00deis/"
+                    "lightfromancient00deis_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            379: [r"terms\s+in\s+the\s+Greek\s+East\s+for\s+the\s+Emperor"],
+        },
+        "note": "Public domain. Page 379: the verb of 2 Cor 5:20 and Eph 6:20, 'I am an "
+                "ambassador', and its noun 'ambassador' were the proper terms in the "
+                "Greek East for the Emperor's legate.",
+    },
+
     "schaff:hcc1": {
         "title": "History of the Christian Church, Vol. I: Apostolic Christianity, "
                  "A.D. 1-100 (third revision)",

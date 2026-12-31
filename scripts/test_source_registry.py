@@ -952,3 +952,29 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     )
     assert "Another chapter opening" in seneca_ch8
     assert "Appian Way" not in seneca_ch8
+
+
+def test_schurer_and_deissmann_pages_are_found_by_their_words_not_by_a_stray_number():
+    """Both scans print page numbers only in running heads. Without a hint the look-up stops at a footnote of Schürer
+    that cites pages 171-185 of another book, and at the number 379 in Deissmann's index."""
+    cases = [
+        (
+            "schurer:jewishpeople2",
+            "185",
+            "The  same,  Handchgcschichte  der  Juden  (1879),  pp.  171-185.  Wiuer,  JIWB.",
+            "for  example,  to  issue  warrants  to  the  congregations  (syna-\n"
+            "gogues) in  Damascus  for  the  apprehension  of  the  Christians  in",
+        ),
+        (
+            "deissmann:light",
+            "379",
+            "379.\nIII. No. 1086",
+            "stantive πρεσβευτής, “ambassador,” were the proper\nterms in the Greek East for the Emperor’s Legate.’",
+        ),
+    ]
+    for key, page, stray, target in cases:
+        scan = stray + "\nfiller line" * 40 + "\n" + target
+        found = search_passage_in_text(scan, page, key)
+        assert target.splitlines()[-1] in found, f"{key} [{page}] found {found!r}"
+        assert stray.splitlines()[0] not in found, f"{key} [{page}] stopped at the stray number: {found!r}"
+        assert search_passage_in_text(stray, page, key, hints_only=True) == ""
