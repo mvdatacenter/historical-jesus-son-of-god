@@ -307,11 +307,13 @@ SOURCES = {
         "urls": {
             "book1A": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/1A*.html",
             "book1B": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/1B*.html",
+            "book1C": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/1C*.html",
             "book3E": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/3E*.html",
             "book40": "https://www.attalus.org/translate/diodorus40.html",
         },
         "section_pattern": r"\b(\d+)\b",
         "passage_hints": {
+            "1.53.7--1.54.2": [r"held for some crime against the king"],
             "3.66.2": [r"a fountain of wine,", r"of unusually sweet fragrance"],
             "40.3": [r"This is what Moses has heard from God and proclaims to the Jews"],
             11: [r"horns on her head", r"the moon is crescent-shaped"],
@@ -357,16 +359,18 @@ SOURCES = {
                 for i in range(1, 7)
             },
             "book16": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234%3Abook%3D16%3Achapter%3D25",
+            "book25": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234%3Abook%3D25%3Achapter%3D3",
             "book39": "https://penelope.uchicago.edu/Thayer/e/roman/texts/polybius/39*.html",
         },
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234",
         },
-        "note": "book16 fetches the single-chapter Perseus page for 16.25.",
+        "note": "book16 and book25 fetch the single-chapter Perseus pages for 16.25 and 25.3.",
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             2: [r"capture of Corinth"],
             "16.25": [r"The Athenian people sent envoys to king Attalus"],
+            "25.3.1--3": [r"released from their debts to the Royal exchequer"],
         },
     },
 
@@ -623,6 +627,7 @@ SOURCES = {
         "section_pattern": r"\{(\d+)",
         "passage_hints": {
             "line 3": [r"the living image of"],
+            "lines 12--14": [r"some he has wholly remitted"],
             3: [r"the living image of"],
         },
     },

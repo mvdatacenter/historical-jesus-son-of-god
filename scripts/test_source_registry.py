@@ -932,3 +932,33 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     )
     assert "Another chapter opening" in seneca_ch8
     assert "Appian Way" not in seneca_ch8
+
+
+def test_royal_release_cites_have_their_pages_and_land_on_the_release(tmp_path):
+    """Polybius 25.3 and Diodorus 1.53--54 stand on pages of their own, and each
+    cite of a king's release lands on the release and not on an earlier line
+    that carries the same number."""
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        r"Perseus \cite[25.3.1--3]{polybius:histories} and Sesoosis \cite[1.53.7--1.54.2]{diodorus:library}." + "\n",
+        encoding="utf-8",
+    )
+    assert uncovered_numbered_url_cites([sample]) == []
+    assert "book1C" in SOURCES["diodorus:library"]["urls"]
+
+    cases = [
+        ("polybius:histories", "25.3.1--3", "3. An unrelated opening",
+         "Such also as still remained in Macedonia he released from their debts to the Royal exchequer,",
+         "Royal exchequer"),
+        ("diodorus:library", "1.53.7--1.54.2", "7 An unrelated opening",
+         "he set free unharmed everyone who was held for some crime against the king",
+         "crime against the king"),
+        ("rosetta:decree", "lines 12--14", "{12 An unrelated opening",
+         "of the revenues and taxes levied in Egypt some he has wholly remitted and others he has lightened,",
+         "wholly remitted"),
+    ]
+    for key, passage, decoy, release, expected in cases:
+        text = decoy + "\nfiller line" * 15 + "\n" + release
+        snippet = search_passage_in_text(text, passage, key)
+        assert expected in snippet, f"{key} [{passage}] landed on {snippet!r}"
+        assert "unrelated opening" not in snippet
