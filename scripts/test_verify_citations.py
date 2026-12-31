@@ -2221,3 +2221,20 @@ def test_chapter_split_book_files_and_keyword_book_refs_scope_to_target_file(
     assert eusebius.snippet.startswith("[book5.txt]")
     assert "Target book 5 introduction." in eusebius.snippet
     assert "Wrong book 1" not in eusebius.snippet
+
+
+@pytest.mark.parametrize("hints_only", [True, False])
+def test_a_dictionary_entry_is_found_by_the_registry_hint_for_its_headword(monkeypatch, hints_only):
+    """A locator such as "s.v.~λόγος" holds no number, so only the registry hint can find its entry."""
+    monkeypatch.setitem(
+        verify_citations.SOURCES,
+        "example:dictionary",
+        {"passage_hints": {"s.v. λόγος": [r"^\s*λόγος\.\s*$"]}},
+    )
+    text = "λόγιος.\nlearned, eloquent.\n\nλόγος.\na word, a saying."
+
+    def found(passage):
+        return search_passage_in_text(text, passage, "example:dictionary", hints_only=hints_only)
+
+    assert "a word, a saying" in found("s.v.~λόγος")
+    assert [found("s.v.~λόγιος"), found("")] == ["", ""]

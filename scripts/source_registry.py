@@ -5,6 +5,9 @@ Each entry in references.bib is mapped to:
   - Ancient/Patristic: public domain URLs for downloading full text
   - Modern: instructions for obtaining copyrighted works
 
+An entry's optional "headings" gives, per file, the title line the work's text carries.
+download_sources.py keeps a page only when that line is in it.
+
 Usage:
     from source_registry import SOURCES, get_sources_by_category
 """
@@ -1111,8 +1114,12 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book25.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book26.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book24.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book25.html",
+        },
+        "headings": {
+            "book1": "ON THE LIFE OF MOSES, I",
+            "book2": "ON THE LIFE OF MOSES, II",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1137,10 +1144,16 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book28.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book29.html",
-            "book3": "https://www.earlyjewishwritings.com/text/philo/book30.html",
-            "book4": "https://www.earlyjewishwritings.com/text/philo/book31.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book27.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book28.html",
+            "book3": "https://www.earlyjewishwritings.com/text/philo/book29.html",
+            "book4": "https://www.earlyjewishwritings.com/text/philo/book30.html",
+        },
+        "headings": {
+            "book1": "THE SPECIAL LAWS, I",
+            "book2": "THE SPECIAL LAWS, II",
+            "book3": "THE SPECIAL LAWS, III",
+            "book4": "THE SPECIAL LAWS, IV",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1172,9 +1185,14 @@ SOURCES = {
         "author": "Philo of Alexandria",
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
+        # The site keeps both books on one page and numbers their sections 1.1 and 2.1 onward.
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book22.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book23.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book21.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book21.html",
+        },
+        "headings": {
+            "book1": "ON DREAMS, THAT THEY ARE GOD-SENT",
+            "book2": "ON DREAMS, THAT THEY ARE GOD-SENT",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1242,7 +1260,10 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "full": "https://www.earlyjewishwritings.com/text/philo/book18.html",
+            "full": "https://www.earlyjewishwritings.com/text/philo/book17.html",
+        },
+        "headings": {
+            "full": "WHO IS THE HEIR OF DIVINE THINGS",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -2505,6 +2526,26 @@ SOURCES = {
                 "1011-1018 list the places of the Greek word for Christ.",
     },
 
+    "moultonmilligan:vocabulary": {
+        "title": "The Vocabulary of the Greek Testament, Illustrated from the Papyri "
+                 "and Other Non-Literary Sources",
+        "author": "James Hope Moulton and George Milligan",
+        "category": MODERN,
+        "year": 1929,
+        "publisher": "Hodder and Stoughton",
+        "urls": {
+            "full": "https://archive.org/download/vocabularyofgree00mouluoft/"
+                    "vocabularyofgree00mouluoft_djvu.txt",
+        },
+        "passage_hints": {
+            "s.v. ἀπάντησις": [r"^\s*ἀπάντησις\.\s*$"],
+        },
+        "note": "Public domain. Published in parts 1914-1929. The entry on "
+                "ἀπάντησις says that the word seems to have been a kind of "
+                "technical term for the official welcome of a newly arrived "
+                "dignitary.",
+    },
+
     "metzger:textual": {
         "title": "A Textual Commentary on the Greek New Testament",
         "author": "Bruce M. Metzger",
@@ -2608,6 +2649,21 @@ SOURCES = {
                 "and Hippolytus at Rome, used the Greek language after the example "
                 "of the apostles, and Latin became a medium of Christian literature "
                 "through Tertullian at the end of the second century.",
+    },
+
+    "duchesne:early-history2": {
+        "title": "Early History of the Christian Church, from its Foundation to the End of the Fifth Century, Vol. II",
+        "author": "Louis Duchesne",
+        "category": MODERN,
+        "year": 1912,
+        "publisher": "Longmans, Green, New York",
+        "urls": {"full": "https://archive.org/download/earlyhistoryof02duch/earlyhistoryof02duch_djvu.txt"},
+        "passage_hints": {
+            "68--69": [r"twelve\s+representative\s+tombs"],
+            "119--120": [r"confirmed\s+by\s+the\s+bishop\s+of\s+the\s+principal\s+city"],
+            "159": [r"elected\s+by\s+the\s+clergy\s+and\s+the\s+faithful"],
+        },
+        "note": "Public domain. English translation from the fourth French edition.",
     },
 
     "mommsen:provinces2": {
