@@ -1307,7 +1307,6 @@ SOURCES = {
         "passage_hints": {
             "4.10.5--4.12.5": [r"CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION", r"Alexander in regard to the ceremony of prostration"],
             "4.10--12": [r"CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION", r"Alexander in regard to the ceremony of prostration"],
-            "7.11": [r"both the Grecian prophets and the Magians commencing"],
         },
     },
 
