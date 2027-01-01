@@ -4030,8 +4030,9 @@ SOURCES = {
                 "acts of grace of his court: taxes abolished or lightened, debts "
                 "to the treasury remitted, prisoners set free. Page 315 lists the "
                 "sections of the decree of 118 BC, the first of which is an "
-                "amnesty, and converts its last day, 9 Pharmouthi, to 28 March; "
-                "counted from his date for the decree of Memphis it is 28 April. "
+                "amnesty, and converts its last day, 9 Pharmouthi, to 28 March. "
+                "Counted from Bevan's own date for the decree of Memphis, "
+                "18 Mechir or 27 March 196 BC, that day is 28 April. "
                 "The book numbers Ptolemy VIII as Ptolemy VII. The pages were "
                 "read from the running heads of the scan.",
         "passage_hints": {

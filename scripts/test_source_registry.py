@@ -955,10 +955,9 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
 
 
 def test_royal_release_cites_have_their_pages_and_land_on_the_release(tmp_path):
-    """Polybius 25.3 and Diodorus 1.53--54 stand on pages of their own, and each
-    cite of a king's release, of the festival it belongs to or of the history
-    that describes it lands on its own words and not on an earlier line that
-    carries the same number."""
+    """The registry has the pages for Polybius 25.3 and Diodorus 1.53--54, and each
+    cite below lands on the words it rests on, not on an earlier line that carries
+    the same number."""
     sample = tmp_path / "sample.tex"
     sample.write_text(
         r"Perseus \cite[25.3.1--3]{polybius:histories} and Sesoosis \cite[1.53.7--1.54.2]{diodorus:library}." + "\n",
