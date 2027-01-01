@@ -724,6 +724,23 @@ def test_repaired_plato_josephus_lxx_psalm_and_acts_table_citations():
         assert rows.get(city) == expected, f"Row {city!r} mismatch: got {rows.get(city)!r}"
 
 
+def test_philo_addresses_name_the_page_that_holds_each_work():
+    """The page numbers are those of the titles the site's own pages print. Page 21 holds both books of On Dreams.
+    One page off, Special Laws 3.100 is looked up in Book IV and 4.164 in On the Virtues. Each file also names its
+    heading line, by which the downloader tells the page from its neighbours."""
+    pages = {
+        "philo:heres": {"full": 17},
+        "philo:somniis": {"book1": 21, "book2": 21},
+        "philo:vimoysis": {"book1": 24, "book2": 25},
+        "philo:specleg": {"book1": 27, "book2": 28, "book3": 29, "book4": 30},
+    }
+    for key, held in pages.items():
+        assert SOURCES[key]["urls"] == {
+            name: f"https://www.earlyjewishwritings.com/text/philo/book{page}.html" for name, page in held.items()
+        }, key
+        assert SOURCES[key]["headings"].keys() == held.keys(), key
+
+
 def test_eleven_new_primary_works_exist_in_bibliography_and_registry():
     """Verify the eleven ancient and patristic primary works added in #374 exist
     in both references.bib (as ancient/patristic, never modern) and SOURCES."""
@@ -811,7 +828,7 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
 
 
 def test_added_and_expanded_passage_hints_locate_target_excerpts():
-    """Verify all 44 new and expanded passage_hints keys match their downloaded
+    """Verify all 47 new and expanded passage_hints keys match their downloaded
     line shapes, preempt TOC, header, or 253a decoys with hints_only=False, and
     keep Seneca's Chapter 1 hint from hijacking later N.1 citations."""
     cases = [
@@ -867,8 +884,11 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
             "ithyphallic hymn",
         ),
         ("athenaeus:deipnosophistae", "253", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
+        ("duchesne:early-history2", "68--69", "had placed there twelve representative tombs, deemed", "representative tombs"),
+        ("duchesne:early-history2", "119--120", "1 Ep. 119\nto be confirmed by the bishop of the principal city, the", "principal city"),
+        ("duchesne:early-history2", "159", "GREGORY THE CAPPADOCIAN 159\nshould have been elected by the clergy and the faithful of", "the faithful"),
     ]
-    assert len(cases) == 44
+    assert len(cases) == 47
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
@@ -932,3 +952,29 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     )
     assert "Another chapter opening" in seneca_ch8
     assert "Appian Way" not in seneca_ch8
+
+
+def test_schurer_and_deissmann_pages_are_found_by_their_words_not_by_a_stray_number():
+    """Both scans print page numbers only in running heads. Without a hint the look-up stops at a footnote of Schürer
+    that cites pages 171-185 of another book, and at the number 379 in Deissmann's index."""
+    cases = [
+        (
+            "schurer:jewishpeople2",
+            "185",
+            "The  same,  Handchgcschichte  der  Juden  (1879),  pp.  171-185.  Wiuer,  JIWB.",
+            "for  example,  to  issue  warrants  to  the  congregations  (syna-\n"
+            "gogues) in  Damascus  for  the  apprehension  of  the  Christians  in",
+        ),
+        (
+            "deissmann:light",
+            "379",
+            "379.\nIII. No. 1086",
+            "stantive πρεσβευτής, “ambassador,” were the proper\nterms in the Greek East for the Emperor’s Legate.’",
+        ),
+    ]
+    for key, page, stray, target in cases:
+        scan = stray + "\nfiller line" * 40 + "\n" + target
+        found = search_passage_in_text(scan, page, key)
+        assert target.splitlines()[-1] in found, f"{key} [{page}] found {found!r}"
+        assert stray.splitlines()[0] not in found, f"{key} [{page}] stopped at the stray number: {found!r}"
+        assert search_passage_in_text(stray, page, key, hints_only=True) == ""

@@ -323,13 +323,26 @@ def complete_perseus_book(url, html, text):
     return "\n".join(pieces)
 
 
-def download_url(url, dest_path, dry_run=False):
-    """Download a single URL and save as plain text. Returns True on success."""
+def _has_heading(text, heading):
+    """Whether a line of text is the work's title line. earlyjewishwritings.com puts a footnote star after some titles."""
+    return heading is None or any(line.strip().rstrip("*") == heading for line in text.splitlines())
+
+
+def download_url(url, dest_path, dry_run=False, heading=None):
+    """Download a single URL and save as plain text. Returns True on success.
+
+    With a heading, a file already saved without that line is another work's
+    page: it is removed and fetched again, and a fetched page without it fails.
+    """
     min_size = _get_min_size(url)
 
     if dest_path.exists() and dest_path.stat().st_size > min_size:
-        print(f"  SKIP (exists): {dest_path.name}")
-        return True
+        if _has_heading(dest_path.read_text(encoding="utf-8"), heading):
+            print(f"  SKIP (exists): {dest_path.name}")
+            return True
+        print(f"  WRONG PAGE: {dest_path.name} has no line '{heading}'")
+        if not dry_run:
+            dest_path.unlink()
 
     if dry_run:
         print(f"  WOULD DOWNLOAD: {url}")
@@ -384,6 +397,10 @@ def download_url(url, dest_path, dry_run=False):
                     continue  # Retry — might be a partial response
                 return False
 
+            if not _has_heading(text, heading):
+                print(f"  ERROR: {url} has no line '{heading}'; correct this file's address or heading in source_registry.py")
+                return False
+
             dest_path.parent.mkdir(parents=True, exist_ok=True)
             dest_path.write_text(text, encoding="utf-8")
             print(f"  SAVED: {dest_path.name} ({len(text):,} chars)")
@@ -420,7 +437,7 @@ def download_source(key, source_info, dry_run=False):
         safe_name = re.sub(r"[^\w\-]", "_", section_name)
         dest_path = dest_dir / f"{safe_name}.txt"
 
-        if download_url(url, dest_path, dry_run):
+        if download_url(url, dest_path, dry_run, source_info.get("headings", {}).get(section_name)):
             success += 1
 
         if not dry_run and total < len(urls):
