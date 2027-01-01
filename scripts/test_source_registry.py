@@ -955,6 +955,56 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     assert "Appian Way" not in seneca_ch8
 
 
+def test_royal_release_cites_have_their_pages_and_land_on_the_release(tmp_path):
+    """The registry has the pages for Polybius 25.3 and Diodorus 1.53--54, and each
+    cite below lands on the words it rests on, not on an earlier line that carries
+    the same number."""
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        r"Perseus \cite[25.3.1--3]{polybius:histories} and Sesoosis \cite[1.53.7--1.54.2]{diodorus:library}." + "\n",
+        encoding="utf-8",
+    )
+    assert uncovered_numbered_url_cites([sample]) == []
+    assert "book1C" in SOURCES["diodorus:library"]["urls"]
+
+    cases = [
+        ("polybius:histories", "25.3.1--3", "3. An unrelated opening",
+         "Such also as still remained in Macedonia he released from their debts to the Royal exchequer,",
+         "Royal exchequer"),
+        ("diodorus:library", "1.53.7--1.54.2", "7 An unrelated opening",
+         "he set free unharmed everyone who was held for some crime against the king",
+         "crime against the king"),
+        ("rosetta:decree", "lines 12--14", "{12 An unrelated opening",
+         "of the revenues and taxes levied in Egypt some he has wholly remitted and others he has lightened,",
+         "wholly remitted"),
+        ("rosetta:decree", "lines 4--8", "{4 An unrelated opening",
+         "for the feast of the assumption by Ptolemy of the kingship in which he succeeded his father,",
+         "succeeded his father"),
+        ("ptebt:1.5", "lines 1--5", "1 An unrelated opening",
+         "proclaim an amnesty to all their subjects for errors, crimes, accusations,",
+         "proclaim an amnesty"),
+        ("bevan:ptolemaic", "253", "253 An unrelated opening",
+         "the diadem bound round the head of the six-year-old child, the little heir to the great Ptolemaic",
+         "six-year-old child"),
+        ("bevan:ptolemaic", "261", "261 An unrelated opening",
+         "of the king's enthronement as a Pharaoh on Phaophi 17",
+         "enthronement as a Pharaoh"),
+        ("bevan:ptolemaic", "262", "262 An unrelated opening",
+         "young king's accession to perform a number of acts of grace.",
+         "acts of grace"),
+        ("bevan:ptolemaic", "315", "315 An unrelated opening",
+         "1. An amnesty for all offences committed in the kingdom",
+         "amnesty for all offences"),
+    ]
+    for key, passage, decoy, release, expected in cases:
+        # The report looks up each page of a cite such as [253, 261] by itself.
+        assert split_passages(passage) == [passage]
+        text = decoy + "\nfiller line" * 15 + "\n" + release
+        snippet = search_passage_in_text(text, passage, key)
+        assert expected in snippet, f"{key} [{passage}] landed on {snippet!r}"
+        assert "unrelated opening" not in snippet
+
+
 def test_schurer_and_deissmann_pages_are_found_by_their_words_not_by_a_stray_number():
     """Both scans print page numbers only in running heads. Without a hint the look-up stops at a footnote of Schürer
     that cites pages 171-185 of another book, and at the number 379 in Deissmann's index."""
