@@ -983,14 +983,22 @@ def test_royal_release_cites_have_their_pages_and_land_on_the_release(tmp_path):
         ("ptebt:1.5", "lines 1--5", "1 An unrelated opening",
          "proclaim an amnesty to all their subjects for errors, crimes, accusations,",
          "proclaim an amnesty"),
-        ("bevan:ptolemaic", "253, 261", "253 An unrelated opening",
+        ("bevan:ptolemaic", "253", "253 An unrelated opening",
          "the diadem bound round the head of the six-year-old child, the little heir to the great Ptolemaic",
          "six-year-old child"),
-        ("bevan:ptolemaic", "262, 315", "262 An unrelated opening",
+        ("bevan:ptolemaic", "261", "261 An unrelated opening",
+         "of the king's enthronement as a Pharaoh on Phaophi 17",
+         "enthronement as a Pharaoh"),
+        ("bevan:ptolemaic", "262", "262 An unrelated opening",
          "young king's accession to perform a number of acts of grace.",
          "acts of grace"),
+        ("bevan:ptolemaic", "315", "315 An unrelated opening",
+         "1. An amnesty for all offences committed in the kingdom",
+         "amnesty for all offences"),
     ]
     for key, passage, decoy, release, expected in cases:
+        # The report looks up each page of a cite such as [253, 261] by itself.
+        assert split_passages(passage) == [passage]
         text = decoy + "\nfiller line" * 15 + "\n" + release
         snippet = search_passage_in_text(text, passage, key)
         assert expected in snippet, f"{key} [{passage}] landed on {snippet!r}"

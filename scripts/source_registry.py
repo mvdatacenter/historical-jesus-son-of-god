@@ -4035,10 +4035,10 @@ SOURCES = {
                 "The book numbers Ptolemy VIII as Ptolemy VII. The pages were "
                 "read from the running heads of the scan.",
         "passage_hints": {
-            "253, 261": [r"six-year-old child, the little heir",
-                         r"enthronement as a Pharaoh"],
-            "262, 315": [r"perform a number of acts of grace",
-                         r"amnesty for all offences committed in the kingdom"],
+            "253": [r"six-year-old child, the little heir"],
+            "261": [r"enthronement as a Pharaoh"],
+            "262": [r"perform a number of acts of grace"],
+            "315": [r"amnesty for all offences committed in the kingdom"],
         },
     },
 
