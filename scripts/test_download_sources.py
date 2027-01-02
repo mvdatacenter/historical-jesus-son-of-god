@@ -329,18 +329,19 @@ def test_a_page_without_the_works_heading_is_a_failed_download(tmp_path, monkeyp
 
 def test_clean_sefaria_json_to_text_extracts_headings_english_and_hebrew():
     """Sefaria /api/texts/ payloads wrap English and Hebrew text with inline
-    HTML tags inside JSON; the cleaner strips tags, flattens lists, preserves
-    Hebrew-only payloads, and rejects API errors or invalid JSON."""
+    HTML tags inside JSON; the cleaner strips tags without adding stray spaces
+    before punctuation, flattens lists, preserves Hebrew-only payloads, and
+    raises SefariaPayloadError on API errors, empty bodies, or invalid JSON."""
     payload = (
         '{"ref": "Mishnah Bekhorot 8:7", "heRef": "משנה בכורות ח׳:ז׳", '
-        '"text": "The <b>five <i>sela</i></b> coins are calculated <b>using a Tyrian maneh.</b>", '
+        '"text": "The <b>five <i>sela</i></b> coins, calculated<br><b>using a Tyrian maneh.</b>", '
         '"he": ["חָמֵשׁ סְלָעִים שֶׁל בֵּן — בְּמָנֶה צוֹרִי."], '
         '"versions": [{"status": "locked"}]}'
     )
     cleaned = download_sources.clean_sefaria_json_to_text(payload)
     assert cleaned.splitlines()[0] == "Mishnah Bekhorot 8:7"
     assert "משנה בכורות ח׳:ז׳" in cleaned
-    assert "The five sela coins are calculated using a Tyrian maneh." in cleaned
+    assert "The five sela coins, calculated using a Tyrian maneh." in cleaned
     assert "בְּמָנֶה צוֹרִי" in cleaned
     assert '"versions"' not in cleaned
     assert "<b>" not in cleaned
@@ -353,17 +354,32 @@ def test_clean_sefaria_json_to_text_extracts_headings_english_and_hebrew():
     assert "Tosefta Sanhedrin 9:3" in cleaned_he
     assert "בקברי אבותיו" in cleaned_he
 
-    assert download_sources.clean_sefaria_json_to_text(
-        '{"ref": "Mishnah Bekhorot 8:7", "heRef": "משנה בכורות ח׳:ז׳", "text": "", "he": []}'
-    ) == ""
-    assert download_sources.clean_sefaria_json_to_text('{"error": "Could not find text"}') == ""
-    assert download_sources.clean_sefaria_json_to_text("not json") == ""
+    for raw, expected_msg, expected_retryable in (
+        (
+            '{"ref": "Mishnah Bekhorot 8:7", "heRef": "משנה בכורות ח׳:ז׳", "text": "", "he": []}',
+            "no English",
+            False,
+        ),
+        ('{"error": "Could not find text"}', "Could not find text", False),
+        ('["unexpected list"]', "expected a Sefaria JSON object", False),
+        ("not json", "not valid Sefaria JSON", True),
+    ):
+        try:
+            download_sources.clean_sefaria_json_to_text(raw)
+        except download_sources.SefariaPayloadError as exc:
+            assert expected_msg in str(exc)
+            assert exc.retryable is expected_retryable
+        else:
+            raise AssertionError(f"expected SefariaPayloadError for {raw!r}")
 
 
-def test_download_url_cleans_sefaria_json_and_rejects_error_or_html_payload(tmp_path, monkeypatch):
-    """download_url routes all Sefaria /api/texts/ URLs through the JSON
-    cleaner regardless of Content-Type, rejecting API error payloads and HTML
-    shells without writing a cached file."""
+def test_download_url_cleans_sefaria_json_and_rejects_error_or_html_payload(
+    tmp_path, monkeypatch, capsys
+):
+    """download_url routes Sefaria /api/texts/ URLs through the JSON cleaner
+    regardless of Content-Type, fails immediately with the API error on
+    deterministic error payloads, retries boundedly on non-JSON HTML shells,
+    and leaves non-Sefaria hosts on the HTML path."""
 
     class FakeSefariaOk:
         url = "https://www.sefaria.org/api/texts/Tosefta_Ketubot.12.14?context=0"
@@ -383,7 +399,7 @@ def test_download_url_cleans_sefaria_json_and_rejects_error_or_html_payload(tmp_
     dest = tmp_path / "ketubot.txt"
     assert download_url(FakeSefariaOk.url, dest) is True
     saved = dest.read_text(encoding="utf-8")
-    assert "Tyrian money is Yerushalmi money." in saved
+    assert "Tyrian money; Tyrian money is Yerushalmi money." in saved
     assert "זה כסף צורי" in saved
     assert '"isComplex"' not in saved
 
@@ -395,11 +411,23 @@ def test_download_url_cleans_sefaria_json_and_rejects_error_or_html_payload(tmp_
         def raise_for_status(self):
             pass
 
-    monkeypatch.setattr(download_sources.requests, "get", lambda *a, **k: FakeSefariaError())
+    error_calls = 0
+
+    def fake_get_error(*a, **k):
+        nonlocal error_calls
+        error_calls += 1
+        return FakeSefariaError()
+
+    monkeypatch.setattr(download_sources.requests, "get", fake_get_error)
     monkeypatch.setattr(download_sources.time, "sleep", lambda seconds: None)
+    capsys.readouterr()
     err_dest = tmp_path / "invalid.txt"
     assert download_url(FakeSefariaError.url, err_dest) is False
     assert not err_dest.exists()
+    assert error_calls == 1, "deterministic Sefaria API errors must not retry"
+    err_out = capsys.readouterr().out
+    assert "Could not find text" in err_out
+    assert "source_registry.py" in err_out
 
     class FakeSefariaHtmlShell:
         url = "https://www.sefaria.org/api/texts/Mishnah_Bekhorot.8.7?context=0"
@@ -412,10 +440,22 @@ def test_download_url_cleans_sefaria_json_and_rejects_error_or_html_payload(tmp_
         def raise_for_status(self):
             pass
 
-    monkeypatch.setattr(download_sources.requests, "get", lambda *a, **k: FakeSefariaHtmlShell())
+    html_calls = 0
+
+    def fake_get_html(*a, **k):
+        nonlocal html_calls
+        html_calls += 1
+        return FakeSefariaHtmlShell()
+
+    monkeypatch.setattr(download_sources.requests, "get", fake_get_html)
+    capsys.readouterr()
     html_dest = tmp_path / "shell.txt"
     assert download_url(FakeSefariaHtmlShell.url, html_dest) is False
     assert not html_dest.exists()
+    assert html_calls == download_sources.MAX_RETRIES
+    html_out = capsys.readouterr().out
+    assert "not valid Sefaria JSON" in html_out
+    assert "source_registry.py" in html_out
 
     class FakeNonSefariaHost:
         url = "https://example.org/mirror/sefaria.org/api/texts/page.html"

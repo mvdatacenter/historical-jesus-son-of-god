@@ -204,11 +204,23 @@ def clean_html_to_text(html_content, url=""):
     return text.strip()
 
 
+class SefariaPayloadError(ValueError):
+    """Raised when a Sefaria /api/texts/ response cannot be cleaned to plain text."""
+
+    def __init__(self, message, *, retryable=False):
+        super().__init__(message)
+        self.retryable = retryable
+
+
 def _flatten_sefaria_segments(value):
     """Yield stripped plain-text strings from a Sefaria text or he field."""
     if isinstance(value, str):
-        cleaned = BeautifulSoup(value, "html.parser").get_text(" ", strip=True)
-        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        soup = BeautifulSoup(value, "html.parser")
+        for tag in soup.find_all("br"):
+            tag.replace_with(" ")
+        for tag in soup.find_all(["p", "div"]):
+            tag.insert_after(" ")
+        cleaned = re.sub(r"\s+", " ", soup.get_text()).strip()
         if cleaned:
             yield cleaned
     elif isinstance(value, list):
@@ -218,17 +230,33 @@ def _flatten_sefaria_segments(value):
 
 def clean_sefaria_json_to_text(raw_json):
     """Extract reference headings, English text, and Hebrew text from a Sefaria
-    /api/texts/ JSON payload as readable plain text."""
+    /api/texts/ JSON payload as readable plain text.
+
+    Raises SefariaPayloadError when the payload is not valid JSON (retryable),
+    is not a JSON object, carries a Sefaria API error, or has no text/he content.
+    """
     try:
         data = json.loads(raw_json)
-    except ValueError:
-        return ""
-    if not isinstance(data, dict) or data.get("error"):
-        return ""
+    except ValueError as exc:
+        raise SefariaPayloadError(
+            f"response is not valid Sefaria JSON ({exc})", retryable=True
+        ) from exc
+    if not isinstance(data, dict):
+        raise SefariaPayloadError(
+            f"expected a Sefaria JSON object, got {type(data).__name__}",
+            retryable=False,
+        )
+    if data.get("error"):
+        raise SefariaPayloadError(
+            f"Sefaria API error: {data['error']}", retryable=False
+        )
     body = list(_flatten_sefaria_segments(data.get("text")))
     body.extend(_flatten_sefaria_segments(data.get("he")))
     if not body:
-        return ""
+        raise SefariaPayloadError(
+            "Sefaria API returned no English ('text') or Hebrew ('he') passages",
+            retryable=False,
+        )
     parts = []
     for key in ("ref", "heRef"):
         heading = data.get(key)
@@ -449,6 +477,12 @@ def download_url(url, dest_path, dry_run=False, heading=None):
             dest_path.write_text(text, encoding="utf-8")
             print(f"  SAVED: {dest_path.name} ({len(text):,} chars)")
             return True
+
+        except SefariaPayloadError as e:
+            print(f"  ERROR: {url}: {e}; check this endpoint in source_registry.py")
+            if e.retryable and attempt < MAX_RETRIES:
+                continue
+            return False
 
         except requests.RequestException as e:
             print(f"  ERROR: {e}")
