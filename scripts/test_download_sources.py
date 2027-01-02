@@ -334,14 +334,15 @@ def test_clean_sefaria_json_to_text_extracts_headings_english_and_hebrew():
     raises SefariaPayloadError on API errors, empty bodies, or invalid JSON."""
     payload = (
         '{"ref": "Mishnah Bekhorot 8:7", "heRef": "משנה בכורות ח׳:ז׳", '
-        '"text": "The <b>five <i>sela</i></b> coins, calculated<br><b>using a Tyrian maneh.</b>", '
+        '"text": "The <b>five <i>sela</i></b> coins, calculated<br><b>using a Tyrian maneh.</b>'
+        '<p>Second clause.</p><div>Third clause.</div>", '
         '"he": ["חָמֵשׁ סְלָעִים שֶׁל בֵּן — בְּמָנֶה צוֹרִי."], '
         '"versions": [{"status": "locked"}]}'
     )
     cleaned = download_sources.clean_sefaria_json_to_text(payload)
     assert cleaned.splitlines()[0] == "Mishnah Bekhorot 8:7"
     assert "משנה בכורות ח׳:ז׳" in cleaned
-    assert "The five sela coins, calculated using a Tyrian maneh." in cleaned
+    assert "The five sela coins, calculated using a Tyrian maneh. Second clause. Third clause." in cleaned
     assert "בְּמָנֶה צוֹרִי" in cleaned
     assert '"versions"' not in cleaned
     assert "<b>" not in cleaned

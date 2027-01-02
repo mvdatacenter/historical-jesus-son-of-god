@@ -219,6 +219,7 @@ def _flatten_sefaria_segments(value):
         for tag in soup.find_all("br"):
             tag.replace_with(" ")
         for tag in soup.find_all(["p", "div"]):
+            tag.insert_before(" ")
             tag.insert_after(" ")
         cleaned = re.sub(r"\s+", " ", soup.get_text()).strip()
         if cleaned:

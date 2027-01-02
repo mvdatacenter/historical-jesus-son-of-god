@@ -4296,6 +4296,7 @@ SOURCES = {
         "urls": {
             "tyre_4619": "https://rpc.ashmus.ox.ac.uk/coins/1/4619",
         },
+        "note": "tyre_4619 points to RPC Online's single-coin page for 4619; expand urls before citing other Tyrian types.",
         "passage_hints": {
             4619: [r"laureate head of Heracles \(Melqart\)", r"Τύρου ἱερᾶς καὶ ἀσύλου"],
             "Tyre 4619": [r"laureate head of Heracles \(Melqart\)", r"Τύρου ἱερᾶς καὶ ἀσύλου"],
