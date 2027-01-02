@@ -17,7 +17,15 @@ Fonts: EB Garamond (main/Greek), SBL Hebrew, FreeSerif (Arabic via `\textarabic{
 
 Python dependencies are managed with `uv` (`pyproject.toml`, `uv.lock`); run scripts with `uv run python scripts/<name>.py`.
 
-`scripts/` holds the citation pipeline (`source_registry.py`, `download_sources.py`, `download_ia_authenticated.py`, `verify_citations.py`, `verify_modern_works.py`, `check_prose_deletions.py`) and the translation pipeline (`translate_book.py`, output under `translations/`).
+`scripts/` holds the citation pipeline (`source_registry.toml`, `source_registry.py`, `download_sources.py`, `download_ia_authenticated.py`, `verify_citations.py`, `verify_modern_works.py`, `check_prose_deletions.py`) and the translation pipeline (`translate_book.py`, output under `translations/`).
+
+`source_registry.toml` lists every cited work and where its text is found; add or change a source there. `source_registry.py` only loads it for the Python scripts. The Go program in `scripts/source-registry/` checks it and prints it:
+
+```bash
+go run ./scripts/source-registry          # totals, or every fault found
+go run ./scripts/source-registry --list   # every source
+go test ./...                             # the same check, and the program's own tests
+```
 
 Generated reports: `sources/citation_review.html` (gitignored) and `sources/verification_report.md`.
 
@@ -30,9 +38,9 @@ Build and publish (`.github/workflows/ci.yml`), on `main`/`html` branches:
 4. Create release with PDF
 
 Tests (`.github/workflows/tests.yml`), on `main`/`html` and on pull requests:
-runs `pytest` over `scripts/`. It triggers on changes to `scripts/`, the files
+runs `pytest` over `scripts/`, then `go test ./...`, which checks the source registry. It triggers on changes to `scripts/`, the files
 the citation invariants scan (`preface.tex`, `chapter*.tex`, `epilogue.tex`,
-`translations/`), `references.bib`, `pyproject.toml`, `uv.lock`, and the
+`translations/`), `references.bib`, `pyproject.toml`, `uv.lock`, `go.mod`, `go.sum`, and the
 workflow itself, so it runs when its result can change. It installs pytest,
 `requests`, and `beautifulsoup4` directly (omitting optional `pymupdf`, which
 the test suite does not import) and holds read-only permissions, since it runs

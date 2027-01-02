@@ -13,6 +13,8 @@ on:
       - 'references.bib'
       - 'pyproject.toml'
       - 'uv.lock'
+      - 'go.mod'
+      - 'go.sum'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
@@ -24,6 +26,8 @@ on:
       - 'references.bib'
       - 'pyproject.toml'
       - 'uv.lock'
+      - 'go.mod'
+      - 'go.sum'
       - '.github/workflows/tests.yml'
   workflow_dispatch:
 
@@ -52,6 +56,14 @@ jobs:
       - name: Run tests
         working-directory: scripts
         run: python -m pytest -v
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Check the source registry
+        run: go test ./...
 
       # The rule this enforces is in docs/REVIEW.md under Evidence. The body
       # reaches the script through an environment variable and a file, never
