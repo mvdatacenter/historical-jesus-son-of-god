@@ -17,9 +17,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/dslipak/pdf"
 	"golang.org/x/net/html"
+	"golang.org/x/net/html/charset"
+	"golang.org/x/text/transform"
 )
 
 const (
@@ -667,7 +670,7 @@ func (d *Downloader) CompletePerseusBook(ctx context.Context, rawURL, htmlConten
 				return "", fetchErr
 			}
 		}
-		chunkText := d.cleanHTML(string(resp.Body), chunkURL)
+		chunkText := d.cleanHTML(decodeResponseText(resp.Body, resp.ContentType), chunkURL)
 		fetches++
 		present := PresentMarkers(chunkText, kind)
 		newCount := 0
@@ -688,6 +691,18 @@ func (d *Downloader) CompletePerseusBook(ctx context.Context, rawURL, htmlConten
 		d.printf("  Perseus: fetched %d more chunk(s) to complete the book\n", fetches)
 	}
 	return strings.Join(pieces, "\n"), nil
+}
+
+func decodeResponseText(body []byte, contentType string) string {
+	enc, _, certain := charset.DetermineEncoding(body, contentType)
+	if !certain && utf8.Valid(body) {
+		return string(body)
+	}
+	decoded, err := io.ReadAll(transform.NewReader(bytes.NewReader(body), enc.NewDecoder()))
+	if err != nil {
+		return string(body)
+	}
+	return string(decoded)
 }
 
 func (d *Downloader) DownloadURL(ctx context.Context, rawURL, destPath string, dryRun bool, heading string) bool {
@@ -764,10 +779,10 @@ func (d *Downloader) DownloadURL(ctx context.Context, rawURL, destPath string, d
 			text = strings.TrimSpace(extracted)
 
 		case isPlainText && !strings.Contains(contentType, "html"):
-			text = strings.TrimSpace(string(resp.Body))
+			text = strings.TrimSpace(decodeResponseText(resp.Body, resp.ContentType))
 
 		case IsSefariaTextsAPIURL(rawURL):
-			cleaned, sefErr := CleanSefariaJSONToText(string(resp.Body))
+			cleaned, sefErr := CleanSefariaJSONToText(decodeResponseText(resp.Body, resp.ContentType))
 			if sefErr != nil {
 				var payloadErr *SefariaPayloadError
 				d.printf("  ERROR: %s: %v; check this endpoint in scripts/source_registry.json\n", rawURL, sefErr)
@@ -779,7 +794,7 @@ func (d *Downloader) DownloadURL(ctx context.Context, rawURL, destPath string, d
 			text = cleaned
 
 		default:
-			rawText := string(resp.Body)
+			rawText := decodeResponseText(resp.Body, resp.ContentType)
 			text = d.cleanHTML(rawText, rawURL)
 			if strings.Contains(rawURL, "perseus.tufts.edu") {
 				completed, compErr := d.CompletePerseusBook(ctx, rawURL, rawText, text)

@@ -331,8 +331,8 @@ func extractSnippet(lines []string, lineIdx, maxLen int, deep bool, before, afte
 		end = len(lines)
 	}
 	joined := strings.Join(lines[start:end], "\n")
-	if len(joined) > maxLen {
-		joined = joined[:maxLen] + "..."
+	if runes := []rune(joined); len(runes) > maxLen {
+		joined = string(runes[:maxLen]) + "..."
 	}
 	return joined
 }

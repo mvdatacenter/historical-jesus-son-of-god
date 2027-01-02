@@ -507,3 +507,71 @@ func TestExtractPDFTextValidAndMalformed(t *testing.T) {
 		t.Fatalf("expected error for malformed PDF bytes")
 	}
 }
+
+func TestDownloadURLDecodesWindows1252AndPreservesHeaderlessUTF8(t *testing.T) {
+	ctx := context.Background()
+	tmpDir := t.TempDir()
+	var out bytes.Buffer
+
+	win1252Body := append([]byte("<html><body><p>"), []byte{0x93}...)
+	win1252Body = append(win1252Body, []byte("Oracle of the Potter, ")...)
+	win1252Body = append(win1252Body, 0xe9)
+	win1252Body = append(win1252Body, []byte("dition ")...)
+	win1252Body = append(win1252Body, 0x94)
+	win1252Body = append(win1252Body, []byte(strings.Repeat(" preserved text from attalus. ", 5)+"</p></body></html>")...)
+
+	dWin := newTestDownloader(tmpDir, &out, func(ctx context.Context, rawURL string) (*Response, error) {
+		return &Response{
+			FinalURL:    rawURL,
+			ContentType: "text/html",
+			Body:        win1252Body,
+		}, nil
+	})
+	winDest := filepath.Join(tmpDir, "potter.txt")
+	if !dWin.DownloadURL(ctx, "https://www.attalus.org/egypt/potter.html", winDest, false, "") {
+		t.Fatalf("expected Windows-1252 HTML download to succeed: %s", out.String())
+	}
+	winSaved, err := os.ReadFile(winDest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(winSaved), "édition") || !strings.Contains(string(winSaved), "\u201cOracle") {
+		t.Fatalf("expected UTF-8 decoded Windows-1252 text, got %q", string(winSaved))
+	}
+
+	dUTF8 := newTestDownloader(tmpDir, &out, func(ctx context.Context, rawURL string) (*Response, error) {
+		return &Response{
+			FinalURL:    rawURL,
+			ContentType: "text/html",
+			Body:        []byte("<html><body><p>Θεὸν Ὕψιστον and בקברי אבותיו " + strings.Repeat("Greek and Hebrew witness. ", 5) + "</p></body></html>"),
+		}, nil
+	})
+	utf8Dest := filepath.Join(tmpDir, "greek_hebrew.txt")
+	if !dUTF8.DownloadURL(ctx, "https://example.org/inscriptions/1281.html", utf8Dest, false, "") {
+		t.Fatalf("expected headerless UTF-8 HTML download to succeed: %s", out.String())
+	}
+	utf8Saved, err := os.ReadFile(utf8Dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(utf8Saved), "Θεὸν Ὕψιστον") || !strings.Contains(string(utf8Saved), "בקברי אבותיו") {
+		t.Fatalf("expected headerless UTF-8 Greek/Hebrew preserved, got %q", string(utf8Saved))
+	}
+}
+
+func TestSearchPassageInTextTruncatesByRunes(t *testing.T) {
+	reg := Registry{
+		"sample:greek": {
+			Category:     CategoryAncient,
+			PassageHints: map[string][]string{"1": {"Θεὸν"}},
+		},
+	}
+	longGreek := "Θεὸν " + strings.Repeat("Ὕψιστον ", 80)
+	snippet := reg.SearchPassageInText(longGreek, "1", "sample:greek", false, true)
+	if !strings.HasSuffix(snippet, "...") {
+		t.Fatalf("expected truncated snippet, got len=%d", len([]rune(snippet)))
+	}
+	if strings.ContainsRune(snippet, '\uFFFD') {
+		t.Fatalf("snippet contains invalid UTF-8 replacement rune: %q", snippet)
+	}
+}
