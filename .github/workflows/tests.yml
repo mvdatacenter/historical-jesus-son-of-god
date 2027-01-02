@@ -54,13 +54,13 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Run Go tests
-        run: go test -v ./...
-
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
+      - name: Run Go tests
+        run: go test -v ./...
 
       - name: Install pytest
         run: pip install pytest requests beautifulsoup4

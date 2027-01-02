@@ -1698,7 +1698,7 @@
       "bekhorot": "https://www.sefaria.org/api/texts/Mishnah_Bekhorot.8.7?context=0",
       "sanhedrin": "https://www.sefaria.org/api/texts/Mishnah_Sanhedrin.6.5?context=0"
     },
-    "note": "Single-passage Sefaria /api/texts/ JSON endpoints cleaned to plain English and Hebrew by download_sources.py (expand URLs before citing other mishnayot). Bekhorot 8:7 reckons sanctuary shekels in Tyrian silver; Sanhedrin 6:5 describes separate court graveyards for court-executed criminals.",
+    "note": "Single-passage Sefaria /api/texts/ JSON endpoints cleaned to plain English and Hebrew by cmd/download-sources (expand URLs before citing other mishnayot). Bekhorot 8:7 reckons sanctuary shekels in Tyrian silver; Sanhedrin 6:5 describes separate court graveyards for court-executed criminals.",
     "section_pattern": "\\b(\\d+:\\d+)\\b",
     "passage_hints": {
       "Bekhorot 8:7": [
@@ -1745,7 +1745,7 @@
       "ketubot": "https://www.sefaria.org/api/texts/Tosefta_Ketubot.12.14?context=0",
       "sanhedrin": "https://www.sefaria.org/api/texts/Tosefta_Sanhedrin.9.3?context=0"
     },
-    "note": "Single-passage Sefaria /api/texts/ JSON endpoints cleaned to plain text by download_sources.py (expand URLs before citing other halakhot). Ketubot 12:14 (final halakhah) equates Torah silver with Tyrian/Jerusalem silver; Sanhedrin 9:3 (Vilna chunk covering Zuckermandel 9:8) states that even a king executed by the court is buried in court graveyards rather than ancestral tombs.",
+    "note": "Single-passage Sefaria /api/texts/ JSON endpoints cleaned to plain text by cmd/download-sources (expand URLs before citing other halakhot). Ketubot 12:14 (final halakhah) equates Torah silver with Tyrian/Jerusalem silver; Sanhedrin 9:3 (Vilna chunk covering Zuckermandel 9:8) states that even a king executed by the court is buried in court graveyards rather than ancestral tombs.",
     "section_pattern": "\\b(\\d+:\\d+)\\b",
     "passage_hints": {
       "Ketubot 12": [

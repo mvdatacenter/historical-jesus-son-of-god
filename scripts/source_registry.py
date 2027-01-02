@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Compatibility loader shim reading scripts/source_registry.json for remaining Python callers."""
 
 import json
@@ -34,18 +33,3 @@ def _load_sources():
 
 
 SOURCES = _load_sources()
-
-
-def get_sources_by_category(category):
-    """Return all sources matching the given category."""
-    return {k: v for k, v in SOURCES.items() if v["category"] == category}
-
-
-def get_downloadable_sources():
-    """Return all sources that have URLs (any category with urls)."""
-    return {k: v for k, v in SOURCES.items() if v.get("urls")}
-
-
-def get_all_keys():
-    """Return all bibliography keys."""
-    return list(SOURCES.keys())

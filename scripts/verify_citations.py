@@ -1088,7 +1088,7 @@ def generate_report(citations, output_path):
         "- **MODERN**: Copyrighted modern work (see sources/modern/README.md)",
         "- **NOT_FOUND**: Source downloaded but passage not located (may need manual check)",
         "- **NO_SOURCE**: Source not yet downloaded",
-        "- **UNKNOWN_KEY**: Bibliography key not in source_registry.py",
+        "- **UNKNOWN_KEY**: Bibliography key not in scripts/source_registry.json",
         "",
     ])
 
@@ -1173,7 +1173,7 @@ def _source_description(citation):
         return _html_escape(f"Source downloaded but passage not located.\n\n{citation.snippet}")
 
     if citation.status == "NO_SOURCE":
-        return _html_escape(f"Source not yet downloaded.\nRun: uv run python scripts/download_sources.py")
+        return _html_escape("Source not yet downloaded.\nRun: go run ./cmd/download-sources")
 
     return _html_escape(f"Unknown key: {citation.key}")
 
@@ -1213,7 +1213,7 @@ def generate_review_report(citations, output_path):
         "MODERN": "Copyrighted modern work — not downloadable",
         "NOT_FOUND": "Source downloaded but passage not located",
         "NO_SOURCE": "Source not yet downloaded",
-        "UNKNOWN_KEY": "Bibliography key not in source_registry.py",
+        "UNKNOWN_KEY": "Bibliography key not in scripts/source_registry.json",
     }
     for status in STATUSES:
         count = status_counts.get(status, 0)
@@ -1313,7 +1313,7 @@ HTML_REPORT_HEAD = """\
 <div class="process">
 <h2>Three-Step Verification Process</h2>
 <ol>
-<li><strong>Download</strong> (automated) &mdash; <code>uv run python scripts/download_sources.py</code> fetches
+<li><strong>Download</strong> (automated) &mdash; <code>go run ./cmd/download-sources</code> fetches
     all public-domain source texts to <code>sources/</code>. Anyone can reproduce this step.</li>
 <li><strong>Extract &amp; Present</strong> (automated) &mdash; <code>uv run python scripts/verify_citations.py --review</code>
     extracts every <code>\\cite</code> command, locates the referenced passage in the downloaded text, and
@@ -1440,7 +1440,7 @@ def main():
         print(f"\nWARNING: {unknown} citation(s) have unknown bibliography keys!")
     if no_source > 0:
         print(f"\nINFO: {no_source} source(s) not yet downloaded. "
-              f"Run: uv run python scripts/download_sources.py")
+              f"Run: go run ./cmd/download-sources")
 
     return 0
 

@@ -559,19 +559,288 @@ func TestDownloadURLDecodesWindows1252AndPreservesHeaderlessUTF8(t *testing.T) {
 	}
 }
 
-func TestSearchPassageInTextTruncatesByRunes(t *testing.T) {
-	reg := Registry{
-		"sample:greek": {
-			Category:     CategoryAncient,
-			PassageHints: map[string][]string{"1": {"Θεὸν"}},
+func TestRepairUnclosedStyleTagsHandlesUnicodeCaseExpansion(t *testing.T) {
+	htmlDoc := "<html><head><title>İstanbul Kelvin</title><style>body { color: black; }</style</head><body><p>Tertullian preserved after multibyte uppercase.</p></body></html>"
+	got := CleanHTMLToText(htmlDoc, "https://www.tertullian.org/anf/anf03/anf03-49.htm")
+	if !strings.Contains(got, "Tertullian preserved after multibyte uppercase.") {
+		t.Fatalf("unexpected cleaned text after Unicode case expansion: %q", got)
+	}
+	if repaired := repairUnclosedStyleTags("</stylesheet>"); repaired != "</stylesheet>" {
+		t.Fatalf("unexpected modification of longer tag name: %q", repaired)
+	}
+}
+
+func TestDownloadURLPDFDispatchAndRetryOnMalformedPDF(t *testing.T) {
+	ctx := context.Background()
+	tmpDir := t.TempDir()
+	var out bytes.Buffer
+
+	validPDF := buildMinimalPDF(strings.Repeat("Akeldama burial shroud analysis. ", 5))
+	dOK := newTestDownloader(tmpDir, &out, func(ctx context.Context, rawURL string) (*Response, error) {
+		return &Response{
+			FinalURL:    rawURL,
+			ContentType: "application/pdf",
+			Body:        validPDF,
+		}, nil
+	})
+	destOK := filepath.Join(tmpDir, "article.txt")
+	if !dOK.DownloadURL(ctx, "https://example.org/paper.pdf", destOK, false, "") {
+		t.Fatalf("expected valid PDF download to succeed: %s", out.String())
+	}
+	saved, err := os.ReadFile(destOK)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(saved), "Akeldama burial shroud analysis.") {
+		t.Fatalf("unexpected PDF saved text: %q", string(saved))
+	}
+
+	out.Reset()
+	badCalls := 0
+	dBad := newTestDownloader(tmpDir, &out, func(ctx context.Context, rawURL string) (*Response, error) {
+		badCalls++
+		return &Response{
+			FinalURL:    rawURL,
+			ContentType: "application/pdf",
+			Body:        []byte("corrupt pdf bytes"),
+		}, nil
+	})
+	destBad := filepath.Join(tmpDir, "bad.txt")
+	if dBad.DownloadURL(ctx, "https://example.org/corrupt.PDF", destBad, false, "") {
+		t.Fatalf("expected malformed PDF download to fail")
+	}
+	if badCalls != DefaultMaxRetries {
+		t.Fatalf("malformed PDF calls = %d, want %d", badCalls, DefaultMaxRetries)
+	}
+	if _, err := os.Stat(destBad); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected no file written for malformed PDF")
+	}
+}
+
+func TestDownloadURLBelowMinSizeRetriesAndFails(t *testing.T) {
+	tmpDir := t.TempDir()
+	var out bytes.Buffer
+	calls := 0
+	d := newTestDownloader(tmpDir, &out, func(ctx context.Context, rawURL string) (*Response, error) {
+		calls++
+		return &Response{
+			FinalURL:    rawURL,
+			ContentType: "text/html",
+			Body:        []byte("<html><body><p>Too short.</p></body></html>"),
+		}, nil
+	})
+	dest := filepath.Join(tmpDir, "short.txt")
+	if d.DownloadURL(context.Background(), "https://example.org/short.html", dest, false, "") {
+		t.Fatalf("expected short text download to fail")
+	}
+	if calls != DefaultMaxRetries {
+		t.Fatalf("short text calls = %d, want %d", calls, DefaultMaxRetries)
+	}
+	if !strings.Contains(out.String(), "WARNING: Very short text") {
+		t.Fatalf("missing short text warning in %q", out.String())
+	}
+	if _, err := os.Stat(dest); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("expected no file written for short text")
+	}
+}
+
+func TestDownloadURLCacheReadErrorAndExactMinSizeParity(t *testing.T) {
+	ctx := context.Background()
+	tmpDir := t.TempDir()
+	var out bytes.Buffer
+	fetches := 0
+	d := newTestDownloader(tmpDir, &out, func(ctx context.Context, rawURL string) (*Response, error) {
+		fetches++
+		body := "<html><body><p>" + strings.Repeat("Fresh replacement text. ", 8) + "</p></body></html>"
+		return &Response{FinalURL: rawURL, ContentType: "text/html", Body: []byte(body)}, nil
+	})
+
+	dirAtDest := filepath.Join(tmpDir, "unreadable.txt")
+	if err := os.Mkdir(dirAtDest, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if d.DownloadURL(ctx, "https://example.org/page.html", dirAtDest, false, "") {
+		t.Fatalf("expected directory at destination path to fail")
+	}
+	if !strings.Contains(out.String(), "ERROR: read cached") || strings.Contains(out.String(), "WRONG PAGE") {
+		t.Fatalf("unexpected cache read error output: %q", out.String())
+	}
+	if fetches != 0 {
+		t.Fatalf("expected 0 fetches on cache read error, got %d", fetches)
+	}
+
+	out.Reset()
+	exactDest := filepath.Join(tmpDir, "exact.txt")
+	if err := os.WriteFile(exactDest, []byte(strings.Repeat("α", 100)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !d.DownloadURL(ctx, "https://example.org/page.html", exactDest, false, "") {
+		t.Fatalf("expected cached file at exact rune minSize to succeed")
+	}
+	if !strings.Contains(out.String(), "SKIP (exists)") || fetches != 0 {
+		t.Fatalf("expected cached file skip at exact minSize, output=%q fetches=%d", out.String(), fetches)
+	}
+
+	out.Reset()
+	shortCached := filepath.Join(tmpDir, "short_cached.txt")
+	if err := os.WriteFile(shortCached, []byte("short"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !d.DownloadURL(ctx, "https://example.org/page.html", shortCached, false, "") {
+		t.Fatalf("expected short cached file to be re-downloaded")
+	}
+	if fetches != 1 {
+		t.Fatalf("expected 1 fetch to replace short cache, got %d", fetches)
+	}
+	entries, err := os.ReadDir(tmpDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".download-") {
+			t.Fatalf("leftover atomic temp file %s", entry.Name())
+		}
+	}
+}
+
+func TestDownloadURLContextCancellationStopsRetries(t *testing.T) {
+	tmpDir := t.TempDir()
+	var out bytes.Buffer
+	ctx, cancel := context.WithCancel(context.Background())
+	calls := 0
+	sleeps := 0
+	d := &Downloader{
+		SourcesDir:   tmpDir,
+		Out:          &out,
+		RequestDelay: time.Hour,
+		MaxRetries:   DefaultMaxRetries,
+		CleanHTML:    CleanHTMLToText,
+		Sleep:        func(time.Duration) { sleeps++ },
+		Fetch: func(ctx context.Context, rawURL string) (*Response, error) {
+			calls++
+			cancel()
+			return nil, ctx.Err()
 		},
 	}
-	longGreek := "Θεὸν " + strings.Repeat("Ὕψιστον ", 80)
-	snippet := reg.SearchPassageInText(longGreek, "1", "sample:greek", false, true)
-	if !strings.HasSuffix(snippet, "...") {
-		t.Fatalf("expected truncated snippet, got len=%d", len([]rune(snippet)))
+	if d.DownloadURL(ctx, "https://example.org/slow.html", filepath.Join(tmpDir, "slow.txt"), false, "") {
+		t.Fatalf("expected canceled download to fail")
 	}
-	if strings.ContainsRune(snippet, '\uFFFD') {
-		t.Fatalf("snippet contains invalid UTF-8 replacement rune: %q", snippet)
+	if calls != 1 || sleeps != 0 {
+		t.Fatalf("expected cancellation to stop after 1 attempt and 0 sleeps, got calls=%d sleeps=%d", calls, sleeps)
+	}
+
+	preCanceled, preCancel := context.WithCancel(context.Background())
+	preCancel()
+	d2 := &Downloader{SourcesDir: tmpDir, Out: &out}
+	if err := d2.sleepContext(preCanceled, time.Hour); !errors.Is(err, context.Canceled) {
+		t.Fatalf("pre-canceled sleepContext err = %v, want context.Canceled", err)
+	}
+
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- d2.sleepContext(ctx2, time.Hour)
+	}()
+	cancel2()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled sleepContext err = %v, want context.Canceled", err)
+	}
+}
+
+func TestRunCLIValidationSectionAndNilOutput(t *testing.T) {
+	reg := Registry{
+		"tacitus:annals": {
+			Category: CategoryAncient,
+			Title:    "Annals",
+			URLs: map[string]string{
+				"book4":  "https://example.invalid/book4.html",
+				"book15": "https://example.invalid/book15.html",
+			},
+			Headings: map[string]string{
+				"book4": "BOOK IV",
+			},
+		},
+		"modern:book": {
+			Category: CategoryModern,
+			Title:    "Modern Reference",
+			Year:     2020,
+			Obtain:   "Library copy.",
+		},
+	}
+
+	var fetched []string
+	var out bytes.Buffer
+	d := newTestDownloader(t.TempDir(), &out, func(ctx context.Context, rawURL string) (*Response, error) {
+		fetched = append(fetched, rawURL)
+		body := "<html><body><p>BOOK IV</p><p>" + strings.Repeat("Memoirs of the younger Agrippina. ", 5) + "</p></body></html>"
+		return &Response{FinalURL: rawURL, ContentType: "text/html", Body: []byte(body)}, nil
+	})
+
+	if code := RunCLI(context.Background(), reg, d, []string{"tacitus:annals", "--dry-run"}); code != 2 {
+		t.Fatalf("positional arg exit code = %d, want 2", code)
+	}
+	if !strings.Contains(out.String(), "unexpected positional arguments") {
+		t.Fatalf("missing positional arg error: %q", out.String())
+	}
+
+	out.Reset()
+	if code := RunCLI(context.Background(), reg, d, []string{"--category", "bogus"}); code != 2 {
+		t.Fatalf("invalid category exit code = %d, want 2", code)
+	}
+	if !strings.Contains(out.String(), "Invalid --category") {
+		t.Fatalf("missing invalid category error: %q", out.String())
+	}
+
+	out.Reset()
+	if code := RunCLI(context.Background(), reg, d, []string{"--section", "book4"}); code != 2 {
+		t.Fatalf("section without key exit code = %d, want 2", code)
+	}
+	if !strings.Contains(out.String(), "--section requires --key") {
+		t.Fatalf("missing --section requires --key error: %q", out.String())
+	}
+
+	out.Reset()
+	if code := RunCLI(context.Background(), reg, d, []string{"--key", "missing:work"}); code != 1 {
+		t.Fatalf("unknown key exit code = %d, want 1", code)
+	}
+	if !strings.Contains(out.String(), "Unknown key") {
+		t.Fatalf("missing unknown key error: %q", out.String())
+	}
+
+	out.Reset()
+	if code := RunCLI(context.Background(), reg, d, []string{"--key", "tacitus:annals", "--section", "book99"}); code != 1 {
+		t.Fatalf("unknown section exit code = %d, want 1", code)
+	}
+	if !strings.Contains(out.String(), "Unknown section 'book99'") || !strings.Contains(out.String(), "book15, book4") {
+		t.Fatalf("missing unknown section details: %q", out.String())
+	}
+
+	out.Reset()
+	if code := RunCLI(context.Background(), reg, d, []string{"--key", "modern:book"}); code != 0 {
+		t.Fatalf("modern no-URL key exit code = %d, want 0", code)
+	}
+	if !strings.Contains(out.String(), "modern (copyrighted) work") || !strings.Contains(out.String(), "Library copy.") {
+		t.Fatalf("missing modern work instructions: %q", out.String())
+	}
+
+	out.Reset()
+	if code := RunCLI(context.Background(), reg, d, []string{"--key", "tacitus:annals", "--section", "book4"}); code != 0 {
+		t.Fatalf("single section exit code = %d, want 0 (out=%s)", code, out.String())
+	}
+	wantFetched := []string{"https://example.invalid/book4.html"}
+	if !reflect.DeepEqual(fetched, wantFetched) {
+		t.Fatalf("fetched = %v, want %v", fetched, wantFetched)
+	}
+
+	nilOutDownloader := &Downloader{
+		SourcesDir: t.TempDir(),
+		Out:        nil,
+		Sleep:      func(time.Duration) {},
+	}
+	if code := RunCLI(context.Background(), reg, nilOutDownloader, []string{"--category", "ancient", "--dry-run"}); code != 0 {
+		t.Fatalf("nil Out dry-run exit code = %d, want 0", code)
+	}
+	if code := RunCLI(context.Background(), reg, nilOutDownloader, []string{"--no-such-flag"}); code != 2 {
+		t.Fatalf("nil Out bad flag exit code = %d, want 2", code)
 	}
 }

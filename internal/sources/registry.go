@@ -6,8 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
-	"strings"
 )
 
 const (
@@ -33,19 +31,6 @@ type SourceEntry struct {
 	SectionPattern              string              `json:"section_pattern,omitempty"`
 	Note                        string              `json:"note,omitempty"`
 	Obtain                      string              `json:"obtain,omitempty"`
-}
-
-func (e SourceEntry) HintPatterns(passage string, section int) []string {
-	key := strings.TrimSpace(strings.ReplaceAll(passage, "~", " "))
-	if pats := e.PassageHints[key]; len(pats) > 0 {
-		return pats
-	}
-	if section > 0 {
-		if pats := e.SectionHints[strconv.Itoa(section)]; len(pats) > 0 {
-			return pats
-		}
-	}
-	return nil
 }
 
 func (e SourceEntry) HasHints() bool {
@@ -74,16 +59,6 @@ func (r Registry) ByCategory(category string) Registry {
 	out := make(Registry)
 	for k, v := range r {
 		if v.Category == category {
-			out[k] = v
-		}
-	}
-	return out
-}
-
-func (r Registry) Downloadable() Registry {
-	out := make(Registry)
-	for k, v := range r {
-		if len(v.URLs) > 0 {
 			out[k] = v
 		}
 	}

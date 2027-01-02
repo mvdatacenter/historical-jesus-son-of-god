@@ -57,6 +57,7 @@ var (
 	reBareLineMarker  = regexp.MustCompile(`(?m)^\s*(\d+)\s*$`)
 	reDocParam        = regexp.MustCompile(`doc=([^&]+)`)
 	reSafeFilename    = regexp.MustCompile(`[^\w\-]`)
+	reUnclosedStyle   = regexp.MustCompile(`(?i)</style`)
 
 	romanValues = map[rune]int{'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100}
 )
@@ -343,25 +344,29 @@ func CleanHTMLToText(htmlContent, rawURL string) string {
 }
 
 func repairUnclosedStyleTags(input string) string {
-	lower := strings.ToLower(input)
-	const needle = "</style"
+	matches := reUnclosedStyle.FindAllStringIndex(input, -1)
+	if len(matches) == 0 {
+		return input
+	}
 	var out strings.Builder
 	pos := 0
-	for {
-		idx := strings.Index(lower[pos:], needle)
-		if idx < 0 {
-			out.WriteString(input[pos:])
-			break
-		}
-		end := pos + idx + len(needle)
+	for _, span := range matches {
+		end := span[1]
 		out.WriteString(input[pos:end])
-		rest := input[end:]
-		trimmed := strings.TrimLeft(rest, " \t\r\n")
+		if end < len(input) {
+			b := input[end]
+			if (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') {
+				pos = end
+				continue
+			}
+		}
+		trimmed := strings.TrimLeft(input[end:], " \t\r\n")
 		if !strings.HasPrefix(trimmed, ">") {
 			out.WriteByte('>')
 		}
 		pos = end
 	}
+	out.WriteString(input[pos:])
 	return out.String()
 }
 
@@ -539,7 +544,6 @@ func NewDownloader(sourcesDir string, out io.Writer) *Downloader {
 		Out:          out,
 		RequestDelay: DefaultRequestDelay,
 		MaxRetries:   DefaultMaxRetries,
-		Sleep:        time.Sleep,
 		CleanHTML:    CleanHTMLToText,
 		ExtractPDF:   ExtractPDFText,
 		client:       &http.Client{Timeout: RequestTimeout},
@@ -555,9 +559,33 @@ func (d *Downloader) maxRetries() int {
 	return DefaultMaxRetries
 }
 
-func (d *Downloader) sleep(dur time.Duration) {
+func (d *Downloader) sleepContext(ctx context.Context, dur time.Duration) error {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+	}
+	if dur <= 0 {
+		return nil
+	}
 	if d.Sleep != nil {
 		d.Sleep(dur)
+		if ctx != nil {
+			return ctx.Err()
+		}
+		return nil
+	}
+	timer := time.NewTimer(dur)
+	defer timer.Stop()
+	if ctx == nil {
+		<-timer.C
+		return nil
+	}
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
 	}
 }
 
@@ -661,10 +689,15 @@ func (d *Downloader) CompletePerseusBook(ctx context.Context, rawURL, htmlConten
 		var resp *Response
 		var fetchErr error
 		for attempt := 1; attempt <= retries; attempt++ {
-			d.sleep(d.RequestDelay * time.Duration(attempt))
+			if err := d.sleepContext(ctx, d.RequestDelay*time.Duration(attempt)); err != nil {
+				return "", err
+			}
 			resp, fetchErr = d.Fetch(ctx, chunkURL)
 			if fetchErr == nil {
 				break
+			}
+			if ctx != nil && ctx.Err() != nil {
+				return "", ctx.Err()
 			}
 			if attempt == retries {
 				return "", fetchErr
@@ -705,19 +738,60 @@ func decodeResponseText(body []byte, contentType string) string {
 	return string(decoded)
 }
 
+func writeFileAtomic(destPath string, data []byte) error {
+	dir := filepath.Dir(destPath)
+	tmp, err := os.CreateTemp(dir, ".download-*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpPath := tmp.Name()
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err := tmp.Chmod(0o644); err != nil {
+		_ = tmp.Close()
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err := os.Rename(tmpPath, destPath); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	return nil
+}
+
 func (d *Downloader) DownloadURL(ctx context.Context, rawURL, destPath string, dryRun bool, heading string) bool {
 	minSize := MinTextSize(rawURL)
 
-	if info, err := os.Stat(destPath); err == nil && info.Size() > int64(minSize) {
+	if _, err := os.Stat(destPath); err == nil {
 		existing, readErr := os.ReadFile(destPath)
-		if readErr == nil && HasHeading(string(existing), heading) {
-			d.printf("  SKIP (exists): %s\n", filepath.Base(destPath))
-			return true
+		if readErr != nil {
+			d.printf("  ERROR: read cached %s: %v\n", filepath.Base(destPath), readErr)
+			return false
 		}
-		d.printf("  WRONG PAGE: %s has no line '%s'\n", filepath.Base(destPath), heading)
-		if !dryRun {
-			_ = os.Remove(destPath)
+		existingText := string(existing)
+		if len([]rune(existingText)) >= minSize {
+			if HasHeading(existingText, heading) {
+				d.printf("  SKIP (exists): %s\n", filepath.Base(destPath))
+				return true
+			}
+			d.printf("  WRONG PAGE: %s has no line '%s'\n", filepath.Base(destPath), heading)
+			if !dryRun {
+				if rmErr := os.Remove(destPath); rmErr != nil {
+					d.printf("  ERROR: remove %s: %v\n", filepath.Base(destPath), rmErr)
+					return false
+				}
+			}
 		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		d.printf("  ERROR: stat %s: %v\n", filepath.Base(destPath), err)
+		return false
 	}
 
 	if dryRun {
@@ -735,16 +809,26 @@ func (d *Downloader) DownloadURL(ctx context.Context, rawURL, destPath string, d
 
 	retries := d.maxRetries()
 	for attempt := 1; attempt <= retries; attempt++ {
+		if ctx != nil && ctx.Err() != nil {
+			d.printf("  ERROR: %v\n", ctx.Err())
+			return false
+		}
 		if attempt > 1 {
 			wait := d.RequestDelay * time.Duration(attempt)
 			d.printf("  Retry %d/%d (waiting %v)...\n", attempt, retries, wait)
-			d.sleep(wait)
+			if err := d.sleepContext(ctx, wait); err != nil {
+				d.printf("  ERROR: %v\n", err)
+				return false
+			}
 		}
 
 		d.printf("  Downloading: %s\n", rawURL)
 		resp, err := d.Fetch(ctx, rawURL)
 		if err != nil {
 			d.printf("  ERROR: %v\n", err)
+			if ctx != nil && ctx.Err() != nil {
+				return false
+			}
 			if attempt < retries {
 				continue
 			}
@@ -771,6 +855,9 @@ func (d *Downloader) DownloadURL(ctx context.Context, rawURL, destPath string, d
 			extracted, pdfErr := extractPDF(ctx, resp.Body)
 			if pdfErr != nil {
 				d.printf("  ERROR: %v\n", pdfErr)
+				if ctx != nil && ctx.Err() != nil {
+					return false
+				}
 				if attempt < retries {
 					continue
 				}
@@ -800,6 +887,9 @@ func (d *Downloader) DownloadURL(ctx context.Context, rawURL, destPath string, d
 				completed, compErr := d.CompletePerseusBook(ctx, rawURL, rawText, text)
 				if compErr != nil {
 					d.printf("  ERROR: %v\n", compErr)
+					if ctx != nil && ctx.Err() != nil {
+						return false
+					}
 					if attempt < retries {
 						continue
 					}
@@ -826,7 +916,7 @@ func (d *Downloader) DownloadURL(ctx context.Context, rawURL, destPath string, d
 			d.printf("  ERROR: create directory for %s: %v\n", destPath, err)
 			return false
 		}
-		if err := os.WriteFile(destPath, []byte(text), 0o644); err != nil {
+		if err := writeFileAtomic(destPath, []byte(text)); err != nil {
 			d.printf("  ERROR: write %s: %v\n", destPath, err)
 			return false
 		}
@@ -854,9 +944,11 @@ func (d *Downloader) DownloadSource(ctx context.Context, key string, info Source
 	sort.Strings(sections)
 
 	success := 0
-	total := 0
-	for _, sectionName := range sections {
-		total++
+	total := len(sections)
+	for idx, sectionName := range sections {
+		if ctx != nil && ctx.Err() != nil {
+			break
+		}
 		safeName := reSafeFilename.ReplaceAllString(sectionName, "_")
 		destPath := filepath.Join(destDir, safeName+".txt")
 		heading := ""
@@ -866,8 +958,10 @@ func (d *Downloader) DownloadSource(ctx context.Context, key string, info Source
 		if d.DownloadURL(ctx, info.URLs[sectionName], destPath, dryRun, heading) {
 			success++
 		}
-		if !dryRun && total < len(sections) {
-			d.sleep(d.RequestDelay)
+		if !dryRun && idx+1 < total {
+			if err := d.sleepContext(ctx, d.RequestDelay); err != nil {
+				break
+			}
 		}
 	}
 	return success, total
@@ -892,16 +986,29 @@ func printModernInstructions(out io.Writer, reg Registry) {
 }
 
 func RunCLI(ctx context.Context, reg Registry, d *Downloader, args []string) int {
+	out := d.Out
+	if out == nil {
+		out = io.Discard
+	}
 	fs := flag.NewFlagSet("download-sources", flag.ContinueOnError)
-	fs.SetOutput(d.Out)
+	fs.SetOutput(out)
 	category := fs.String("category", "all", "Category to download: ancient, patristic, or all")
 	keyFlag := fs.String("key", "", "Download a single source by bib key (e.g., josephus:war)")
+	sectionFlag := fs.String("section", "", "Download a single named section for --key (e.g., book4)")
 	dryRun := fs.Bool("dry-run", false, "Show what would be downloaded without downloading")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
+	if fs.NArg() > 0 {
+		d.printf("ERROR: unexpected positional arguments: %s\n", strings.Join(fs.Args(), " "))
+		return 2
+	}
 	if *category != "ancient" && *category != "patristic" && *category != "all" {
 		d.printf("ERROR: Invalid --category '%s' (expected ancient, patristic, or all)\n", *category)
+		return 2
+	}
+	if *sectionFlag != "" && *keyFlag == "" {
+		d.printf("ERROR: --section requires --key\n")
 		return 2
 	}
 
@@ -914,6 +1021,31 @@ func RunCLI(ctx context.Context, reg Registry, d *Downloader, args []string) int
 			d.printf("Available keys: %s\n", strings.Join(reg.AllKeys(), ", "))
 			return 1
 		}
+		if *sectionFlag != "" {
+			rawURL, hasSection := info.URLs[*sectionFlag]
+			if !hasSection {
+				avail := make([]string, 0, len(info.URLs))
+				for s := range info.URLs {
+					avail = append(avail, s)
+				}
+				sort.Strings(avail)
+				d.printf("ERROR: Unknown section '%s' for key '%s'\n", *sectionFlag, *keyFlag)
+				if len(avail) > 0 {
+					d.printf("Available sections: %s\n", strings.Join(avail, ", "))
+				}
+				return 1
+			}
+			filtered := info
+			filtered.URLs = map[string]string{*sectionFlag: rawURL}
+			if info.Headings != nil {
+				if h, ok := info.Headings[*sectionFlag]; ok {
+					filtered.Headings = map[string]string{*sectionFlag: h}
+				} else {
+					filtered.Headings = nil
+				}
+			}
+			info = filtered
+		}
 		if info.Category == CategoryModern && len(info.URLs) == 0 {
 			obtain := info.Obtain
 			if obtain == "" {
@@ -925,6 +1057,9 @@ func RunCLI(ctx context.Context, reg Registry, d *Downloader, args []string) int
 		d.printf("\nDownloading: %s — %s\n", *keyFlag, info.Title)
 		success, total := d.DownloadSource(ctx, *keyFlag, info, *dryRun)
 		d.printf("\nResult: %d/%d files downloaded\n", success, total)
+		if ctx != nil && ctx.Err() != nil {
+			return 1
+		}
 		if *dryRun || success == total {
 			return 0
 		}
@@ -937,13 +1072,18 @@ func RunCLI(ctx context.Context, reg Registry, d *Downloader, args []string) int
 		entries := reg.ByCategory(cat)
 		d.printf("\n--- %s (%d entries) ---\n\n", label, len(entries))
 		for _, key := range entries.AllKeys() {
+			if ctx != nil && ctx.Err() != nil {
+				break
+			}
 			info := entries[key]
 			d.printf("\n[%s] %s\n", key, info.Title)
 			s, t := d.DownloadSource(ctx, key, info, *dryRun)
 			totalSuccess += s
 			totalCount += t
 			if !*dryRun && t > 0 {
-				d.sleep(d.RequestDelay)
+				if err := d.sleepContext(ctx, d.RequestDelay); err != nil {
+					break
+				}
 			}
 		}
 	}
@@ -955,12 +1095,15 @@ func RunCLI(ctx context.Context, reg Registry, d *Downloader, args []string) int
 		runCategory(CategoryPatristic, "PATRISTIC SOURCES")
 	}
 
-	printModernInstructions(d.Out, reg)
+	printModernInstructions(out, reg)
 	d.printf("%s\nTOTAL: %d/%d files downloaded successfully\n", strings.Repeat("=", 70), totalSuccess, totalCount)
 	if *dryRun {
 		d.printf("(dry run — nothing was actually downloaded)\n")
 	}
 	d.printf("%s\n", strings.Repeat("=", 70))
+	if ctx != nil && ctx.Err() != nil {
+		return 1
+	}
 	if *dryRun || totalSuccess == totalCount {
 		return 0
 	}

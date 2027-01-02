@@ -1,6 +1,8 @@
 package sources
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -42,6 +44,89 @@ var (
 	optionalPolishCaseEnding = `(?:owie|ami|ach|iem|ego|emu|owi|owa|ów|ie|em|im|ym|y|i|e|u|a)?`
 	gitNotGeneratedValues    = map[string]bool{"unspecified": true, "unset": true, "false": true}
 )
+
+func runPythonJSON(t *testing.T, root, script string, input any, output any) {
+	t.Helper()
+	cmd := exec.Command("python3", "-c", script)
+	cmd.Dir = root
+	if input != nil {
+		payload, err := json.Marshal(input)
+		if err != nil {
+			t.Fatalf("marshal python input: %v", err)
+		}
+		cmd.Stdin = bytes.NewReader(payload)
+	}
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("python3 failed: %v\nstderr: %s", err, stderr.String())
+	}
+	if output != nil {
+		if err := json.Unmarshal(stdout.Bytes(), output); err != nil {
+			t.Fatalf("unmarshal python output: %v\nstdout: %s", err, stdout.String())
+		}
+	}
+}
+
+func pySplitPassages(t *testing.T, root string, passages []string) [][]string {
+	t.Helper()
+	if len(passages) == 0 {
+		return nil
+	}
+	var out [][]string
+	script := `import json, sys; sys.path.insert(0, "scripts"); from verify_citations import split_passages; print(json.dumps([split_passages(p) for p in json.load(sys.stdin)]))`
+	runPythonJSON(t, root, script, passages, &out)
+	return out
+}
+
+type partPageReq struct {
+	Passage string   `json:"passage"`
+	Pages   []string `json:"pages"`
+}
+
+type partPageResp struct {
+	Keyword string `json:"keyword"`
+	Paged   bool   `json:"paged"`
+}
+
+func pyCheckPartPages(t *testing.T, root string, reqs []partPageReq) []partPageResp {
+	t.Helper()
+	if len(reqs) == 0 {
+		return nil
+	}
+	var out []partPageResp
+	script := `import json, sys; sys.path.insert(0, "scripts"); from verify_citations import normalize_ref, part_page
+out = []
+for item in json.load(sys.stdin):
+    kw = normalize_ref(item["passage"]).get("keyword") or ""
+    paged = bool(kw and any(part_page(kw).fullmatch(name.lower()) for name in item["pages"]))
+    out.append({"keyword": kw, "paged": paged})
+print(json.dumps(out))`
+	runPythonJSON(t, root, script, reqs, &out)
+	return out
+}
+
+type searchPassageReq struct {
+	Text      string `json:"text"`
+	Passage   string `json:"passage"`
+	Key       string `json:"key"`
+	Deep      bool   `json:"deep"`
+	HintsOnly bool   `json:"hints_only"`
+}
+
+func pySearchPassages(t *testing.T, root string, reqs []searchPassageReq) []string {
+	t.Helper()
+	if len(reqs) == 0 {
+		return nil
+	}
+	var out []string
+	script := `import json, sys; sys.path.insert(0, "scripts"); from verify_citations import search_passage_in_text
+out = [search_passage_in_text(r["text"], r["passage"], r["key"], deep=r["deep"], hints_only=r["hints_only"]) or "" for r in json.load(sys.stdin)]
+print(json.dumps(out))`
+	runPythonJSON(t, root, script, reqs, &out)
+	return out
+}
 
 func repoRoot(t *testing.T) string {
 	t.Helper()
@@ -122,9 +207,14 @@ type citeRecord struct {
 	where   string
 }
 
-func citePassages(t *testing.T, texFiles []string) []citeRecord {
+func citePassages(t *testing.T, root string, texFiles []string) []citeRecord {
 	t.Helper()
-	var out []citeRecord
+	type rawCite struct {
+		keys  []string
+		where string
+	}
+	var rawCites []rawCite
+	var rawPassages []string
 	for _, path := range texFiles {
 		raw, err := os.ReadFile(path)
 		if err != nil {
@@ -142,11 +232,17 @@ func citePassages(t *testing.T, texFiles []string) []citeRecord {
 						keys = append(keys, trimmed)
 					}
 				}
-				for _, passage := range SplitPassages(m[1]) {
-					for _, key := range keys {
-						out = append(out, citeRecord{key: key, passage: passage, where: fmt.Sprintf("%s:%d", base, idx+1)})
-					}
-				}
+				rawCites = append(rawCites, rawCite{keys: keys, where: fmt.Sprintf("%s:%d", base, idx+1)})
+				rawPassages = append(rawPassages, m[1])
+			}
+		}
+	}
+	split := pySplitPassages(t, root, rawPassages)
+	var out []citeRecord
+	for i, rc := range rawCites {
+		for _, passage := range split[i] {
+			for _, key := range rc.keys {
+				out = append(out, citeRecord{key: key, passage: passage, where: rc.where})
 			}
 		}
 	}
@@ -158,10 +254,10 @@ type keyNum struct {
 	num int
 }
 
-func bookNumberedCites(t *testing.T, texFiles []string) map[keyNum]bool {
+func bookNumberedCites(t *testing.T, root string, texFiles []string) map[keyNum]bool {
 	t.Helper()
 	out := make(map[keyNum]bool)
-	for _, c := range citePassages(t, texFiles) {
+	for _, c := range citePassages(t, root, texFiles) {
 		if m := reBookPrefix.FindStringSubmatch(c.passage); m != nil {
 			n, _ := strconv.Atoi(m[1])
 			out[keyNum{key: c.key, num: n}] = true
@@ -236,35 +332,40 @@ func singleUnitURLPrefix(urls map[string]string) string {
 	return prefix
 }
 
-func uncoveredNumberedURLCites(t *testing.T, texFiles []string, reg Registry) []keyNum {
+func uncoveredNumberedURLCites(t *testing.T, root string, texFiles []string, reg Registry) []keyNum {
 	t.Helper()
 	seen := make(map[keyNum]bool)
-	for kn := range bookNumberedCites(t, texFiles) {
-		src, ok := reg[kn.key]
-		if !ok {
-			continue
-		}
-		var bookKeys []string
-		for k := range src.URLs {
-			if reBookURLKey.MatchString(k) {
-				bookKeys = append(bookKeys, k)
+	cites := citePassages(t, root, texFiles)
+	for _, c := range cites {
+		if m := reBookPrefix.FindStringSubmatch(c.passage); m != nil {
+			n, _ := strconv.Atoi(m[1])
+			kn := keyNum{key: c.key, num: n}
+			src, ok := reg[kn.key]
+			if !ok {
+				continue
 			}
-		}
-		if len(bookKeys) > 0 {
-			pat := regexp.MustCompile(fmt.Sprintf(`^book%d(\D|$)`, kn.num))
-			covered := false
-			for _, bk := range bookKeys {
-				if pat.MatchString(bk) {
-					covered = true
-					break
+			var bookKeys []string
+			for k := range src.URLs {
+				if reBookURLKey.MatchString(k) {
+					bookKeys = append(bookKeys, k)
 				}
 			}
-			if !covered {
-				seen[kn] = true
+			if len(bookKeys) > 0 {
+				pat := regexp.MustCompile(fmt.Sprintf(`^book%d(\D|$)`, kn.num))
+				covered := false
+				for _, bk := range bookKeys {
+					if pat.MatchString(bk) {
+						covered = true
+						break
+					}
+				}
+				if !covered {
+					seen[kn] = true
+				}
 			}
 		}
 	}
-	for _, c := range citePassages(t, texFiles) {
+	for _, c := range cites {
 		src, ok := reg[c.key]
 		if !ok {
 			continue
@@ -300,31 +401,35 @@ func uncoveredNumberedURLCites(t *testing.T, texFiles []string, reg Registry) []
 	return out
 }
 
-func unpagedPartCites(t *testing.T, texFiles []string, reg Registry) []citeRecord {
+func unpagedPartCites(t *testing.T, root string, texFiles []string, reg Registry) []citeRecord {
 	t.Helper()
 	type item struct {
 		paged bool
 		rec   citeRecord
 	}
-	byKey := make(map[string][]item)
-	for _, c := range citePassages(t, texFiles) {
-		kw := NormalizeRef(c.passage).Keyword
-		if kw == "" {
-			continue
-		}
+	cites := citePassages(t, root, texFiles)
+	var reqs []partPageReq
+	var matched []citeRecord
+	for _, c := range cites {
 		src, ok := reg[c.key]
 		if !ok {
 			continue
 		}
-		pat := PartPage(kw)
-		paged := false
+		pages := make([]string, 0, len(src.URLs))
 		for name := range src.URLs {
-			if pat.MatchString(strings.ToLower(name)) {
-				paged = true
-				break
-			}
+			pages = append(pages, name)
 		}
-		byKey[c.key] = append(byKey[c.key], item{paged: paged, rec: c})
+		reqs = append(reqs, partPageReq{Passage: c.passage, Pages: pages})
+		matched = append(matched, c)
+	}
+	results := pyCheckPartPages(t, root, reqs)
+	byKey := make(map[string][]item)
+	for i, res := range results {
+		if res.Keyword == "" {
+			continue
+		}
+		c := matched[i]
+		byKey[c.key] = append(byKey[c.key], item{paged: res.Paged, rec: c})
 	}
 	var out []citeRecord
 	for _, items := range byKey {
@@ -356,10 +461,10 @@ func unpagedPartCites(t *testing.T, texFiles []string, reg Registry) []citeRecor
 	return out
 }
 
-func paragraphCites(t *testing.T, texFiles []string, reg Registry) []citeRecord {
+func paragraphCites(t *testing.T, root string, texFiles []string, reg Registry) []citeRecord {
 	t.Helper()
 	var out []citeRecord
-	for _, c := range citePassages(t, texFiles) {
+	for _, c := range citePassages(t, root, texFiles) {
 		if src, ok := reg[c.key]; ok && len(src.FirstAndLastParagraphByPage) > 0 {
 			out = append(out, c)
 		}
@@ -485,12 +590,13 @@ func TestEveryCitedKeyHasARegistryEntry(t *testing.T) {
 
 func TestEveryBookNumberedCiteHasACoveringBookURL(t *testing.T) {
 	root, reg := loadRepoRegistry(t)
-	if uncovered := uncoveredNumberedURLCites(t, allTexFiles(t, root), reg); len(uncovered) > 0 {
+	if uncovered := uncoveredNumberedURLCites(t, root, allTexFiles(t, root), reg); len(uncovered) > 0 {
 		t.Fatalf("Numbered cites without a covering registry URL: %v", uncovered)
 	}
 }
 
 func TestBookNumberedCitesExtractsEveryBookFromMultipassageCitations(t *testing.T) {
+	root := repoRoot(t)
 	sample := filepath.Join(t.TempDir(), "sample.tex")
 	content := strings.Join([]string{
 		`% \cite[99.1; 100.2]{pliny:nh}`,
@@ -513,7 +619,7 @@ func TestBookNumberedCitesExtractsEveryBookFromMultipassageCitations(t *testing.
 		{"philo:specleg", 1}: true, {"philo:specleg", 4}: true, {"philo:specleg", 5}: true,
 		{"hippolytus:refutatio", 7}: true, {"irenaeus:advhaer", 5}: true,
 	}
-	got := bookNumberedCites(t, []string{sample})
+	got := bookNumberedCites(t, root, []string{sample})
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
@@ -521,12 +627,13 @@ func TestBookNumberedCitesExtractsEveryBookFromMultipassageCitations(t *testing.
 
 func TestEveryCitedPartOfAWorkKeptByPartHasItsPage(t *testing.T) {
 	root, reg := loadRepoRegistry(t)
-	if unpaged := unpagedPartCites(t, allTexFiles(t, root), reg); len(unpaged) > 0 {
+	if unpaged := unpagedPartCites(t, root, allTexFiles(t, root), reg); len(unpaged) > 0 {
 		t.Fatalf("Cited parts without registry pages: %v", unpaged)
 	}
 }
 
 func TestACitedPartWithoutItsPageIsReported(t *testing.T) {
+	root := repoRoot(t)
 	sources := Registry{
 		"suetonius:caesars":   {URLs: map[string]string{"augustus": "", "nero": ""}},
 		"plutarch:lives":      {URLs: map[string]string{"lysander": "", "sulla": ""}},
@@ -540,7 +647,7 @@ func TestACitedPartWithoutItsPageIsReported(t *testing.T) {
 	if err := os.WriteFile(sample, []byte(text), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := unpagedPartCites(t, []string{sample}, sources)
+	got := unpagedPartCites(t, root, []string{sample}, sources)
 	want := []citeRecord{{key: "suetonius:caesars", passage: "Galba 5", where: "sample.tex:1"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
@@ -549,7 +656,7 @@ func TestACitedPartWithoutItsPageIsReported(t *testing.T) {
 
 func TestEveryParagraphCiteLiesOnADownloadedPage(t *testing.T) {
 	root, reg := loadRepoRegistry(t)
-	if uncovered := uncoveredParagraphCites(paragraphCites(t, allTexFiles(t, root), reg), reg); len(uncovered) > 0 {
+	if uncovered := uncoveredParagraphCites(paragraphCites(t, root, allTexFiles(t, root), reg), reg); len(uncovered) > 0 {
 		t.Fatalf("Paragraph cites on no downloaded page: %v", uncovered)
 	}
 }
@@ -579,6 +686,7 @@ func TestMismatchedParagraphPagesReportsUnlistedAndReversedPages(t *testing.T) {
 }
 
 func TestUncoveredParagraphCitesReportsWhatNoPagePrints(t *testing.T) {
+	root := repoRoot(t)
 	sample := filepath.Join(t.TempDir(), "chapter9.tex")
 	content := strings.Join([]string{
 		`Kings were called God's son \cite[441]{ccc}.`,
@@ -610,7 +718,7 @@ func TestUncoveredParagraphCitesReportsWhatNoPagePrints(t *testing.T) {
 		{"ccc", "700--679", "chapter9.tex:6"},
 		{"ccc", "679--679", "chapter9.tex:6"},
 	}
-	if got := uncoveredParagraphCites(paragraphCites(t, []string{sample}, before), before); !reflect.DeepEqual(got, wantBefore) {
+	if got := uncoveredParagraphCites(paragraphCites(t, root, []string{sample}, before), before); !reflect.DeepEqual(got, wantBefore) {
 		t.Fatalf("before got %v, want %v", got, wantBefore)
 	}
 
@@ -621,12 +729,12 @@ func TestUncoveredParagraphCitesReportsWhatNoPagePrints(t *testing.T) {
 		{"ccc", "679, note", "chapter9.tex:5"},
 		{"ccc", "700--679", "chapter9.tex:6"},
 	}
-	if got := uncoveredParagraphCites(paragraphCites(t, []string{sample}, after), after); !reflect.DeepEqual(got, wantAfter) {
+	if got := uncoveredParagraphCites(paragraphCites(t, root, []string{sample}, after), after); !reflect.DeepEqual(got, wantAfter) {
 		t.Fatalf("after got %v, want %v", got, wantAfter)
 	}
 
 	across := makeCCC(map[string][2]int{"sonofgod": {441, 445}, "next": {446, 450}})
-	for _, rec := range uncoveredParagraphCites(paragraphCites(t, []string{sample}, across), across) {
+	for _, rec := range uncoveredParagraphCites(paragraphCites(t, root, []string{sample}, across), across) {
 		if rec == (citeRecord{"ccc", "445--446", "chapter9.tex:4"}) {
 			t.Fatalf("expected 445--446 to be covered across adjacent pages")
 		}
@@ -634,7 +742,7 @@ func TestUncoveredParagraphCitesReportsWhatNoPagePrints(t *testing.T) {
 }
 
 func TestJustinMartyrTryphoCoversOpeningSchoolingAndMaryEvePages(t *testing.T) {
-	_, reg := loadRepoRegistry(t)
+	root, reg := loadRepoRegistry(t)
 	sample := filepath.Join(t.TempDir(), "chapter6.tex")
 	content := strings.Join([]string{
 		`Justin studied under Greek teachers \cite[2--8]{justinmartyr:trypho}.`,
@@ -645,7 +753,7 @@ func TestJustinMartyrTryphoCoversOpeningSchoolingAndMaryEvePages(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []citeRecord{{"justinmartyr:trypho", "40", "chapter6.tex:3"}}
-	if got := uncoveredParagraphCites(paragraphCites(t, []string{sample}, reg), reg); !reflect.DeepEqual(got, want) {
+	if got := uncoveredParagraphCites(paragraphCites(t, root, []string{sample}, reg), reg); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
@@ -814,11 +922,17 @@ func TestNoModernScholarIsNamedInProse(t *testing.T) {
 
 func TestGeneratedMarksExactlyWhatTheTranslationPipelineWrites(t *testing.T) {
 	root, _ := loadRepoRegistry(t)
+	var chapterPaths []string
+	runPythonJSON(
+		t,
+		root,
+		`import json, sys; sys.path.insert(0, "scripts"); from translate_book import get_all_chapters; print(json.dumps(get_all_chapters(json.load(sys.stdin))))`,
+		root,
+		&chapterPaths,
+	)
 	var stems []string
-	for _, name := range []string{"preface.tex", "chapter1.tex", "chapter2.tex", "chapter3.tex", "chapter4.tex", "chapter5.tex", "chapter6.tex", "epilogue.tex"} {
-		if _, err := os.Stat(filepath.Join(root, name)); err == nil {
-			stems = append(stems, strings.TrimSuffix(name, ".tex"))
-		}
+	for _, p := range chapterPaths {
+		stems = append(stems, strings.TrimSuffix(filepath.Base(p), ".tex"))
 	}
 	if len(stems) == 0 {
 		t.Fatalf("no source chapters found")
@@ -883,7 +997,7 @@ func TestGeneratedMarksExactlyWhatTheTranslationPipelineWrites(t *testing.T) {
 }
 
 func TestEusebiusPEIsRegisteredAndLocatesChapter18OverEndnotes(t *testing.T) {
-	_, reg := loadRepoRegistry(t)
+	root, reg := loadRepoRegistry(t)
 	entry, ok := reg["eusebius:pe"]
 	if !ok {
 		t.Fatalf("eusebius:pe missing from registry")
@@ -898,7 +1012,12 @@ func TestEusebiusPEIsRegisteredAndLocatesChapter18OverEndnotes(t *testing.T) {
 		"CHAPTER XVIII",
 		"[NUMENIUS] 88 'Before capturing our argument, that the First God is free from all kinds of work and reigns as king, but the Creative God governs.'",
 	}, "\n")
-	snippet := reg.SearchPassageInText(sample, "11.18", "eusebius:pe", false, false)
+	snippets := pySearchPassages(t, root, []searchPassageReq{{
+		Text:    sample,
+		Passage: "11.18",
+		Key:     "eusebius:pe",
+	}})
+	snippet := snippets[0]
 	if !strings.Contains(snippet, "free from all kinds of work and reigns as king") || strings.Contains(snippet, "395 B") {
 		t.Fatalf("unexpected eusebius:pe 11.18 snippet: %q", snippet)
 	}
@@ -1131,7 +1250,7 @@ func TestElevenNewPrimaryWorksExistInBibliographyAndRegistry(t *testing.T) {
 }
 
 func TestExpandedRegistryCoversAddedBooksLivesAndTryphoChapters(t *testing.T) {
-	_, reg := loadRepoRegistry(t)
+	root, reg := loadRepoRegistry(t)
 	tmpDir := t.TempDir()
 	sample := filepath.Join(tmpDir, "sample.tex")
 	content := strings.Join([]string{
@@ -1147,13 +1266,13 @@ func TestExpandedRegistryCoversAddedBooksLivesAndTryphoChapters(t *testing.T) {
 	if err := os.WriteFile(sample, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := uncoveredNumberedURLCites(t, []string{sample}, reg); len(got) != 0 {
+	if got := uncoveredNumberedURLCites(t, root, []string{sample}, reg); len(got) != 0 {
 		t.Fatalf("unexpected uncovered numbered cites: %v", got)
 	}
-	if got := unpagedPartCites(t, []string{sample}, reg); len(got) != 0 {
+	if got := unpagedPartCites(t, root, []string{sample}, reg); len(got) != 0 {
 		t.Fatalf("unexpected unpaged part cites: %v", got)
 	}
-	if got := uncoveredParagraphCites(paragraphCites(t, []string{sample}, reg), reg); len(got) != 0 {
+	if got := uncoveredParagraphCites(paragraphCites(t, root, []string{sample}, reg), reg); len(got) != 0 {
 		t.Fatalf("unexpected uncovered paragraph cites: %v", got)
 	}
 
@@ -1172,21 +1291,21 @@ func TestExpandedRegistryCoversAddedBooksLivesAndTryphoChapters(t *testing.T) {
 		{"plutarch:antony", 10}, {"plutarch:antony", 11}, {"plutarch:antony", 12},
 		{"plutarch:antony", 13}, {"plutarch:antony", 14}, {"plutarch:antony", 15},
 	}
-	if got := uncoveredNumberedURLCites(t, []string{missing}, reg); !reflect.DeepEqual(got, wantUncovered) {
+	if got := uncoveredNumberedURLCites(t, root, []string{missing}, reg); !reflect.DeepEqual(got, wantUncovered) {
 		t.Fatalf("got %v, want %v", got, wantUncovered)
 	}
 	wantUnpaged := []citeRecord{{"plutarch:lives", "Galba 5", "missing.tex:1"}}
-	if got := unpagedPartCites(t, []string{missing}, reg); !reflect.DeepEqual(got, wantUnpaged) {
+	if got := unpagedPartCites(t, root, []string{missing}, reg); !reflect.DeepEqual(got, wantUnpaged) {
 		t.Fatalf("got %v, want %v", got, wantUnpaged)
 	}
 	wantPara := []citeRecord{{"justinmartyr:trypho", "47", "missing.tex:2"}}
-	if got := uncoveredParagraphCites(paragraphCites(t, []string{missing}, reg), reg); !reflect.DeepEqual(got, wantPara) {
+	if got := uncoveredParagraphCites(paragraphCites(t, root, []string{missing}, reg), reg); !reflect.DeepEqual(got, wantPara) {
 		t.Fatalf("got %v, want %v", got, wantPara)
 	}
 }
 
 func TestAddedAndExpandedPassageHintsLocateTargetExcerpts(t *testing.T) {
-	_, reg := loadRepoRegistry(t)
+	root, _ := loadRepoRegistry(t)
 	type hintCase struct {
 		key, passage, sample, expected string
 	}
@@ -1243,63 +1362,68 @@ func TestAddedAndExpandedPassageHintsLocateTargetExcerpts(t *testing.T) {
 	if len(cases) != 48 {
 		t.Fatalf("expected 48 cases, got %d", len(cases))
 	}
+	reqs := make([]searchPassageReq, 0, len(cases)+7)
 	for _, tc := range cases {
-		snippet := reg.SearchPassageInText(tc.sample, tc.passage, tc.key, false, true)
-		if !strings.Contains(snippet, tc.expected) {
-			t.Fatalf("%s [%s] failed hint lookup: %q", tc.key, tc.passage, snippet)
+		reqs = append(reqs, searchPassageReq{Text: tc.sample, Passage: tc.passage, Key: tc.key, HintsOnly: true})
+	}
+	reqs = append(reqs,
+		searchPassageReq{Text: "X. Dispute between Callisthenes 223", Passage: "4.10.5--4.12.5", Key: "arrian:anabasis", HintsOnly: true},
+		searchPassageReq{Text: "771 unrelated line", Passage: "771", Key: "dittenberger:ogis", HintsOnly: true},
+		searchPassageReq{Text: "He is the custodian of the Appian Way; by that route Augustus went.", Passage: "8.1", Key: "seneca:apocolocyntosis", HintsOnly: true},
+		searchPassageReq{
+			Text:    "CHAPTER X. Dispute between Callisthenes 223\n5. TOC decoy entry\n" + strings.Repeat("table of contents filler\n", 15) + "CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.",
+			Passage: "4.10.5--4.12.5", Key: "arrian:anabasis",
+		},
+		searchPassageReq{
+			Text:    "771 unrelated decoy line\n" + strings.Repeat("commentary filler line\n", 15) + "711] Pharnaces I rex Ponti et Nysa regina. 529\n" + strings.Repeat("page header filler line\n", 15) + "ἐπειδὴ τῶν προγόνων τίοῦ | βασιλέως Φαρνάχουδ φίλων] ὑπαρ-",
+			Passage: "771", Key: "dittenberger:ogis",
+		},
+		searchPassageReq{
+			Text:    "[253]\nThey consecrated temples to Leaena Aphrodite\n" + strings.Repeat("flattery filler line\n", 15) + ", in the twenty-second book of his Histories, has given the very ithyphallic hymn which they addressed to him -\nBehold the greatest of the gods and dearest",
+			Passage: "6.253d--f", Key: "athenaeus:deipnosophistae",
+		},
+		searchPassageReq{
+			Text:    "He is the custodian of the Appian Way; by that route Augustus went." + strings.Repeat("\nchapter body", 15) + "\n8.1 Another chapter opening in the satire.",
+			Passage: "8.1", Key: "seneca:apocolocyntosis",
+		},
+	)
+	got := pySearchPassages(t, root, reqs)
+	for i, tc := range cases {
+		if !strings.Contains(got[i], tc.expected) {
+			t.Fatalf("%s [%s] failed hint lookup: %q", tc.key, tc.passage, got[i])
 		}
 	}
-
-	if got := reg.SearchPassageInText("X. Dispute between Callisthenes 223", "4.10.5--4.12.5", "arrian:anabasis", false, true); got != "" {
-		t.Fatalf("expected empty Arrian TOC hint match, got %q", got)
+	base := len(cases)
+	if got[base] != "" {
+		t.Fatalf("expected empty Arrian TOC hint match, got %q", got[base])
 	}
-	if got := reg.SearchPassageInText("771 unrelated line", "771", "dittenberger:ogis", false, true); got != "" {
-		t.Fatalf("expected empty OGIS 771 decoy hint match, got %q", got)
+	if got[base+1] != "" {
+		t.Fatalf("expected empty OGIS 771 decoy hint match, got %q", got[base+1])
 	}
-	if got := reg.SearchPassageInText("He is the custodian of the Appian Way; by that route Augustus went.", "8.1", "seneca:apocolocyntosis", false, true); got != "" {
-		t.Fatalf("Seneca ch.1 hint hijacked 8.1: %q", got)
+	if got[base+2] != "" {
+		t.Fatalf("Seneca ch.1 hint hijacked 8.1: %q", got[base+2])
 	}
-
-	arrianBody := reg.SearchPassageInText(
-		"CHAPTER X. Dispute between Callisthenes 223\n5. TOC decoy entry\n"+strings.Repeat("table of contents filler\n", 15)+"CALLISTHENES OPPOSES THE PROPOSAL TO HONOUR ALEXANDER BY PROSTRATION.",
-		"4.10.5--4.12.5", "arrian:anabasis", false, false,
-	)
-	if !strings.Contains(arrianBody, "CALLISTHENES") || strings.Contains(arrianBody, "TOC decoy entry") {
-		t.Fatalf("Arrian decoy preemption failed: %q", arrianBody)
+	if !strings.Contains(got[base+3], "CALLISTHENES") || strings.Contains(got[base+3], "TOC decoy entry") {
+		t.Fatalf("Arrian decoy preemption failed: %q", got[base+3])
 	}
-
-	ogis771 := reg.SearchPassageInText(
-		"771 unrelated decoy line\n"+strings.Repeat("commentary filler line\n", 15)+"711] Pharnaces I rex Ponti et Nysa regina. 529\n"+strings.Repeat("page header filler line\n", 15)+"ἐπειδὴ τῶν προγόνων τίοῦ | βασιλέως Φαρνάχουδ φίλων] ὑπαρ-",
-		"771", "dittenberger:ogis", false, false,
-	)
-	if !strings.Contains(ogis771, "Φαρνάχου") || strings.Contains(ogis771, "unrelated decoy line") || strings.Contains(ogis771, "Pharnaces I rex Ponti") {
-		t.Fatalf("OGIS 771 decoy preemption failed: %q", ogis771)
+	if !strings.Contains(got[base+4], "Φαρνάχου") || strings.Contains(got[base+4], "unrelated decoy line") || strings.Contains(got[base+4], "Pharnaces I rex Ponti") {
+		t.Fatalf("OGIS 771 decoy preemption failed: %q", got[base+4])
 	}
-
-	athenaeusHymn := reg.SearchPassageInText(
-		"[253]\nThey consecrated temples to Leaena Aphrodite\n"+strings.Repeat("flattery filler line\n", 15)+", in the twenty-second book of his Histories, has given the very ithyphallic hymn which they addressed to him -\nBehold the greatest of the gods and dearest",
-		"6.253d--f", "athenaeus:deipnosophistae", false, false,
-	)
-	if !strings.Contains(athenaeusHymn, "ithyphallic hymn") || strings.Contains(athenaeusHymn, "Leaena Aphrodite") {
-		t.Fatalf("Athenaeus 6.253d--f decoy preemption failed: %q", athenaeusHymn)
+	if !strings.Contains(got[base+5], "ithyphallic hymn") || strings.Contains(got[base+5], "Leaena Aphrodite") {
+		t.Fatalf("Athenaeus 6.253d--f decoy preemption failed: %q", got[base+5])
 	}
-
-	senecaCh8 := reg.SearchPassageInText(
-		"He is the custodian of the Appian Way; by that route Augustus went."+strings.Repeat("\nchapter body", 15)+"\n8.1 Another chapter opening in the satire.",
-		"8.1", "seneca:apocolocyntosis", false, false,
-	)
-	if !strings.Contains(senecaCh8, "Another chapter opening") || strings.Contains(senecaCh8, "Appian Way") {
-		t.Fatalf("Seneca 8.1 fallback failed: %q", senecaCh8)
+	if !strings.Contains(got[base+6], "Another chapter opening") || strings.Contains(got[base+6], "Appian Way") {
+		t.Fatalf("Seneca 8.1 fallback failed: %q", got[base+6])
 	}
 }
 
 func TestRoyalReleaseCitesHaveTheirPagesAndLandOnTheRelease(t *testing.T) {
-	_, reg := loadRepoRegistry(t)
+	root, reg := loadRepoRegistry(t)
 	sample := filepath.Join(t.TempDir(), "sample.tex")
 	if err := os.WriteFile(sample, []byte(`Perseus \cite[25.3.1--3]{polybius:histories} and Sesoosis \cite[1.53.7--1.54.2]{diodorus:library}.`+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := uncoveredNumberedURLCites(t, []string{sample}, reg); len(got) != 0 {
+	if got := uncoveredNumberedURLCites(t, root, []string{sample}, reg); len(got) != 0 {
 		t.Fatalf("unexpected uncovered royal release cites: %v", got)
 	}
 	if _, ok := reg["diodorus:library"].URLs["book1C"]; !ok {
@@ -1319,20 +1443,27 @@ func TestRoyalReleaseCitesHaveTheirPagesAndLandOnTheRelease(t *testing.T) {
 		{"bevan:ptolemaic", "262", "262 An unrelated opening", "young king's accession to perform a number of acts of grace.", "acts of grace"},
 		{"bevan:ptolemaic", "315", "315 An unrelated opening", "1. An amnesty for all offences committed in the kingdom", "amnesty for all offences"},
 	}
-	for _, tc := range cases {
-		if got := SplitPassages(tc.passage); !reflect.DeepEqual(got, []string{tc.passage}) {
-			t.Fatalf("SplitPassages(%q) = %v", tc.passage, got)
-		}
+	passages := make([]string, len(cases))
+	searchReqs := make([]searchPassageReq, len(cases))
+	for i, tc := range cases {
+		passages[i] = tc.passage
 		text := tc.decoy + strings.Repeat("\nfiller line", 15) + "\n" + tc.release
-		snippet := reg.SearchPassageInText(text, tc.passage, tc.key, false, false)
-		if !strings.Contains(snippet, tc.expected) || strings.Contains(snippet, "unrelated opening") {
-			t.Fatalf("%s [%s] landed on %q", tc.key, tc.passage, snippet)
+		searchReqs[i] = searchPassageReq{Text: text, Passage: tc.passage, Key: tc.key}
+	}
+	split := pySplitPassages(t, root, passages)
+	snippets := pySearchPassages(t, root, searchReqs)
+	for i, tc := range cases {
+		if !reflect.DeepEqual(split[i], []string{tc.passage}) {
+			t.Fatalf("split_passages(%q) = %v", tc.passage, split[i])
+		}
+		if !strings.Contains(snippets[i], tc.expected) || strings.Contains(snippets[i], "unrelated opening") {
+			t.Fatalf("%s [%s] landed on %q", tc.key, tc.passage, snippets[i])
 		}
 	}
 }
 
 func TestSchurerAndDeissmannPagesAreFoundByTheirWordsNotByAStrayNumber(t *testing.T) {
-	_, reg := loadRepoRegistry(t)
+	root, _ := loadRepoRegistry(t)
 	cases := []struct {
 		key, page, stray, target string
 	}{
@@ -1347,16 +1478,25 @@ func TestSchurerAndDeissmannPagesAreFoundByTheirWordsNotByAStrayNumber(t *testin
 			"stantive πρεσβευτής, “ambassador,” were the proper\nterms in the Greek East for the Emperor’s Legate.’",
 		},
 	}
+	var reqs []searchPassageReq
 	for _, tc := range cases {
 		scan := tc.stray + strings.Repeat("\nfiller line", 40) + "\n" + tc.target
-		found := reg.SearchPassageInText(scan, tc.page, tc.key, false, false)
+		reqs = append(reqs,
+			searchPassageReq{Text: scan, Passage: tc.page, Key: tc.key},
+			searchPassageReq{Text: tc.stray, Passage: tc.page, Key: tc.key, HintsOnly: true},
+		)
+	}
+	got := pySearchPassages(t, root, reqs)
+	for i, tc := range cases {
+		found := got[2*i]
+		strayOnly := got[2*i+1]
 		targetLines := strings.Split(tc.target, "\n")
 		strayLines := strings.Split(tc.stray, "\n")
 		if !strings.Contains(found, targetLines[len(targetLines)-1]) || strings.Contains(found, strayLines[0]) {
 			t.Fatalf("%s [%s] found %q", tc.key, tc.page, found)
 		}
-		if reg.SearchPassageInText(tc.stray, tc.page, tc.key, false, true) != "" {
-			t.Fatalf("%s [%s] matched stray text on hintsOnly", tc.key, tc.page)
+		if strayOnly != "" {
+			t.Fatalf("%s [%s] matched stray text on hintsOnly: %q", tc.key, tc.page, strayOnly)
 		}
 	}
 }
@@ -1393,7 +1533,7 @@ func TestTwelveAdditionalWorksExistInBibliographyAndRegistry(t *testing.T) {
 }
 
 func TestExpandedBooksAndTractatePagesCoverAddedCitations(t *testing.T) {
-	_, reg := loadRepoRegistry(t)
+	root, reg := loadRepoRegistry(t)
 	tmpDir := t.TempDir()
 	sample := filepath.Join(tmpDir, "sample.tex")
 	content := strings.Join([]string{
@@ -1406,10 +1546,10 @@ func TestExpandedBooksAndTractatePagesCoverAddedCitations(t *testing.T) {
 	if err := os.WriteFile(sample, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := uncoveredNumberedURLCites(t, []string{sample}, reg); len(got) != 0 {
+	if got := uncoveredNumberedURLCites(t, root, []string{sample}, reg); len(got) != 0 {
 		t.Fatalf("unexpected uncovered books: %v", got)
 	}
-	if got := unpagedPartCites(t, []string{sample}, reg); len(got) != 0 {
+	if got := unpagedPartCites(t, root, []string{sample}, reg); len(got) != 0 {
 		t.Fatalf("unexpected unpaged parts: %v", got)
 	}
 
@@ -1428,7 +1568,7 @@ func TestExpandedBooksAndTractatePagesCoverAddedCitations(t *testing.T) {
 		{"eusebius:pe", 2},
 		{"tacitus:annals", 2},
 	}
-	if got := uncoveredNumberedURLCites(t, []string{missing}, reg); !reflect.DeepEqual(got, wantUncovered) {
+	if got := uncoveredNumberedURLCites(t, root, []string{missing}, reg); !reflect.DeepEqual(got, wantUncovered) {
 		t.Fatalf("got %v, want %v", got, wantUncovered)
 	}
 	wantUnpaged := []citeRecord{
@@ -1436,13 +1576,13 @@ func TestExpandedBooksAndTractatePagesCoverAddedCitations(t *testing.T) {
 		{"rpc:1", "Antioch 4200", "missing.tex:4"},
 		{"tosefta", "Shabbat 1:1", "missing.tex:3"},
 	}
-	if got := unpagedPartCites(t, []string{missing}, reg); !reflect.DeepEqual(got, wantUnpaged) {
+	if got := unpagedPartCites(t, root, []string{missing}, reg); !reflect.DeepEqual(got, wantUnpaged) {
 		t.Fatalf("got %v, want %v", got, wantUnpaged)
 	}
 }
 
 func TestAdditionalPassageHintsLocateTargetExcerptsAndPreemptDecoys(t *testing.T) {
-	_, reg := loadRepoRegistry(t)
+	root, _ := loadRepoRegistry(t)
 	cases := []struct {
 		key, passage, sample, expected string
 	}{
@@ -1495,58 +1635,166 @@ func TestAdditionalPassageHintsLocateTargetExcerptsAndPreemptDecoys(t *testing.T
 	if len(cases) != 45 {
 		t.Fatalf("expected 45 cases, got %d", len(cases))
 	}
+	reqs := make([]searchPassageReq, 0, len(cases)+10)
 	for _, tc := range cases {
-		snippet := reg.SearchPassageInText(tc.sample, tc.passage, tc.key, false, true)
-		if !strings.Contains(snippet, tc.expected) {
-			t.Fatalf("%s [%s] failed hint lookup: %q", tc.key, tc.passage, snippet)
+		reqs = append(reqs, searchPassageReq{Text: tc.sample, Passage: tc.passage, Key: tc.key, HintsOnly: true})
+	}
+	reqs = append(reqs,
+		searchPassageReq{Text: `"our Reign is but a glorious Servitude"`, Passage: "1.20", Key: "aelian:varia", HintsOnly: true},
+		searchPassageReq{Text: "157. (Fr. G 2a) unrelated topos inscription", Passage: "157", Key: "ikpriene", HintsOnly: true},
+		searchPassageReq{Text: "760; unrelated journal page reference", Passage: "760", Key: "ieph", HintsOnly: true},
+		searchPassageReq{
+			Text:    "20. Of the meekness of King Antigonus.\n" + strings.Repeat("table of contents filler\n", 15) + `"Do you not know, Son, said he, that our Reign is but a glorious Servitude ?"`,
+			Passage: "2.20", Key: "aelian:varia",
+		},
+		searchPassageReq{
+			Text:    "251\nPomtow Jahrbb.Phil.1896, 760; commentary citation\n" + strings.Repeat("apparatus filler\n", 15) + "760. C. Iulius Caesar, a. 48. Ephesi.\nϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.",
+			Passage: "760", Key: "ieph",
+		},
+		searchPassageReq{
+			Text:    "251\nPomtow Jahrbb.Phil.1896, 760; commentary citation\n" + strings.Repeat("apparatus filler\n", 15) + "760. C. Iulius Caesar, a. 48. Ephesi.\nϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.",
+			Passage: "IEph 251", Key: "ieph",
+		},
+		searchPassageReq{
+			Text:    "69\n157. (Fr. G 2a) unrelated topos inscription\n" + strings.Repeat("filler line\n", 15) + "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs",
+			Passage: "153", Key: "ikpriene",
+		},
+		searchPassageReq{
+			Text:    "69\n157. (Fr. G 2a) unrelated topos inscription\n" + strings.Repeat("filler line\n", 15) + "157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs",
+			Passage: "IK 69 153", Key: "ikpriene",
+		},
+		searchPassageReq{
+			Text:    "12. Unrelated introductory inscription\n" + strings.Repeat("filler line\n", 15) + "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος\n" + strings.Repeat("line filler\n", 15) + "ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ ἱεροὺς ᾿Απόλλωνος",
+			Passage: "12, lines 18--29", Key: "meiggslewis:ghi",
+		},
+		searchPassageReq{
+			Text:    "12. Unrelated introductory inscription\n" + strings.Repeat("filler line\n", 15) + "a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος\n" + strings.Repeat("line filler\n", 15) + "ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ ἱεροὺς ᾿Απόλλωνος",
+			Passage: "ML 12, lines 18--29", Key: "meiggslewis:ghi",
+		},
+	)
+	got := pySearchPassages(t, root, reqs)
+	for i, tc := range cases {
+		if !strings.Contains(got[i], tc.expected) {
+			t.Fatalf("%s [%s] failed hint lookup: %q", tc.key, tc.passage, got[i])
 		}
 	}
-
-	if got := reg.SearchPassageInText(`"our Reign is but a glorious Servitude"`, "1.20", "aelian:varia", false, true); got != "" {
-		t.Fatalf("Aelian 2.20 hint hijacked 1.20: %q", got)
+	base := len(cases)
+	if got[base] != "" {
+		t.Fatalf("Aelian 2.20 hint hijacked 1.20: %q", got[base])
 	}
-	if got := reg.SearchPassageInText("157. (Fr. G 2a) unrelated topos inscription", "157", "ikpriene", false, true); got != "" {
-		t.Fatalf("IK Priene 157 matched unrelated inscription: %q", got)
+	if got[base+1] != "" {
+		t.Fatalf("IK Priene 157 matched unrelated inscription: %q", got[base+1])
 	}
-	if got := reg.SearchPassageInText("760; unrelated journal page reference", "760", "ieph", false, true); got != "" {
-		t.Fatalf("IEph 760 matched unrelated reference: %q", got)
+	if got[base+2] != "" {
+		t.Fatalf("IEph 760 matched unrelated reference: %q", got[base+2])
 	}
-
-	aelianBody := reg.SearchPassageInText(
-		"20. Of the meekness of King Antigonus.\n"+strings.Repeat("table of contents filler\n", 15)+`"Do you not know, Son, said he, that our Reign is but a glorious Servitude ?"`,
-		"2.20", "aelian:varia", false, false,
-	)
-	if !strings.Contains(aelianBody, "glorious Servitude") || strings.Contains(aelianBody, "20. Of the meekness") {
-		t.Fatalf("Aelian decoy preemption failed: %q", aelianBody)
+	if !strings.Contains(got[base+3], "glorious Servitude") || strings.Contains(got[base+3], "20. Of the meekness") {
+		t.Fatalf("Aelian decoy preemption failed: %q", got[base+3])
 	}
-
-	for _, passage := range []string{"760", "IEph 251"} {
-		iephBody := reg.SearchPassageInText(
-			"251\nPomtow Jahrbb.Phil.1896, 760; commentary citation\n"+strings.Repeat("apparatus filler\n", 15)+"760. C. Iulius Caesar, a. 48. Ephesi.\nϑεὸν ἐπιφανῇ xal χοινὸν τοῦ ἀνϑρωπίνου βίου σωτῆρα.",
-			passage, "ieph", false, false,
-		)
+	for idx, passage := range []string{"760", "IEph 251"} {
+		iephBody := got[base+4+idx]
 		if !strings.Contains(iephBody, "Iulius Caesar") || strings.Contains(iephBody, "Pomtow") {
 			t.Fatalf("IEph [%s] decoy preemption failed: %q", passage, iephBody)
 		}
 	}
-
-	for _, passage := range []string{"153", "IK 69 153"} {
-		ikBody := reg.SearchPassageInText(
-			"69\n157. (Fr. G 2a) unrelated topos inscription\n"+strings.Repeat("filler line\n", 15)+"157.  Inv.  17.  Zwei  Blöcke  eines  Außenarchitravs",
-			passage, "ikpriene", false, false,
-		)
+	for idx, passage := range []string{"153", "IK 69 153"} {
+		ikBody := got[base+6+idx]
 		if !strings.Contains(ikBody, "Außenarchitravs") || strings.Contains(ikBody, "Fr. G 2a") {
 			t.Fatalf("IK Priene [%s] decoy preemption failed: %q", passage, ikBody)
 		}
 	}
-
-	for _, passage := range []string{"12, lines 18--29", "ML 12, lines 18--29"} {
-		gadatas := reg.SearchPassageInText(
-			"12. Unrelated introductory inscription\n"+strings.Repeat("filler line\n", 15)+"a) Βασιλεὺς [βα]σιλέ-\nων Δαρεῖος\n"+strings.Repeat("line filler\n", 15)+"ὑπὲρ θεῶν μου διάθε-\nσιν ἀφανίζεις, δώσω\nφυτουργοὺς γὰρ ἱεροὺς ᾿Απόλλωνος",
-			passage, "meiggslewis:ghi", false, false,
-		)
+	for idx, passage := range []string{"12, lines 18--29", "ML 12, lines 18--29"} {
+		gadatas := got[base+8+idx]
 		if !strings.Contains(gadatas, "φυτουργοὺς") || strings.Contains(gadatas, "Unrelated introductory") {
 			t.Fatalf("Meiggs-Lewis [%s] decoy preemption failed: %q", passage, gadatas)
 		}
+	}
+}
+
+func TestPythonSourceRegistryShimMatchesJSON(t *testing.T) {
+	root, reg := loadRepoRegistry(t)
+	type shimEntry struct {
+		Category     string              `json:"category"`
+		URLs         map[string]string   `json:"urls"`
+		StrHints     map[string][]string `json:"str_hints"`
+		IntHints     map[string][]string `json:"int_hints"`
+		ParaTuples   map[string][2]int   `json:"para_tuples"`
+		AllTuplesAre bool                `json:"all_tuples_are"`
+	}
+	var report struct {
+		EqualsReload bool                 `json:"equals_reload"`
+		Entries      map[string]shimEntry `json:"entries"`
+	}
+	script := `import json, sys
+sys.path.insert(0, "scripts")
+import source_registry
+reloaded = source_registry._load_sources()
+entries = {}
+for key, rec in source_registry.SOURCES.items():
+    str_hints = {}
+    int_hints = {}
+    for hk, hv in rec.get("passage_hints", {}).items():
+        if isinstance(hk, int):
+            int_hints[str(hk)] = hv
+        elif isinstance(hk, str):
+            str_hints[hk] = hv
+        else:
+            raise AssertionError(f"unexpected hint key type for {key}: {type(hk)}")
+    para_raw = rec.get("first_and_last_paragraph_by_page", {})
+    all_tuples = all(isinstance(v, tuple) and len(v) == 2 for v in para_raw.values())
+    entries[key] = {
+        "category": rec.get("category", ""),
+        "urls": rec.get("urls", {}),
+        "str_hints": str_hints,
+        "int_hints": int_hints,
+        "para_tuples": {p: [v[0], v[1]] for p, v in para_raw.items()},
+        "all_tuples_are": all_tuples,
+    }
+print(json.dumps({"equals_reload": reloaded == source_registry.SOURCES, "entries": entries}))`
+	runPythonJSON(t, root, script, nil, &report)
+	if !report.EqualsReload {
+		t.Fatalf("_load_sources() did not match module SOURCES")
+	}
+	if len(report.Entries) != len(reg) {
+		t.Fatalf("Python shim entry count = %d, Go registry count = %d", len(report.Entries), len(reg))
+	}
+	for _, key := range reg.AllKeys() {
+		goEntry := reg[key]
+		pyEntry, ok := report.Entries[key]
+		if !ok {
+			t.Fatalf("key %s missing from Python shim", key)
+		}
+		if pyEntry.Category != goEntry.Category {
+			t.Fatalf("%s category mismatch: py=%q go=%q", key, pyEntry.Category, goEntry.Category)
+		}
+		if len(goEntry.URLs) > 0 || len(pyEntry.URLs) > 0 {
+			if !reflect.DeepEqual(pyEntry.URLs, goEntry.URLs) {
+				t.Fatalf("%s urls mismatch", key)
+			}
+		}
+		if len(goEntry.PassageHints) > 0 || len(pyEntry.StrHints) > 0 {
+			if !reflect.DeepEqual(pyEntry.StrHints, goEntry.PassageHints) {
+				t.Fatalf("%s string passage_hints mismatch: py=%v go=%v", key, pyEntry.StrHints, goEntry.PassageHints)
+			}
+		}
+		if len(goEntry.SectionHints) > 0 || len(pyEntry.IntHints) > 0 {
+			if !reflect.DeepEqual(pyEntry.IntHints, goEntry.SectionHints) {
+				t.Fatalf("%s integer section_hints mismatch: py=%v go=%v", key, pyEntry.IntHints, goEntry.SectionHints)
+			}
+		}
+		if !pyEntry.AllTuplesAre {
+			t.Fatalf("%s first_and_last_paragraph_by_page values are not 2-tuples", key)
+		}
+		if len(goEntry.FirstAndLastParagraphByPage) > 0 || len(pyEntry.ParaTuples) > 0 {
+			if !reflect.DeepEqual(pyEntry.ParaTuples, goEntry.FirstAndLastParagraphByPage) {
+				t.Fatalf("%s paragraph map mismatch: py=%v go=%v", key, pyEntry.ParaTuples, goEntry.FirstAndLastParagraphByPage)
+			}
+		}
+	}
+	if _, ok := report.Entries["seneca:apocolocyntosis"].StrHints["1"]; !ok {
+		t.Fatalf("expected seneca:apocolocyntosis hint '1' to stay a string key")
+	}
+	if _, ok := report.Entries["josephus:war"].IntHints["312"]; !ok {
+		t.Fatalf("expected josephus:war section hint 312 to load as an int key")
 	}
 }
