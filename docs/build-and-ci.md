@@ -38,7 +38,10 @@ Build and publish (`.github/workflows/ci.yml`), on `main`/`html` branches:
 4. Create release with PDF
 
 Tests (`.github/workflows/tests.yml`), on `main`/`html` and on pull requests:
-runs `pytest` over `scripts/`, then `go test ./...`, which checks the source registry. It triggers on changes to `scripts/`, the files
+runs `pytest` over `scripts/` and `go test ./...`, which checks the source registry.
+Each is skipped when the change cannot affect it: `go test` runs only when `source_registry.toml`,
+`scripts/source-registry/`, `go.mod`, `go.sum` or the workflow changes, and `pytest` is skipped when
+only `scripts/source-registry/`, `go.mod`, `go.sum` or `docs/` change. Both run when the changed files cannot be listed. The workflow triggers on changes to `scripts/`, the files
 the citation invariants scan (`preface.tex`, `chapter*.tex`, `epilogue.tex`,
 `translations/`), `references.bib`, `pyproject.toml`, `uv.lock`, `go.mod`, `go.sum`, and the
 workflow itself, so it runs when its result can change. It installs pytest,

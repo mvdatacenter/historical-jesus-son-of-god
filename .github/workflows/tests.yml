@@ -45,24 +45,42 @@ jobs:
           # The prose-deletion step diffs the pull request against its base.
           fetch-depth: 0
 
+      - name: Choose the tests the change can affect
+        id: affected
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: |
+          go=true
+          python=true
+          if [ -n "$BEFORE" ] && git diff --no-renames --name-only "$BEFORE" HEAD > "$RUNNER_TEMP/changed"; then
+            grep -qE '^(go\.(mod|sum)|scripts/source_registry\.toml|scripts/source-registry/.*|\.github/workflows/tests\.yml)$' "$RUNNER_TEMP/changed" || go=false
+            grep -qvE '^(go\.(mod|sum)|scripts/source-registry/.*|docs/.*)$' "$RUNNER_TEMP/changed" || python=false
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "python=$python" >> "$GITHUB_OUTPUT"
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
       - name: Install pytest
+        if: steps.affected.outputs.python == 'true'
         run: pip install pytest requests beautifulsoup4
 
       - name: Run tests
+        if: steps.affected.outputs.python == 'true'
         working-directory: scripts
         run: python -m pytest -v
 
       - name: Set up Go
+        if: steps.affected.outputs.go == 'true'
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
       - name: Check the source registry
+        if: steps.affected.outputs.go == 'true'
         run: go test ./...
 
       # The rule this enforces is in docs/REVIEW.md under Evidence. The body
