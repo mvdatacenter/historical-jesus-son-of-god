@@ -15,9 +15,11 @@ Fonts: EB Garamond (main/Greek), SBL Hebrew, FreeSerif (Arabic via `\textarabic{
 
 ## Scripts
 
-Python dependencies are managed with `uv` (`pyproject.toml`, `uv.lock`); run scripts with `uv run python scripts/<name>.py`.
+The public-domain source downloader and registry test suite run in Go (`go run ./cmd/download-sources`, `internal/sources/`, backed by `scripts/source_registry.json`).
 
-`scripts/` holds the citation pipeline (`source_registry.py`, `download_sources.py`, `download_ia_authenticated.py`, `verify_citations.py`, `verify_modern_works.py`, `check_prose_deletions.py`) and the translation pipeline (`translate_book.py`, output under `translations/`).
+Python dependencies are managed with `uv` (`pyproject.toml`, `uv.lock`); run remaining Python scripts with `uv run python scripts/<name>.py`.
+
+`scripts/` holds `source_registry.json` (the canonical source registry), `source_registry.py` (a compatibility JSON loader for the remaining Python tools), the remaining citation scripts (`download_ia_authenticated.py`, `verify_citations.py`, `verify_modern_works.py`, `check_prose_deletions.py`), and the translation pipeline (`translate_book.py`, output under `translations/`).
 
 Generated reports: `sources/citation_review.html` (gitignored) and `sources/verification_report.md`.
 
@@ -30,10 +32,11 @@ Build and publish (`.github/workflows/ci.yml`), on `main`/`html` branches:
 4. Create release with PDF
 
 Tests (`.github/workflows/tests.yml`), on `main`/`html` and on pull requests:
-runs `pytest` over `scripts/`. It triggers on changes to `scripts/`, the files
-the citation invariants scan (`preface.tex`, `chapter*.tex`, `epilogue.tex`,
-`translations/`), `references.bib`, `pyproject.toml`, `uv.lock`, and the
-workflow itself, so it runs when its result can change. It installs pytest,
+runs `go test -v ./...` and `pytest` over `scripts/`. It triggers on changes to
+`cmd/`, `internal/`, `go.mod`, `go.sum`, `scripts/`, the files the citation
+invariants scan (`preface.tex`, `chapter*.tex`, `epilogue.tex`, `translations/`),
+`references.bib`, `pyproject.toml`, `uv.lock`, and the workflow itself, so it
+runs when its result can change. It installs Go from `go.mod` plus pytest,
 `requests`, and `beautifulsoup4` directly (omitting optional `pymupdf`, which
 the test suite does not import) and holds read-only permissions, since it runs
 on pull requests from forks.

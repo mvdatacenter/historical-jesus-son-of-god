@@ -5,6 +5,10 @@ on:
     branches: [ main, html ]
     # Repeated under pull_request below: GitHub Actions does not expand YAML anchors.
     paths:
+      - 'cmd/**'
+      - 'internal/**'
+      - 'go.mod'
+      - 'go.sum'
       - 'scripts/**'
       - 'preface.tex'
       - 'chapter*.tex'
@@ -16,6 +20,10 @@ on:
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
+      - 'cmd/**'
+      - 'internal/**'
+      - 'go.mod'
+      - 'go.sum'
       - 'scripts/**'
       - 'preface.tex'
       - 'chapter*.tex'
@@ -40,6 +48,14 @@ jobs:
         with:
           # The prose-deletion step diffs the pull request against its base.
           fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Run Go tests
+        run: go test -v ./...
 
       - name: Set up Python
         uses: actions/setup-python@v7

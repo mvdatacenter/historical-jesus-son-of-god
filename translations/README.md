@@ -76,7 +76,7 @@ holds, and they were edited by hand afterwards. Their eight entries in `polish/g
 therefore carry `"source_sha256": null` and a `written_by` naming the commit they were
 recorded from, since the English they were translated from is not known. Rerunning
 the pipeline against the current English chapters closes the citation gap and
-replaces each entry with the script's own record; `scripts/test_source_registry.py`
+replaces each entry with the script's own record; `internal/sources/registry_test.go`
 holds every cited key in a translated edition to the same `references.bib` and
 registry entries the English edition uses (#175).
 
