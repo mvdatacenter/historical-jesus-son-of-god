@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -169,22 +170,38 @@ func (r Registry) Print(w io.Writer, list bool) {
 	}
 }
 
-func main() {
-	list := flag.Bool("list", false, "print every source after the totals")
-	path := flag.String("file", "scripts/source_registry.toml", "the registry to read")
-	flag.Parse()
+func run(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("source-registry", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	list := flags.Bool("list", false, "print every source after the totals")
+	path := flags.String("file", "scripts/source_registry.toml", "the registry to read")
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+	if flags.NArg() > 0 {
+		fmt.Fprintf(stderr, "unexpected argument %q\n", flags.Arg(0))
+		return 2
+	}
 
 	registry, faults, err := Load(*path)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		fmt.Fprintln(stderr, err)
+		return 1
 	}
 	if len(faults) > 0 {
-		fmt.Fprintf(os.Stderr, "%s has %d fault(s):\n", *path, len(faults))
+		fmt.Fprintf(stderr, "%s has %d fault(s):\n", *path, len(faults))
 		for _, fault := range faults {
-			fmt.Fprintln(os.Stderr, "  "+fault)
+			fmt.Fprintln(stderr, "  "+fault)
 		}
-		os.Exit(1)
+		return 1
 	}
-	registry.Print(os.Stdout, *list)
+	registry.Print(stdout, *list)
+	return 0
+}
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }

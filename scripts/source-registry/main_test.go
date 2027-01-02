@@ -110,3 +110,46 @@ urls = { one = "https://example.org/1", two = "https://example.org/2" }
 		t.Errorf("got:\n%s\nwant:\n%s", out.String(), want)
 	}
 }
+
+func TestRunReportsOnTheRightStreamWithTheRightExitCode(t *testing.T) {
+	dir := t.TempDir()
+	good, faulty, missing := filepath.Join(dir, "good.toml"), filepath.Join(dir, "faulty.toml"), filepath.Join(dir, "missing.toml")
+	for path, text := range map[string]string{good: entry, faulty: entry + "titel = \"x\"\nyeer = 1\n"} {
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	totals := "Total sources: 1\n  Ancient:    1\n  Patristic:  0\n  Modern:     0\n  Downloadable (have URLs): 0\n"
+	for name, tc := range map[string]struct {
+		args   []string
+		code   int
+		stdout string
+		stderr []string
+	}{
+		"totals":         {[]string{"-file", good}, 0, totals, nil},
+		"list":           {[]string{"--list", "-file", good}, 0, totals + "  a:b: T (instructions only)\n", nil},
+		"faults":         {[]string{"-file", faulty}, 1, "", []string{faulty + " has 2 fault(s):", "  a:b: unknown field titel", "  a:b: unknown field yeer"}},
+		"missing file":   {[]string{"-file", missing}, 1, "", []string{"read " + missing}},
+		"unknown flag":   {[]string{"-lst"}, 2, "", []string{"-lst"}},
+		"stray argument": {[]string{good}, 2, "", []string{"unexpected argument"}},
+		"help":           {[]string{"-h"}, 0, "", []string{"-list", "-file"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var stdout, stderr strings.Builder
+			if code := run(tc.args, &stdout, &stderr); code != tc.code {
+				t.Errorf("exit code %d, want %d", code, tc.code)
+			}
+			if stdout.String() != tc.stdout {
+				t.Errorf("stdout:\n%s\nwant:\n%s", stdout.String(), tc.stdout)
+			}
+			if tc.stderr == nil && stderr.Len() > 0 {
+				t.Errorf("unexpected stderr: %s", stderr.String())
+			}
+			for _, want := range tc.stderr {
+				if !strings.Contains(stderr.String(), want) {
+					t.Errorf("stderr %q lacks %q", stderr.String(), want)
+				}
+			}
+		})
+	}
+}
