@@ -724,6 +724,23 @@ def test_repaired_plato_josephus_lxx_psalm_and_acts_table_citations():
         assert rows.get(city) == expected, f"Row {city!r} mismatch: got {rows.get(city)!r}"
 
 
+def test_philo_addresses_name_the_page_that_holds_each_work():
+    """The page numbers are those of the titles the site's own pages print. Page 21 holds both books of On Dreams.
+    One page off, Special Laws 3.100 is looked up in Book IV and 4.164 in On the Virtues. Each file also names its
+    heading line, by which the downloader tells the page from its neighbours."""
+    pages = {
+        "philo:heres": {"full": 17},
+        "philo:somniis": {"book1": 21, "book2": 21},
+        "philo:vimoysis": {"book1": 24, "book2": 25},
+        "philo:specleg": {"book1": 27, "book2": 28, "book3": 29, "book4": 30},
+    }
+    for key, held in pages.items():
+        assert SOURCES[key]["urls"] == {
+            name: f"https://www.earlyjewishwritings.com/text/philo/book{page}.html" for name, page in held.items()
+        }, key
+        assert SOURCES[key]["headings"].keys() == held.keys(), key
+
+
 def test_eleven_new_primary_works_exist_in_bibliography_and_registry():
     """Verify the eleven ancient and patristic primary works added in #374 exist
     in both references.bib (as ancient/patristic, never modern) and SOURCES."""
@@ -811,7 +828,7 @@ def test_expanded_registry_covers_added_books_lives_and_trypho_chapters(tmp_path
 
 
 def test_added_and_expanded_passage_hints_locate_target_excerpts():
-    """Verify all 44 new and expanded passage_hints keys match their downloaded
+    """Verify the new and expanded passage_hints keys match their downloaded
     line shapes, preempt TOC, header, or 253a decoys with hints_only=False, and
     keep Seneca's Chapter 1 hint from hijacking later N.1 citations."""
     cases = [
@@ -853,6 +870,7 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
         ("dittenberger:ogis", "55", "55] Ptolemaeus III Euergetes\nἐκκλησίας κυρίας γενομένης ἔδοξε Τελμησσέων τῆι πόλει", "Τελμησσέων"),
         ("dittenberger:ogis", "90", "90] Ptolemaei V monumentum Rosettanum. 141\nΒασιλεύοντος τοῦ νέου: καὶ παραλαβόντος τὴν βασιλείαν παρὰ", "βασιλείαν"),
         ("dittenberger:ogis", "233", "233] Antiochia Persidis. 381\nΝιχάτορος καὶ Ἀντιόχου | Σωτῆρος xal ᾿Αντιόχου Θεοῦ", "Νιχάτορος"),
+        ("dittenberger:ogis", "332", "[εἰς] τὸν ἅπαντα αἰῶνα\nἀπαντῆσαι ὃς [αἸὐτ[ῶι τ]ού[ς] τε προγεγραμμένους ἱερεῖς xoi", "ἀπαντῆσαι"),
         ("dittenberger:ogis", "339", "339 Tabula marmorea, inventa Sesti", "Sesti"),
         ("dittenberger:ogis", "472", "472 Magna basis marmoris candidi", "Magna basis"),
         ("dittenberger:ogis", "556", "556] Legatio Lyciorum Romam de libertate. 235\n------oy! διὰ προγόνων ὑπάρχοντα, | λυχιαρχήσαντα 32 τοῦ ἔϑ-", "λυχιαρχήσαντα"),
@@ -867,8 +885,11 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
             "ithyphallic hymn",
         ),
         ("athenaeus:deipnosophistae", "253", "Demetrius\nPoliorcetes,\n[253]", "[253]"),
+        ("duchesne:early-history2", "68--69", "had placed there twelve representative tombs, deemed", "representative tombs"),
+        ("duchesne:early-history2", "119--120", "1 Ep. 119\nto be confirmed by the bishop of the principal city, the", "principal city"),
+        ("duchesne:early-history2", "159", "GREGORY THE CAPPADOCIAN 159\nshould have been elected by the clergy and the faithful of", "the faithful"),
     ]
-    assert len(cases) == 44
+    assert len(cases) == 48
     for key, passage, sample_text, expected in cases:
         snippet = search_passage_in_text(sample_text, passage, key, hints_only=True)
         assert expected in snippet, f"{key} [{passage}] failed hint lookup: {snippet!r}"
@@ -932,6 +953,82 @@ def test_added_and_expanded_passage_hints_locate_target_excerpts():
     )
     assert "Another chapter opening" in seneca_ch8
     assert "Appian Way" not in seneca_ch8
+
+
+def test_royal_release_cites_have_their_pages_and_land_on_the_release(tmp_path):
+    """The registry has the pages for Polybius 25.3 and Diodorus 1.53--54, and each
+    cite below lands on the words it rests on, not on an earlier line that carries
+    the same number."""
+    sample = tmp_path / "sample.tex"
+    sample.write_text(
+        r"Perseus \cite[25.3.1--3]{polybius:histories} and Sesoosis \cite[1.53.7--1.54.2]{diodorus:library}." + "\n",
+        encoding="utf-8",
+    )
+    assert uncovered_numbered_url_cites([sample]) == []
+    assert "book1C" in SOURCES["diodorus:library"]["urls"]
+
+    cases = [
+        ("polybius:histories", "25.3.1--3", "3. An unrelated opening",
+         "Such also as still remained in Macedonia he released from their debts to the Royal exchequer,",
+         "Royal exchequer"),
+        ("diodorus:library", "1.53.7--1.54.2", "7 An unrelated opening",
+         "he set free unharmed everyone who was held for some crime against the king",
+         "crime against the king"),
+        ("rosetta:decree", "lines 12--14", "{12 An unrelated opening",
+         "of the revenues and taxes levied in Egypt some he has wholly remitted and others he has lightened,",
+         "wholly remitted"),
+        ("rosetta:decree", "lines 4--8", "{4 An unrelated opening",
+         "for the feast of the assumption by Ptolemy of the kingship in which he succeeded his father,",
+         "succeeded his father"),
+        ("ptebt:1.5", "lines 1--5", "1 An unrelated opening",
+         "proclaim an amnesty to all their subjects for errors, crimes, accusations,",
+         "proclaim an amnesty"),
+        ("bevan:ptolemaic", "253", "253 An unrelated opening",
+         "the diadem bound round the head of the six-year-old child, the little heir to the great Ptolemaic",
+         "six-year-old child"),
+        ("bevan:ptolemaic", "261", "261 An unrelated opening",
+         "of the king's enthronement as a Pharaoh on Phaophi 17",
+         "enthronement as a Pharaoh"),
+        ("bevan:ptolemaic", "262", "262 An unrelated opening",
+         "young king's accession to perform a number of acts of grace.",
+         "acts of grace"),
+        ("bevan:ptolemaic", "315", "315 An unrelated opening",
+         "1. An amnesty for all offences committed in the kingdom",
+         "amnesty for all offences"),
+    ]
+    for key, passage, decoy, release, expected in cases:
+        # The report looks up each page of a cite such as [253, 261] by itself.
+        assert split_passages(passage) == [passage]
+        text = decoy + "\nfiller line" * 15 + "\n" + release
+        snippet = search_passage_in_text(text, passage, key)
+        assert expected in snippet, f"{key} [{passage}] landed on {snippet!r}"
+        assert "unrelated opening" not in snippet
+
+
+def test_schurer_and_deissmann_pages_are_found_by_their_words_not_by_a_stray_number():
+    """Both scans print page numbers only in running heads. Without a hint the look-up stops at a footnote of Schürer
+    that cites pages 171-185 of another book, and at the number 379 in Deissmann's index."""
+    cases = [
+        (
+            "schurer:jewishpeople2",
+            "185",
+            "The  same,  Handchgcschichte  der  Juden  (1879),  pp.  171-185.  Wiuer,  JIWB.",
+            "for  example,  to  issue  warrants  to  the  congregations  (syna-\n"
+            "gogues) in  Damascus  for  the  apprehension  of  the  Christians  in",
+        ),
+        (
+            "deissmann:light",
+            "379",
+            "379.\nIII. No. 1086",
+            "stantive πρεσβευτής, “ambassador,” were the proper\nterms in the Greek East for the Emperor’s Legate.’",
+        ),
+    ]
+    for key, page, stray, target in cases:
+        scan = stray + "\nfiller line" * 40 + "\n" + target
+        found = search_passage_in_text(scan, page, key)
+        assert target.splitlines()[-1] in found, f"{key} [{page}] found {found!r}"
+        assert stray.splitlines()[0] not in found, f"{key} [{page}] stopped at the stray number: {found!r}"
+        assert search_passage_in_text(stray, page, key, hints_only=True) == ""
 
 
 def test_twelve_additional_works_exist_in_bibliography_and_registry():

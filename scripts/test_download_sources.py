@@ -268,6 +268,65 @@ def test_txt_url_returning_html_is_cleaned_not_saved_raw(tmp_path, monkeypatch):
     assert "Apollonius of Tyana healed the boy." in saved
 
 
+def _philo_page(heading):
+    """A page in the form earlyjewishwritings.com serves: the work's title on its own line, then its text."""
+    return f"<html><body><p>{heading}</p><p>{'(215) the text of the work. ' * 20}</p></body></html>"
+
+
+def _serve(monkeypatch, html):
+    """Answer every request with html and count the requests."""
+    asked = []
+
+    class Page:
+        text = html
+
+        def __init__(self, url):
+            self.url = url
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(download_sources.requests, "get", lambda url, **k: asked.append(url) or Page(url))
+    monkeypatch.setattr(download_sources.time, "sleep", lambda seconds: None)
+    return asked
+
+
+LAWS_I = {
+    "category": download_sources.ANCIENT,
+    "urls": {"book1": "https://www.earlyjewishwritings.com/text/philo/book27.html"},
+    "headings": {"book1": "THE SPECIAL LAWS, I"},
+}
+
+
+def test_a_file_saved_from_another_works_page_is_fetched_again(tmp_path, monkeypatch):
+    """Correcting an address left the old page in place, because the file kept its name and was skipped.
+    Book II's title begins with Book I's, so the whole line is compared."""
+    monkeypatch.setattr(download_sources, "SOURCES_DIR", tmp_path)
+    saved = tmp_path / "ancient" / "philo_specleg" / "book1.txt"
+    saved.parent.mkdir(parents=True)
+    saved.write_text("THE SPECIAL LAWS, II*\n" + "(81) text of the second book. " * 20)
+    asked = _serve(monkeypatch, _philo_page("THE SPECIAL LAWS, I*"))
+
+    assert download_sources.download_source("philo:specleg", LAWS_I, dry_run=True) == (1, 1)
+    assert "THE SPECIAL LAWS, II*" in saved.read_text() and asked == []
+
+    assert download_sources.download_source("philo:specleg", LAWS_I) == (1, 1)
+    assert "THE SPECIAL LAWS, I*" in saved.read_text().splitlines()
+
+    assert download_sources.download_source("philo:specleg", LAWS_I) == (1, 1)
+    assert len(asked) == 1, "a file with the right heading is kept"
+
+
+def test_a_page_without_the_works_heading_is_a_failed_download(tmp_path, monkeypatch):
+    """A wrong address, or a site that renumbers its pages, serves another work with a 200."""
+    monkeypatch.setattr(download_sources, "SOURCES_DIR", tmp_path)
+    asked = _serve(monkeypatch, _philo_page("ON THE VIRTUES*"))
+
+    assert download_sources.download_source("philo:specleg", LAWS_I) == (0, 1)
+    assert not (tmp_path / "ancient" / "philo_specleg" / "book1.txt").exists()
+    assert len(asked) == 1, "asking again for the wrong page cannot help"
+
+
 def test_clean_sefaria_json_to_text_extracts_headings_english_and_hebrew():
     """Sefaria /api/texts/ payloads wrap English and Hebrew text with inline
     HTML tags inside JSON; the cleaner strips tags, flattens lists, preserves

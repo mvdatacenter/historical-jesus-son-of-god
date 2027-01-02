@@ -5,6 +5,9 @@ Each entry in references.bib is mapped to:
   - Ancient/Patristic: public domain URLs for downloading full text
   - Modern: instructions for obtaining copyrighted works
 
+An entry's optional "headings" gives, per file, the title line the work's text carries.
+download_sources.py keeps a page only when that line is in it.
+
 Usage:
     from source_registry import SOURCES, get_sources_by_category
 """
@@ -310,11 +313,13 @@ SOURCES = {
         "urls": {
             "book1A": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/1A*.html",
             "book1B": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/1B*.html",
+            "book1C": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/1C*.html",
             "book3E": "https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/3E*.html",
             "book40": "https://www.attalus.org/translate/diodorus40.html",
         },
         "section_pattern": r"\b(\d+)\b",
         "passage_hints": {
+            "1.53.7--1.54.2": [r"held for some crime against the king"],
             "3.66.2": [r"a fountain of wine,", r"of unusually sweet fragrance"],
             "40.3": [r"This is what Moses has heard from God and proclaims to the Jews"],
             11: [r"horns on her head", r"the moon is crescent-shaped"],
@@ -360,16 +365,18 @@ SOURCES = {
                 for i in range(1, 7)
             },
             "book16": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234%3Abook%3D16%3Achapter%3D25",
+            "book25": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234%3Abook%3D25%3Achapter%3D3",
             "book39": "https://penelope.uchicago.edu/Thayer/e/roman/texts/polybius/39*.html",
         },
         "alt_urls": {
             "full": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0234",
         },
-        "note": "book16 fetches the single-chapter Perseus page for 16.25.",
+        "note": "book16 and book25 fetch the single-chapter Perseus pages for 16.25 and 25.3.",
         "section_pattern": r"\b(\d+)\.\s",
         "passage_hints": {
             2: [r"capture of Corinth"],
             "16.25": [r"The Athenian people sent envoys to king Attalus"],
+            "25.3.1--3": [r"released from their debts to the Royal exchequer"],
         },
     },
 
@@ -626,7 +633,24 @@ SOURCES = {
         "section_pattern": r"\{(\d+)",
         "passage_hints": {
             "line 3": [r"the living image of"],
+            "lines 4--8": [r"the kingship in which he succeeded his father"],
+            "lines 12--14": [r"some he has wholly remitted"],
             3: [r"the living image of"],
+        },
+    },
+
+    "ptebt:1.5": {
+        "title": "Amnesty Decrees of 118 BC (P.Tebt. I 5 / C.Ord.Ptol. 53)",
+        "author": "Ptolemy VIII Euergetes II, Cleopatra II, and Cleopatra III",
+        "category": ANCIENT,
+        "translation": "A. S. Hunt and C. C. Edgar (Select Papyri Vol. 2, Loeb 1934, no. 210)",
+        "urls": {
+            "full": "https://www.attalus.org/docs/select2/p210.html",
+        },
+        "note": "Attalus.org English translation (Select Papyri 2.210) of P.Tebt. I 5 (C.Ord.Ptol. 53), an amnesty for offences up to 9 Pharmouthi of year 52, 28 April 118 BC.",
+        "section_pattern": r"\b(\d+)\b",
+        "passage_hints": {
+            "lines 1--5": [r"proclaim an amnesty to all their subjects"],
         },
     },
 
@@ -941,6 +965,7 @@ SOURCES = {
             55: [r"ἔδοξε Τελμησσέων"],
             90: [r"Βασιλεύοντος τοῦ νέου.*παραλαβόντος τὴν βασιλείαν"],
             233: [r"Νιχάτορος καὶ Ἀντιόχου"],
+            332: [r"^\s*ἀπαντῆσαι\s.*προγεγραμμένους\s+ἱερεῖς"],
             339: [r"339\s+Tabula marmorea,\s*inventa Sesti"],
             458: [r"εὐανγελ"],
             472: [r"472\s+Magna basis marmoris"],
@@ -1120,8 +1145,12 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book25.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book26.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book24.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book25.html",
+        },
+        "headings": {
+            "book1": "ON THE LIFE OF MOSES, I",
+            "book2": "ON THE LIFE OF MOSES, II",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1146,10 +1175,16 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book28.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book29.html",
-            "book3": "https://www.earlyjewishwritings.com/text/philo/book30.html",
-            "book4": "https://www.earlyjewishwritings.com/text/philo/book31.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book27.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book28.html",
+            "book3": "https://www.earlyjewishwritings.com/text/philo/book29.html",
+            "book4": "https://www.earlyjewishwritings.com/text/philo/book30.html",
+        },
+        "headings": {
+            "book1": "THE SPECIAL LAWS, I",
+            "book2": "THE SPECIAL LAWS, II",
+            "book3": "THE SPECIAL LAWS, III",
+            "book4": "THE SPECIAL LAWS, IV",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1181,9 +1216,14 @@ SOURCES = {
         "author": "Philo of Alexandria",
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
+        # The site keeps both books on one page and numbers their sections 1.1 and 2.1 onward.
         "urls": {
-            "book1": "https://www.earlyjewishwritings.com/text/philo/book22.html",
-            "book2": "https://www.earlyjewishwritings.com/text/philo/book23.html",
+            "book1": "https://www.earlyjewishwritings.com/text/philo/book21.html",
+            "book2": "https://www.earlyjewishwritings.com/text/philo/book21.html",
+        },
+        "headings": {
+            "book1": "ON DREAMS, THAT THEY ARE GOD-SENT",
+            "book2": "ON DREAMS, THAT THEY ARE GOD-SENT",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -1251,7 +1291,10 @@ SOURCES = {
         "category": ANCIENT,
         "translation": "C. D. Yonge (1854-1890)",
         "urls": {
-            "full": "https://www.earlyjewishwritings.com/text/philo/book18.html",
+            "full": "https://www.earlyjewishwritings.com/text/philo/book17.html",
+        },
+        "headings": {
+            "full": "WHO IS THE HEIR OF DIVINE THINGS",
         },
         "section_pattern": r"\b(\d+)\.\s",
     },
@@ -2695,6 +2738,26 @@ SOURCES = {
                 "1011-1018 list the places of the Greek word for Christ.",
     },
 
+    "moultonmilligan:vocabulary": {
+        "title": "The Vocabulary of the Greek Testament, Illustrated from the Papyri "
+                 "and Other Non-Literary Sources",
+        "author": "James Hope Moulton and George Milligan",
+        "category": MODERN,
+        "year": 1929,
+        "publisher": "Hodder and Stoughton",
+        "urls": {
+            "full": "https://archive.org/download/vocabularyofgree00mouluoft/"
+                    "vocabularyofgree00mouluoft_djvu.txt",
+        },
+        "passage_hints": {
+            "s.v. ἀπάντησις": [r"^\s*ἀπάντησις\.\s*$"],
+        },
+        "note": "Public domain. Published in parts 1914-1929. The entry on "
+                "ἀπάντησις says that the word seems to have been a kind of "
+                "technical term for the official welcome of a newly arrived "
+                "dignitary.",
+    },
+
     "metzger:textual": {
         "title": "A Textual Commentary on the Greek New Testament",
         "author": "Bruce M. Metzger",
@@ -2709,6 +2772,50 @@ SOURCES = {
             "composed, perhaps on the basis of 1 Chr 29:11-13, to adapt the prayer "
             "for liturgical use."
         ),
+    },
+
+    "schurer:jewishpeople2": {
+        "title": "A History of the Jewish People in the Time of Jesus Christ, "
+                 "Second Division, Vol. I",
+        "author": "Emil Schürer, translated by Sophia Taylor and Peter Christie",
+        "category": MODERN,
+        "year": 1885,
+        "publisher": "T. & T. Clark",
+        "urls": {
+            "full": "https://archive.org/download/historyofjewishp0201sch/"
+                    "historyofjewishp0201sch_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            185: [r"to\s+issue\s+warrants\s+to\s+the\s+congregations"],
+        },
+        "note": "Public domain. Section 23, the Sanhedrin, p. 185: its civil authority "
+                "was restricted in the time of Christ to the eleven toparchies of Judaea "
+                "proper. Jewish communities elsewhere regarded its orders as binding, "
+                "and how far they obeyed depended on how far they were favourably "
+                "disposed toward it.",
+    },
+
+    "deissmann:light": {
+        "title": "Light from the Ancient East: The New Testament Illustrated by Recently "
+                 "Discovered Texts of the Graeco-Roman World",
+        "author": "Adolf Deissmann, translated by Lionel R. M. Strachan",
+        "category": MODERN,
+        "year": 1910,
+        "publisher": "Hodder & Stoughton",
+        "urls": {
+            "full": "https://archive.org/download/lightfromancient00deis/"
+                    "lightfromancient00deis_djvu.txt",
+        },
+        # The OCR text prints page numbers only in running heads, so the
+        # cited page is located by the wording of the passage on it.
+        "passage_hints": {
+            379: [r"terms\s+in\s+the\s+Greek\s+East\s+for\s+the\s+Emperor"],
+        },
+        "note": "Public domain. Page 379: the verb of 2 Cor 5:20 and Eph 6:20, 'I am an "
+                "ambassador', and its noun 'ambassador' were the proper terms in the "
+                "Greek East for the Emperor's legate.",
     },
 
     "schaff:hcc1": {
@@ -2754,6 +2861,21 @@ SOURCES = {
                 "and Hippolytus at Rome, used the Greek language after the example "
                 "of the apostles, and Latin became a medium of Christian literature "
                 "through Tertullian at the end of the second century.",
+    },
+
+    "duchesne:early-history2": {
+        "title": "Early History of the Christian Church, from its Foundation to the End of the Fifth Century, Vol. II",
+        "author": "Louis Duchesne",
+        "category": MODERN,
+        "year": 1912,
+        "publisher": "Longmans, Green, New York",
+        "urls": {"full": "https://archive.org/download/earlyhistoryof02duch/earlyhistoryof02duch_djvu.txt"},
+        "passage_hints": {
+            "68--69": [r"twelve\s+representative\s+tombs"],
+            "119--120": [r"confirmed\s+by\s+the\s+bishop\s+of\s+the\s+principal\s+city"],
+            "159": [r"elected\s+by\s+the\s+clergy\s+and\s+the\s+faithful"],
+        },
+        "note": "Public domain. English translation from the fourth French edition.",
     },
 
     "mommsen:provinces2": {
@@ -3100,6 +3222,101 @@ SOURCES = {
         "passage_hints": {
             "322": [r"eruption\s+of\s+Vesuvius",
                     r"destruction\s+of\s+Jerusalem\s+by\s+the\s+Romans"],
+        },
+    },
+
+    "jewish:antigonus": {
+        "title": "Antigonus Mattathias (The Jewish Encyclopedia, Vol. 1)",
+        "author": "Louis Ginzberg",
+        "category": MODERN,
+        "year": 1901,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/1580-antigonus-mattathias",
+        },
+        "note": "Public-domain reference article, printed on pages 628-629 of "
+                "volume 1. Page 629 says this last king of the Hasmonean house "
+                "was taken to Antioch 'and there fell beneath the "
+                "executioner's ax', the first time that the Romans had ever "
+                "thus put a king to death. The page was read in the scan the "
+                "site links for it (pages/DI1I629T.jpg).",
+        "passage_hints": {
+            "629": [r"fell\s+beneath\s+the\s+executioner's\s+ax",
+                    r"last\s+king\s+of\s+the\s+Hasmonean\s+house"],
+        },
+    },
+
+    "jewish:genealogy": {
+        "title": "Genealogy (The Jewish Encyclopedia, Vol. 5)",
+        "author": "Emil G. Hirsch",
+        "category": MODERN,
+        "year": 1903,
+        "publisher": "Funk and Wagnalls",
+        "urls": {
+            "full": "https://www.jewishencyclopedia.com/articles/6577-genealogy",
+        },
+        "note": "Public-domain reference article, printed on pages 596-598 of "
+                "volume 5. Page 597 says that Josephus corroborates the fact "
+                "that a record of the pedigrees of the priests was kept "
+                "(Contra Apionem 1.7; Vita 1), and that 'it is assumed that "
+                "under Herod I. all genealogical rolls kept in the Temple were "
+                "destroyed'. The page was read in the scan the site links for "
+                "it (pages/OE5E597X.jpg).",
+        "passage_hints": {
+            "597": [r"assumed\s+that\s+under\s+Herod\s+I\.\s+all\s+genealogical\s+rolls",
+                    r"record\s+of\s+the\s+pedigrees\s+of\s+the\s+priests\s+was\s+kept"],
+        },
+    },
+
+    "salmon:africanus": {
+        "title": "Africanus, Julius (A Dictionary of Christian Biography and "
+                 "Literature to the End of the Sixth Century A.D.)",
+        "author": "George Salmon",
+        "category": MODERN,
+        "year": 1911,
+        "publisher": "John Murray, London",
+        "urls": {
+            "full": "https://en.wikisource.org/wiki/Dictionary_of_Christian_"
+                    "Biography_and_Literature_to_the_End_of_the_Sixth_Century/"
+                    "Africanus,_Julius",
+        },
+        "note": "Public-domain reference article, printed on pages 7-8 of the "
+                "one-volume edition by Henry Wace and William C. Piercy. Page 7 "
+                "says that in his letter to Aristides Africanus explains the "
+                "two genealogies of Jesus by the levirate law of the Jews, an "
+                "explanation 'professing to be traditionally derived from the "
+                "Desposyni (or descendants of the kindred of our Lord)'. The "
+                "page breaks were read in the Wikisource transcription, which "
+                "marks them.",
+        "passage_hints": {
+            "7": [r"founded\s+on\s+the\s+levirate\s+law\s+of\s+the\s+Jews",
+                  r"professing\s+to\s+be\s+traditionally\s+derived\s+from\s+the\s+Desposyni"],
+        },
+    },
+
+    "sweet:genealogy": {
+        "title": "Genealogy of Jesus Christ, The (The International Standard "
+                 "Bible Encyclopaedia, Vol. 2)",
+        "author": "Louis Matthews Sweet",
+        "category": MODERN,
+        "year": 1915,
+        "publisher": "Howard-Severance, Chicago",
+        "urls": {
+            "full": "https://archive.org/details/bibleencyclopedi02orruoft",
+        },
+        "note": "Public-domain reference article, printed on pages 1196-1199 "
+                "of volume 2. Page 1198 takes Jeremiah 22:30 as a reasonable "
+                "explanation of why Shealtiel is Jeconiah's son in Matthew and "
+                "Neri's in Luke: 'it might be thought necessary to provide in "
+                "the genealogy an heir not of their blood for the two disgraced "
+                "and proscribed members of the royal house'. It also says that "
+                "'the authorities have been divided as to whether Lk's genealogy "
+                "is Joseph's, as appears, or Mary's'. The page was read in the "
+                "scan at the URL (leaf 548).",
+        "passage_hints": {
+            "1198": [r"an\s+heir\s+not\s+of\s+their\s+blood",
+                     r"a\s+reasonable\s+explanation\s+at\s+once\s+appears",
+                     r"authorities\s+have\s+been\s+divided"],
         },
     },
 
@@ -3986,6 +4203,35 @@ SOURCES = {
             "Strato II (A.D. 10)', and page 103 says that between the Chenab and Sutlej rivers 'the Greek power "
             "survived, with Strato II, until A.D. 5-10'. Page 126 gives 'Strato II (c. 55 B.C.)'."
         ),
+    },
+
+    "bevan:ptolemaic": {
+        "title": "A History of Egypt under the Ptolemaic Dynasty",
+        "author": "Edwyn Bevan",
+        "category": MODERN,
+        "year": 1927,
+        "publisher": "Methuen",
+        "urls": {
+            "full": "https://archive.org/download/in.ernet.dli.2015.279352/"
+                    "2015.279352.A-History_djvu.txt",
+        },
+        "note": "Free to read on archive.org. Page 253 has the diadem put on the "
+                "head of Ptolemy V at six years old, and page 261 his enthronement "
+                "as a pharaoh at Memphis in November 197 BC. Page 262 names the "
+                "acts of grace of his court: taxes abolished or lightened, debts "
+                "to the treasury remitted, prisoners set free. Page 315 lists the "
+                "sections of the decree of 118 BC, the first of which is an "
+                "amnesty for offences before 9 Pharmouthi, and converts that day "
+                "to 28 March. Counted from Bevan's own date for the decree of Memphis, "
+                "18 Mechir or 27 March 196 BC, that day is 28 April. "
+                "The book numbers Ptolemy VIII as Ptolemy VII. The pages were "
+                "read from the running heads of the scan.",
+        "passage_hints": {
+            "253": [r"six-year-old child, the little heir"],
+            "261": [r"enthronement as a Pharaoh"],
+            "262": [r"perform a number of acts of grace"],
+            "315": [r"amnesty for all offences committed in the kingdom"],
+        },
     },
 
     "bakhos:hellenisticperiod": {
